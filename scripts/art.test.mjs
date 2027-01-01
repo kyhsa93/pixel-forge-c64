@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { C, L, F, V, S } from "./load.mjs";
+import { C, L, F, V, S, legacyMaster } from "./load.mjs";
 test("reference and complete starter sheet", () => {
   const p = L.project(),
     r = F.batch(p);
   assert.equal(S.palette.length, 113);
   assert.equal(C.compareMaster(C.initial()).changed, 0);
-  assert.ok(C.compareMaster(p).changed > 0);
+  assert.equal(C.compareMaster(p).changed, 0);
   assert.equal(r.issues.length, 0);
   assert.equal(new Set(r.sprites.map((s) => s.id)).size, 40);
 });
@@ -48,11 +48,20 @@ test("v2 approval reset on migration", () => {
     ...C.initial(),
     standard: "C64-ISO.2",
     schema: 2,
+    sourceHash: "cf4d4f0e",
     standardHash: "605ebfd6",
     reviews: { "se/idle/0": "old" },
   };
+  for (const a of old.assets.filter((a) => a.master)) {
+    const px = C.blank();
+    legacyMaster.parts[a.slot].forEach(
+      (v, i) => (px[(22 + Math.floor(i / 96)) * 128 + 16 + (i % 96)] = v),
+    );
+    a.frames[C.SE0] = C.packed(px);
+  }
   const p = C.migrate(old);
   assert.equal(p.schema, 3);
+  assert.ok(C.check(p).valid);
   assert.equal(Object.keys(p.reviews).length, 0);
   assert.equal(old.schema, 2);
 });
@@ -102,17 +111,14 @@ test("base limbs are bare, and the vest cannot change shorts or limbs", () => {
       const body = C.render(q, { direction }).pixels;
       for (const only of ["nearArm", "farArm", "nearLeg", "farLeg"]) {
         const limb = C.render(q, { direction, only }).pixels;
-        assert.ok(
-          limb.every((v) =>
-            [0, 4, 5, 25, 27, 31, 33, 35, 37, 38, 39].includes(v),
-          ),
-        );
+        assert.ok(limb.some((v) => v === 39 || v === 35));
+        assert.ok(limb.every((v) => v <= 40 || (v >= 59 && v <= 64)));
       }
       q.loadout.chest = "grove-" + id + "-chest";
       const dressed = C.render(q, { direction }).pixels;
       assert.ok(body.some((v, i) => v !== dressed[i]));
       assert.ok(body.every((v, i) => i < waist * 128 || v === dressed[i]));
-      assert.ok(body.some((v, i) => i >= waist * 128 && v === 65));
+      assert.ok(body.some((v, i) => i >= waist * 128 && v >= 59 && v <= 64));
       q.loadout.chest = null;
       assert.equal(C.hash(body), C.hash(C.render(q, { direction }).pixels));
     }
@@ -132,9 +138,9 @@ test("face landmarks must survive mirroring and reject damaged eyes", () => {
     6,
   );
 });
-test("original human head and dressed reference remain pixel-exact", () => {
+test("supplied human head and underwear reference remain pixel-exact", () => {
   const p = L.project();
-  assert.equal(C.hash(C.render(p, { only: "head" }).pixels), "4eacb358");
+  assert.equal(C.hash(C.render(p, { only: "head" }).pixels), "0d62cef7");
   for (const dir of ["se", "sw"]) {
     const master = C.masterRender(dir).pixels;
     const ref = F.describe(p, "body", dir, false).cast.find(
@@ -156,4 +162,25 @@ test("original human head and dressed reference remain pixel-exact", () => {
         }
     }
   }
+});
+test("new master PNG matches all six reassembled body parts", async () => {
+  const sharp = (await import("sharp")).default;
+  const rgba = await sharp("public/editor/Human.png")
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+  const p = L.project(),
+    r = C.crop(C.render(p).pixels, C.profile(p));
+  assert.equal(r.pixels.length, 96 * 96);
+  assert.ok(
+    rgba.equals(
+      Buffer.from(
+        r.pixels.flatMap((c) =>
+          c
+            ? [...Buffer.from(S.palette[c].slice(1), "hex"), 255]
+            : [0, 0, 0, 0],
+        ),
+      ),
+    ),
+  );
 });

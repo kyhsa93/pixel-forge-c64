@@ -1087,7 +1087,7 @@
     if (!f) return;
     try {
       const raw = JSON.parse(await f.text()),
-        p = raw.standard === C.STANDARD ? raw : C.migrate(raw),
+        p = C.migrate(raw),
         v = C.check(p);
       if (!v.valid) throw Error(v.errors.join(" / "));
       if (
@@ -1241,7 +1241,7 @@
   };
   $("#master-download").onclick = () => {
     let a = el("a");
-    a.href = "./C64MasterPNG.png";
+    a.href = "./Human.png";
     a.download = "c64-human-master.png";
     a.click();
   };
@@ -2117,7 +2117,7 @@
     let a = worldSelected();
     if (a) json(C.worldExport(a).metadata, a.id + ".json");
   };
-  $("#reference").src = $("#spec-reference").src = "./C64Reference.png";
+  $("#reference").src = $("#spec-reference").src = "./HumanReference.png";
   renderAll();
   if (storedInvalid)
     toast("기존 로컬 프로젝트 규격 불일치 · 원본 JSON을 확인해 줘.", true);

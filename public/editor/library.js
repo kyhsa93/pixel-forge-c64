@@ -44,8 +44,8 @@ globalThis.ForgeLibrary = (() => {
   const races = ["human", "dwarf", "elf"];
   // Breakpoints: crown, shoulder, hip, sole. Each region has its own scale.
   const proportions = {
-    human: { y: [40, 66, 88, 104], width: [31, 31, 31] },
-    dwarf: { y: [50, 74, 92, 104], width: [30, 38, 30] },
+    human: { y: [40, 67, 87, 104], width: [31, 31, 31] },
+    dwarf: { y: [50, 74, 92, 104], width: [30, 43, 39] },
     elf: { y: [34, 60, 83, 104], width: [26, 27, 27] },
   };
   const originals = C.partition();
@@ -166,109 +166,84 @@ globalThis.ForgeLibrary = (() => {
     }
   }
   function basePart(slot, id, back) {
-    const { px, line, dot } = surface(128, 128),
-      d = id === "dwarf",
-      e = id === "elf";
-    const [, shoulder, hip] = proportions[id].y;
-    const waist = hip - (d ? 6 : 7),
-      left = d ? 54 : e ? 59 : 57,
-      right = d ? 77 : e ? 73 : 75;
-    // Horizontal slices follow the joint centres, leaving the equipment slots empty.
-    function slice(y, l, r, dark = false) {
-      line(l, y, r, y, 5);
-      line(l + 1, y, r - 1, y, dark ? 25 : 31);
-      line(l + 1, y, r - 2, y, dark ? 31 : 35);
-      line(l + 2, y, l + Math.floor((r - l) * 0.55), y, dark ? 35 : 39);
-    }
-    if (slot === "torso") {
-      for (let y = shoulder - 1; y < waist; y++) {
-        const inset =
-          y < shoulder + 1 ? 4 : y < shoulder + 3 ? 1 : y >= waist - 3 ? 2 : 0;
-        slice(y, left + inset, right - inset);
-      }
-      line(left + 4, shoulder + 1, right - 4, shoulder + 1, 31);
-      if (back) line(65, shoulder + 3, 65, waist - 3, 33);
-      else {
-        line(64, shoulder + 4, 67, shoulder + 5, 35);
-        line(68, shoulder + 5, 70, shoulder + 4, 33);
-      }
-      for (let y = waist; y <= hip; y++) {
-        const l = left + (y < waist + 2 ? 2 : 1),
-          r = right - (y < waist + 2 ? 2 : 1);
-        line(l, y, r, y, 2);
-        if (y === hip) line(65, y, 67, y, 0);
-        if (y === waist || y === hip) continue;
-        line(l + 1, y, r - 1, y, y === waist + 1 ? 68 : 65);
-        line(l + 2, y, 65, y, y === waist + 1 ? 68 : 66);
-        if (y > waist + 2 && y < hip - 1)
-          line(l + 2, y, l + Math.max(2, 5 - (y - waist - 3)), y, 67);
-        if (y >= hip - 2) dot(66, y, 2);
-      }
-    } else if (slot.endsWith("Arm")) {
-      const near = slot === "nearArm",
-        [x, y] = d
-          ? near
-            ? [52, 90]
-            : [80, 88]
-          : e
-            ? near
-              ? [55, 81]
-              : [74, 78]
-            : near
-              ? [54, 86]
-              : [75, 83];
-      const start = shoulder + (d ? 1 : 2),
-        radius = d ? 5 : e ? 3 : 4;
-      for (let j = start; j <= y + 2; j++) {
-        const cx = x + (near ? 1 : -1) * Math.round((y - j) * 0.18);
-        const r =
-          j === start || j === y + 2
-            ? 2
-            : j === y - 2
-              ? Math.max(2, radius - 1)
-              : j > y - 5 || j === start + 1
-                ? radius - 1
-                : radius;
-        slice(j, cx - r, cx + r, !near);
-      }
-      line(x - 2, y + 2, x + 2, y + 2, 5);
-      line(x - 1, y + 1, x + 1, y + 1, 31);
-      dot(x + 1, y, 25);
-      dot(x + 2, y - 1, 5);
-      line(x - 1, y - 3, x + 1, y - 3, 33);
-      dot(x, y - 6, 31);
-      if (near) line(x + 2, y - 3, x + 2, y - 1, 27);
-    } else {
-      const near = slot === "nearLeg",
-        x = near ? (d ? 59 : 61) : d ? 72 : 70,
-        end = near ? 103 : d ? 100 : 99,
-        radius = d ? 4 : e ? 3 : 4;
-      for (let j = hip; j <= end; j++) {
-        const offset = near ? -Math.round((j - hip) * 0.14) : 1;
-        const r = j >= end - 4 ? radius - 1 : radius;
-        const cx = x + offset;
-        if (j === end) line(cx - r + 1, j, cx + r + 2, j, 4);
-        else
-          slice(
-            j,
-            cx - r,
-            cx + r + (j === end - 1 ? 4 : j === end - 2 ? 2 : 0),
-            !near,
-          );
-        if (j === end - 2) line(cx, j, cx + r, j, near ? 38 : 33);
-        if (j === hip + 2) dot(cx, j, near ? 37 : 31);
-        if (j === hip + Math.floor((end - hip) * 0.48))
-          line(cx - 1, j, cx + 1, j, near ? 35 : 31);
+    const px = originals[slot].slice();
+    if (back && slot === "torso") {
+      // Shoulder blades, spine and the back panel of the shorts.
+      for (let i = 0; i < px.length; i++) {
+        if (!px[i]) continue;
+        const x = i % 128,
+          y = i >> 7;
+        if (y < 81) {
+          px[i] =
+            !px[i - 1] || !px[i + 1]
+              ? 13
+              : y < 69
+                ? 31
+                : x === 65
+                  ? 33
+                  : x < 65
+                    ? 39
+                    : x < 70
+                      ? 35
+                      : 31;
+          if (y === 73 - Math.floor(Math.abs(x - 65) / 3)) px[i] = 33;
+        } else
+          px[i] =
+            !px[i - 1] || !px[i + 1] || y === 86
+              ? 10
+              : y === 81
+                ? 60
+                : y === 82
+                  ? 63
+                  : x === 65
+                    ? 60
+                    : x < 65
+                      ? 63
+                      : 62;
       }
     }
-    return px;
+    if (back && slot.endsWith("Leg")) {
+      for (let i = 0; i < px.length; i++)
+        if (px[i] && i >> 7 >= (slot === "nearLeg" ? 100 : 97)) {
+          const x = i % 128;
+          const heel = slot === "nearLeg" ? 61 : 72;
+          if (x > heel) px[i] = 0;
+          else if (x === heel) px[i] = 6;
+          else if (x === heel - 1) px[i] = 25;
+        }
+    }
+    const result = mapBody(id, px);
+    if (id === "dwarf" && slot !== "torso") {
+      // Give the short limbs a broader silhouette without scaling the face.
+      for (let y = 74; y <= 103; y++) {
+        const row = result.slice(y * 128, (y + 1) * 128),
+          a = row.findIndex(Boolean),
+          b = row.findLastIndex(Boolean);
+        if (a < 0) continue;
+        if (b - a < 8) {
+          const k = y * 128;
+          result[k + a - 1] = 6;
+          result[k + a] = slot.startsWith("near") ? 35 : 31;
+          result[k + b + 1] = 5;
+          result[k + b] = 27;
+          if (slot.endsWith("Arm"))
+            for (let x = a + 1; x < b; x++)
+              if (result[k + x] < 8) result[k + x] = 31;
+        }
+      }
+    }
+    return result;
   }
   function body(slot, id, back) {
     let target;
     if (slot !== "head") target = basePart(slot, id, back);
     else {
-      if (id === "dwarf") target = dwarfHead(back);
-      else {
+      if (id === "dwarf") {
+        target = dwarfHead(back);
+        const hair = mapBody(id, originals.head);
+        for (let i = 0; i < hair.length; i++)
+          if (i >> 7 < 61 && hair[i] && i % 128 > 51) target[i] = hair[i];
+      } else {
         const px = originals.head.slice();
         headStyle(px, id, back);
         target = mapBody(id, px);
@@ -772,7 +747,7 @@ globalThis.ForgeLibrary = (() => {
           rig = pr.rig[v];
         if (race !== "human") {
           for (const [b, [x, y]] of Object.entries(C.RIG)) {
-            const band = y < 66 ? 0 : y < 88 ? 1 : 2;
+            const band = y < 67 ? 0 : y < 87 ? 1 : 2;
             rig[b] = [
               64 + Math.round(((x - 64) * proportions[race].width[band]) / 31),
               Math.round(
@@ -792,8 +767,8 @@ globalThis.ForgeLibrary = (() => {
             head: [66, 73],
             nearArm: [55, 76],
             farArm: [78, 75],
-            mainHand: [52, 90],
-            offHand: [80, 88],
+            mainHand: [51, 91],
+            offHand: [79, 89],
             nearLeg: [59, 92],
             farLeg: [74, 92],
           });
@@ -873,6 +848,11 @@ globalThis.ForgeLibrary = (() => {
       dwarf: ["51a31e25", "1402e03e", "92bfd0ff"],
       elf: ["3ea2d898", "708e407f", "46f29a92"],
     };
+    const restored = {
+      human: ["d92c50d2", "2df21732", "26282edd"],
+      dwarf: ["9c76c5d1", "ab81e7bf", "c856269d"],
+      elf: ["3ea2d898", "91fd6b29", "57aca399"],
+    };
     const previous = {
       human: ["d92c50d2", "3e0e1191", "515e630f"],
       dwarf: ["aac788ae", "dc802d52", "1e5b9ea7"],
@@ -897,11 +877,50 @@ globalThis.ForgeLibrary = (() => {
         (x) => C.hash(x),
       );
       if (
-        ![old[id], previous[id], overpainted[id]].some((row) =>
+        ![old[id], previous[id], overpainted[id], restored[id]].some((row) =>
           fingerprint.every((value, i) => value === row[i]),
         )
       )
         continue;
+      if (fingerprint[2] === restored[id][2] && p.templates) {
+        for (const [custom, t] of Object.entries(p.templates)) {
+          if (t?.source !== id || !p.profiles[custom]) continue;
+          const state =
+            custom === result.activeRace ? result : result.characters[custom];
+          if (
+            !state ||
+            [state.poses, state.reviews, state.baselines].some(
+              (v) => Object.keys(v).length,
+            )
+          )
+            continue;
+          const name = p.profiles[custom].name;
+          try {
+            const before = ForgeVariants.build(
+              latest,
+              id,
+              name,
+              custom,
+              t.shape,
+              p,
+            );
+            const assets = (v) => v.assets.filter((a) => a.raceId === custom);
+            if (
+              C.hash(assets(before)) !== C.hash(assets(p)) ||
+              C.hash(before.profiles[custom]) !== C.hash(p.profiles[custom]) ||
+              C.hash(before.references) !== C.hash(state.references)
+            )
+              continue;
+            const next = ForgeVariants.build(latest, id, name, custom, t.shape);
+            result.profiles[custom] = next.profiles[custom];
+            state.references = next.references;
+            for (const a of assets(next))
+              result.assets[result.assets.findIndex((b) => b.id === a.id)] = a;
+          } catch {
+            continue;
+          }
+        }
+      }
       const q = C.view(latest, id);
       result.profiles[id] = C.copy(q.profiles[id]);
       state.references = C.copy(q.references);

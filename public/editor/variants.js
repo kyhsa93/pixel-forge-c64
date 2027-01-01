@@ -2,7 +2,7 @@
 globalThis.ForgeVariants = (() => {
   const C = C64,
     L = ForgeLibrary;
-  function build(p, source, name, id, shape) {
+  function build(p, source, name, id, shape, prior) {
     if (!L.races.includes(source) || !name.trim())
       throw Error("기준 종족과 이름을 확인하세요.");
     const { head, chest, legs, headWidth, torsoWidth, legWidth } = shape;
@@ -17,12 +17,17 @@ globalThis.ForgeVariants = (() => {
     if (!limits.every(([x, a, b]) => Number.isInteger(x) && x >= a && x <= b))
       throw Error("체형 수치 범위 오류");
     const height = head + chest + legs;
-    const start = L.proportions[source],
+    const start =
+        prior && source === "human"
+          ? { y: [40, 66, 88, 104], width: [31, 31, 31] }
+          : prior && source === "dwarf"
+            ? { y: [50, 74, 92, 104], width: [30, 38, 30] }
+            : L.proportions[source],
       end = {
         y: [104 - height, 104 - chest - legs, 104 - legs, 104],
         width: [headWidth, torsoWidth, legWidth],
       };
-    const src = L.project(),
+    const src = prior || L.project(),
       q = C.view(src, source);
     const result = C.copy(p);
     const pr = C.addRace(result, id, name.trim(), height, headWidth);

@@ -5,6 +5,7 @@ for (const s of [
   "master",
   "legacy",
   "standard",
+  "human",
   "engine",
   "library",
   "variants",
@@ -13,6 +14,7 @@ for (const s of [
   vm.runInContext(fs.readFileSync("public/editor/" + s + ".js", "utf8"), ctx, {
     filename: s,
   });
+export const legacyMaster = ctx.C64Master;
 export const {
   C64: C,
   ForgeLibrary: L,

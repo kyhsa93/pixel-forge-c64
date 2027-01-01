@@ -2,6 +2,7 @@ importScripts(
   "master.js",
   "legacy.js",
   "standard.js",
+  "human.js",
   "engine.js",
   "library.js",
   "variants.js",

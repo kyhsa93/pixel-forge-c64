@@ -5,7 +5,7 @@
       require("./master-data.js"),
       require("./legacy-core.js"),
     );
-  else root.C64 = factory(root.C64Master, root.C64Legacy);
+  else root.C64 = factory(root.ForgeHuman, root.C64Legacy);
 })(typeof globalThis === "object" ? globalThis : this, function (M, L) {
   "use strict";
   const W = 128,
@@ -25,8 +25,8 @@
     DIRECTIONS = L.DIRECTIONS,
     ACTIONS = L.ACTIONS,
     SE0 = L.SE0,
-    MASTER_PIXEL_HASH = L.MASTER_PIXEL_HASH,
-    SOURCE_HASH = L.SOURCE_HASH;
+    MASTER_PIXEL_HASH = M.pixelHash,
+    SOURCE_HASH = M.sourceHash;
   const { copy, hash, key, keys, validKey, canonical, mirror, clamp } = L;
   function colorIndex(rgb) {
     let best = 0,
@@ -363,17 +363,48 @@
     return p;
   }
   function migrate(old) {
-    if (old?.standard === STANDARD) return old;
+    if (old?.standard === STANDARD && old.sourceHash === SOURCE_HASH)
+      return old;
+    if (
+      old?.standard === STANDARD &&
+      old.sourceHash === L.SOURCE_HASH &&
+      old.standardHash === "accaa6f8"
+    ) {
+      const q = copy(old);
+      q.sourceHash = SOURCE_HASH;
+      q.standardHash = STAMP;
+      for (const a of masterAssets()) {
+        const n = q.assets.findIndex((v) => v.id === a.id);
+        if (
+          n < 0 ||
+          !q.assets[n].locked ||
+          !q.assets[n].master ||
+          JSON.stringify(q.assets[n].frames) !==
+            JSON.stringify({ [SE0]: packed(pad96(C64Master.parts[a.slot])) })
+        )
+          throw Error("이전 잠금 원본 손상");
+        q.assets[n] = a;
+      }
+      q.versions = (old.versions || []).map((v) => {
+        if (hash(v.data) !== v.hash) throw Error("버전 데이터 손상");
+        const data = migrate({ ...v.data, versions: [] });
+        delete data.versions;
+        return { ...v, data, hash: hash(data) };
+      });
+      if (typeof ForgeLibrary !== "undefined" && C64.check(q).valid)
+        return ForgeLibrary.refreshStarter(q, ForgeLibrary.project());
+      return q;
+    }
     if (
       old?.standard === "C64-ISO.2" &&
       old.schema === 2 &&
       old.standardHash === "605ebfd6" &&
-      old.sourceHash === SOURCE_HASH
+      old.sourceHash === L.SOURCE_HASH
     ) {
       const q = copy(old);
       q.schema = 3;
       q.standard = STANDARD;
-      q.standardHash = STAMP;
+      q.standardHash = "accaa6f8";
       for (const rig of [q, ...Object.values(q.characters)]) rig.reviews = {};
       q.versions = (old.versions || []).map((v) => {
         if (hash(v.data) !== v.hash) throw Error("버전 데이터 손상");
@@ -381,7 +412,7 @@
         delete data.versions;
         return { ...v, data, hash: hash(data) };
       });
-      return q;
+      return migrate(q);
     }
     let v = L.check(old);
     if (!v.valid)
@@ -406,6 +437,7 @@
       if (b.locked) b.lockHash = assetHash(b);
       return b;
     });
+    p.assets = [...masterAssets(), ...p.assets.filter((a) => !a.master)];
     p.loadout = copy(old.loadout);
     p.poses = copy(old.poses);
     p.reviews = {};
