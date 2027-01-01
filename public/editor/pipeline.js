@@ -245,6 +245,32 @@ globalThis.ForgePipeline = (() => {
           const r = C.render(q, { direction: dir, loadout }),
             crop = C.crop(r.pixels, pr),
             rect = C.frameRect(pr);
+          // These checks apply to the starter vest and forward guard stance only.
+          const part = (only) =>
+            C.render(q, { direction: dir, loadout, only }).pixels;
+          const design = (slot) =>
+            q.assets.find((a) => a.id === loadout[slot])?.gear?.design;
+          if (mode === "armor" && design("chest") === "oak-leather") {
+            const torso = part("torso");
+            if (part("chest").some((v, i) => v && !torso[i]))
+              issues.push(
+                pr.name + " · " + dir + " · 조끼가 몸통 밖으로 벗어남",
+              );
+          }
+          if (mode === "armed" && design("weapon") === "iron-sword") {
+            const sword = part("weapon"),
+              [x, y] = r.rig.mainHand,
+              sign = dir.endsWith("e") ? 1 : -1;
+            if (
+              !sword[y * 128 + x] ||
+              !sword.some(
+                (v, i) => v && r.pixels[i] === v && ((i % 128) - x) * sign > 30,
+              )
+            )
+              issues.push(
+                pr.name + " · " + dir + " · 검 방향 또는 손잡이 위치 오류",
+              );
+          }
           if (C.VIEWS.includes(dir)) {
             const review = C.frameReview({ ...q, loadout }, dirKey(dir));
             for (const e of review.errors)

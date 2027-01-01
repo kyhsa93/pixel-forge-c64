@@ -26,6 +26,7 @@ globalThis.ForgeVariants = (() => {
       q = C.view(src, source);
     const result = C.copy(p);
     const pr = C.addRace(result, id, name.trim(), height, headWidth);
+    pr.order = C.copy(C.profile(q).order);
     pr.strictGear = pr.strictMaterials = pr.strictMotion = true;
     C.switchRace(result, id);
     // Each band is sampled independently, so feet stay registered to the ground.

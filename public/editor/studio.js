@@ -14,7 +14,7 @@
     );
     if (p) {
       p = C.migrate(p);
-      if (C.check(p).valid) project = p;
+      if (C.check(p).valid) project = ForgeLibrary.refreshStarter(p, project);
       else storedInvalid = true;
     }
   } catch (e) {

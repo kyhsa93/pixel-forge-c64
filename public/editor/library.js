@@ -45,7 +45,7 @@ globalThis.ForgeLibrary = (() => {
   // Breakpoints: crown, shoulder, hip, sole. Each region has its own scale.
   const proportions = {
     human: { y: [40, 66, 88, 104], width: [31, 31, 31] },
-    dwarf: { y: [56, 78, 93, 104], width: [34, 39, 36] },
+    dwarf: { y: [50, 74, 92, 104], width: [30, 42, 30] },
     elf: { y: [34, 60, 83, 104], width: [26, 27, 27] },
   };
   const originals = C.partition();
@@ -149,25 +149,6 @@ globalThis.ForgeLibrary = (() => {
             }[p[i]] || p[i];
       }
     }
-    if (id === "dwarf" && !back) {
-      poly(1, 59, 60, 64, 63, 69, 64, 74, 62, 75, 68, 71, 75, 66, 73, 61, 69);
-      poly(10, 60, 61, 65, 65, 71, 65, 74, 63, 73, 68, 70, 73, 63, 69);
-      poly(18, 61, 62, 66, 65, 72, 65, 70, 71, 65, 69);
-      line(63, 64, 65, 67, 27);
-      line(67, 66, 69, 71, 23);
-      line(70, 66, 71, 68, 29);
-      line(66, 64, 70, 63, 5);
-      line(70, 63, 73, 65, 5);
-      dot(70, 64, 37);
-      line(67, 71, 71, 72, 31);
-      dot(68, 71, 38);
-    }
-    if (id === "dwarf") {
-      line(55, 53, 75, 49, 5);
-      line(55, 54, 75, 50, 22);
-      line(56, 55, 75, 51, 17);
-      dot(71, 51, 37);
-    }
     apply(p, px);
   }
   function body(slot, id, back) {
@@ -175,16 +156,16 @@ globalThis.ForgeLibrary = (() => {
     if (slot === "head") headStyle(px, id, back);
     if (slot === "torso" && back) {
       const s = surface(128, 128);
-      s.poly(12, 60, 69, 72, 67, 72, 79, 60, 78);
-      s.poly(30, 61, 69, 71, 68, 70, 77, 61, 76);
-      s.line(65, 69, 66, 76, 24);
-      s.line(62, 70, 63, 74, 36);
+      s.poly(21, 60, 69, 72, 67, 72, 79, 60, 78);
+      s.poly(34, 61, 69, 71, 68, 70, 77, 61, 76);
+      s.line(65, 69, 66, 76, 29);
+      s.line(62, 70, 63, 74, 38);
       apply(px, s.px);
     }
     if (id === "elf" && slot === "torso")
       for (let i = 0; i < px.length; i++)
         if (px[i] > 6) px[i] = 95 + Math.min(5, Math.floor(px[i] / 7));
-    const target = mapBody(id, px);
+    const target = id === "dwarf" ? dwarfPart(slot, back) : mapBody(id, px);
     if (!back && slot === "head" && id === "elf") {
       // Preserve paired eyes at the narrow profile's pixel grid.
       for (const [x, y, v] of [
@@ -226,94 +207,341 @@ globalThis.ForgeLibrary = (() => {
     });
     return flip;
   }
-  function armor(id, back) {
-    const { line, poly, dot, px } = surface(128, 128);
-    poly(
-      2,
-      58,
-      68,
-      63,
-      66,
-      69,
-      69,
-      72,
-      67,
-      75,
-      69,
-      73,
-      78,
-      74,
-      84,
-      68,
-      87,
-      58,
-      85,
-      59,
-      78,
-    );
-    poly(
-      10,
-      59,
-      69,
-      63,
-      67,
-      69,
-      71,
-      72,
-      68,
-      74,
-      69,
-      72,
-      78,
-      73,
-      83,
-      68,
-      85,
-      59,
-      84,
-      60,
-      78,
-    );
-    poly(18, 60, 69, 63, 68, 67, 71, 67, 78, 60, 77);
-    poly(23, 61, 69, 65, 71, 62, 74, 60, 74);
-    line(60, 77, 72, 79, 3);
-    line(60, 78, 72, 80, 25);
-    line(61, 80, 72, 82, 3);
-    line(59, 82, 68, 84, 16);
-    line(67, 72, 67, 77, 13);
-    if (back) {
-      line(60, 70, 71, 78, 3);
-      line(60, 69, 71, 77, 27);
+  function dwarfPart(slot, back) {
+    const { px, poly, line, dot } = surface(128, 128);
+    if (slot === "head") {
+      // Rounded temple, exposed brow, copper hair and a split beard.
+      poly(
+        2,
+        51,
+        64,
+        53,
+        57,
+        58,
+        53,
+        62,
+        53,
+        64,
+        50,
+        69,
+        52,
+        73,
+        52,
+        79,
+        57,
+        80,
+        64,
+        77,
+        70,
+        73,
+        74,
+        60,
+        75,
+        53,
+        71,
+      );
+      poly(
+        10,
+        52,
+        65,
+        54,
+        58,
+        60,
+        54,
+        65,
+        52,
+        74,
+        54,
+        78,
+        59,
+        78,
+        66,
+        74,
+        72,
+        61,
+        74,
+        54,
+        70,
+      );
+      for (const [x, y] of [
+        [54, 60],
+        [57, 56],
+        [62, 55],
+        [65, 53],
+        [70, 54],
+        [74, 56],
+      ]) {
+        poly(16, x - 1, y + 5, x, y, x + 3, y - 1, x + 5, y + 3, x + 2, y + 2);
+        line(x, y + 2, x + 2, y, 25);
+        dot(x + 1, y + 1, 31);
+      }
+      for (let x = 54; x < (back ? 77 : 61); x += 4) {
+        let y = 62 + Math.round((x - 54) / 6);
+        poly(5, x - 1, y, x + 3, y - 2, x + 4, y + 7, x + 1, y + 10);
+        line(x, y, x + 1, y + 6, 18);
+        line(x + 1, y, x + 2, y + 3, 25);
+      }
+      line(53, 62, 77, 57, 2);
+      line(53, 61, 77, 56, 11);
+      line(54, 61, 72, 57, 27);
+      if (back) {
+        poly(6, 59, 70, 67, 71, 73, 69, 70, 75, 64, 77);
+        line(63, 72, 69, 72, 31);
+        line(65, 74, 67, 75, 20);
+      } else {
+        poly(27, 61, 62, 75, 59, 78, 62, 77, 68, 72, 72, 61, 69);
+        poly(35, 63, 62, 75, 60, 77, 63, 76, 68, 68, 69, 63, 66);
+        poly(39, 65, 62, 74, 61, 75, 67, 68, 68, 65, 65);
+        poly(4, 57, 64, 60, 64, 62, 68, 58, 68);
+        line(58, 65, 60, 67, 35);
+        for (const x of [67, 75]) {
+          line(x, 64, x, 66, 1);
+          line(x + 1, 64, x + 1, 65, 3);
+          dot(x - 1, 65, 40);
+        }
+        line(64, 62, 69, 63, 5);
+        line(74, 62, 77, 61, 5);
+        poly(
+          2,
+          59,
+          67,
+          66,
+          70,
+          70,
+          68,
+          75,
+          68,
+          78,
+          67,
+          77,
+          75,
+          74,
+          81,
+          70,
+          84,
+          67,
+          82,
+          65,
+          83,
+          61,
+          78,
+        );
+        poly(
+          13,
+          60,
+          69,
+          67,
+          71,
+          71,
+          69,
+          77,
+          69,
+          76,
+          74,
+          73,
+          80,
+          70,
+          82,
+          63,
+          78,
+        );
+        for (const [x, y] of [
+          [62, 71],
+          [65, 74],
+          [69, 75],
+          [73, 73],
+        ]) {
+          line(x, y, x + 1, y + 5, 20);
+          line(x + 1, y, x + 2, y + 3, 27);
+          dot(x + 1, y, 31);
+        }
+        line(68, 72, 74, 72, 3);
+        line(65, 72, 70, 69, 25);
+        line(66, 71, 69, 69, 33);
+        line(73, 69, 76, 71, 25);
+        line(70, 68, 74, 68, 31);
+        line(71, 67, 73, 67, 39);
+        dot(72, 66, 38);
+        line(68, 80, 72, 80, 31);
+        dot(69, 80, 38);
+      }
+    } else if (slot === "torso") {
+      poly(2, 54, 76, 62, 71, 74, 72, 78, 78, 76, 91, 70, 94, 54, 92);
+      poly(60, 55, 77, 62, 72, 73, 73, 77, 78, 75, 90, 69, 93, 55, 91);
+      poly(62, 56, 77, 62, 74, 73, 74, 75, 79, 72, 85, 57, 84);
+      line(60, 78, 62, 83, 64);
+      line(74, 79, 73, 84, 61);
+      line(55, 84, 76, 86, 3);
+      line(55, 85, 76, 87, 11);
+      line(55, 86, 76, 88, 5);
+      line(56, 87, 75, 89, 2);
+      line(58, 89, 67, 91, 62);
+      line(66, 86, 70, 86, 35);
+      line(66, 87, 70, 87, 25);
+      dot(66, 86, 38);
+    } else if (slot.endsWith("Arm")) {
+      const x = slot === "nearArm" ? 50 : 78,
+        y = x === 50 ? 74 : 72;
+      poly(
+        2,
+        x - 3,
+        y + 8,
+        x,
+        y + 2,
+        x + 6,
+        y,
+        x + 10,
+        y + 5,
+        x + 6,
+        y + 16,
+        x + 2,
+        y + 19,
+        x - 3,
+        y + 15,
+      );
+      poly(
+        60,
+        x - 2,
+        y + 7,
+        x + 1,
+        y + 3,
+        x + 6,
+        y + 1,
+        x + 9,
+        y + 5,
+        x + 6,
+        y + 9,
+      );
+      poly(
+        63,
+        x - 1,
+        y + 6,
+        x + 2,
+        y + 3,
+        x + 5,
+        y + 2,
+        x + 7,
+        y + 6,
+        x + 5,
+        y + 7,
+      );
+      line(x + 1, y + 5, x + 4, y + 3, 64);
+      poly(31, x - 2, y + 8, x + 5, y + 10, x + 4, y + 14, x - 2, y + 12);
+      line(x, y + 9, x + 3, y + 10, 38);
+      for (let i = 12; i < 16; i++)
+        line(x - 2, y + i, x + 5, y + i - 1, [4, 21, 13, 3][i - 12]);
+      dot(x, y + 13, 35);
+      line(x, y + 16, x + 4, y + 15, 29);
+      line(x + 1, y + 17, x + 3, y + 16, 37);
     } else {
-      line(62, 77, 72, 68, 3);
-      line(61, 77, 71, 68, 27);
-      line(61, 76, 70, 68, 31);
+      const x = slot === "nearLeg" ? 54 : 69,
+        y = x === 54 ? 103 : 100;
+      poly(
+        2,
+        x,
+        y - 12,
+        x + 10,
+        y - 12,
+        x + 9,
+        y - 5,
+        x + 12,
+        y - 3,
+        x + 12,
+        y - 1,
+        x + 10,
+        y,
+        x + 2,
+        y,
+        x,
+        y - 2,
+      );
+      poly(
+        10,
+        x + 1,
+        y - 11,
+        x + 9,
+        y - 11,
+        x + 8,
+        y - 4,
+        x + 11,
+        y - 2,
+        x + 10,
+        y - 1,
+        x + 3,
+        y - 1,
+        x + 1,
+        y - 3,
+      );
+      line(x + 1, y - 8, x + 8, y - 7, 23);
+      line(x + 2, y - 7, x + 8, y - 6, 6);
+      line(x + 1, y - 9, x + 6, y - 8, 29);
+      line(x + 2, y - 6, x + 2, y - 3, 20);
+      line(x + 4, y - 3, x + 9, y - 3, 18);
+      line(x + 5, y - 4, x + 7, y - 4, 26);
     }
-    for (const x of [61, 66, 71]) dot(x, x === 61 ? 78 : 79, 35);
-    line(66, 79, 69, 79, 35);
-    line(66, 80, 69, 80, 15);
-    dot(66, 79, 31);
-    const target = mapBody(id, px);
-    return back
-      ? target.map((_, i) =>
-          i % 128 ? target[(i >> 7) * 128 + 128 - (i % 128)] : 0,
-        )
-      : target;
+    return px;
   }
-  function blade() {
-    const { poly, line, dot, px } = surface(128, 128);
-    poly(71, 22, 55, 29, 58, 47, 77, 44, 80, 25, 62);
-    line(24, 57, 45, 78, 76);
-    line(27, 59, 46, 78, 75);
-    line(27, 61, 44, 78, 73);
-    line(28, 60, 32, 64, 76);
-    line(36, 68, 40, 72, 76);
-    for (let i = -1; i <= 1; i++) line(45 + i, 78, 57 + i, 90, 72);
-    line(46, 78, 57, 89, 74);
-    for (let i = -1; i <= 1; i++) line(41, 83 + i, 51, 73 + i, 71);
-    line(41, 83, 51, 73, 75);
-    dot(46, 78, 76);
-    line(55, 91, 58, 88, 74);
+  function armor(id, back) {
+    const torso = body("torso", id, back),
+      { px, line, dot, poly } = surface(128, 128);
+    const { x, y, w, h } = C.bounds(torso),
+      right = x + w - 1,
+      belt = y + Math.round(h * 0.6);
+    for (let row = y + 1; row < belt; row++) {
+      const mid = x + Math.floor(w * 0.55);
+      line(x, row, right, row, 10);
+      line(x + 2, row, right - 2, row, 16);
+      line(x + 3, row, mid, row, 23);
+      if (row < y + 7) line(x + 4, row, mid - 1, row, 27);
+      if (row > y + 7) dot(mid, row, 18);
+    }
+    const a = back ? x + 2 : right - 2,
+      b = back ? right - 3 : x + 3;
+    for (let i = 0; i < 4; i++)
+      line(a, y + 1 + i, b, belt - 3 + i, [3, 29, 20, 6][i]);
+    for (const t of [0.25, 0.75])
+      dot(
+        Math.round(a + (b - a) * t),
+        Math.round(y + 2 + (belt - y - 4) * t),
+        35,
+      );
+    line(x + 2, belt - 1, right - 2, belt - 1, 6);
+    // Keep the original neck, sleeves, belt and tunic hem visible.
+    return px.map((v, i) => {
+      const u = i % 128,
+        j = i >> 7;
+      if (!torso[i] || !torso[i - 1] || !torso[i + 1] || j >= belt) return 0;
+      if (!back && j < y + 6 - Math.abs(u - (right - 5))) return 0;
+      return v;
+    });
+  }
+  function blade(back) {
+    const { line, dot, px } = surface(128, 128);
+    // Local grip (54,86). The point follows the horizontal facing vector.
+    const dx = back ? -1 : 1,
+      slope = back ? 0.54 : 0.29;
+    for (let i = 6; i <= 44; i++) {
+      const x = 54 + dx * i,
+        y = 86 - Math.round(i * slope),
+        r = i > 42 ? 0 : i > 39 ? 1 : 2;
+      for (let d = -r; d <= r; d++)
+        dot(x, y + d, Math.abs(d) === r ? 71 : [76, 75, 73][d + 1]);
+    }
+    for (let i = -1; i <= 1; i++)
+      line(
+        54 - 5 * dx,
+        88 + i,
+        54 + 7 * dx,
+        86 - Math.round(7 * slope) + i,
+        i === 0 ? 74 : 71,
+      );
+    const x = 54 + 7 * dx,
+      y = 86 - Math.round(7 * slope),
+      z = back ? 3 : 2;
+    for (let i = -1; i <= 1; i++)
+      line(x - z * dx + i, y - 5, x + z * dx + i, y + 5, i === 0 ? 75 : 71);
+    dot(x, y, 76);
+    dot(54 - 5 * dx, 88, 75);
     return px;
   }
   function rng(seed) {
@@ -554,6 +782,8 @@ globalThis.ForgeLibrary = (() => {
       C.switchRace(p, race);
       const pr = C.profile(p),
         bands = proportions[race].y;
+      if (race === "dwarf") Object.assign(pr, { height: 54, width: 42 });
+      pr.order.nw = ["weapon", ...pr.order.nw.filter((s) => s !== "weapon")];
       pr.strictMotion = pr.strictMaterials = pr.strictGear = true;
       for (const v of C.VIEWS) {
         const back = v === "nw",
@@ -575,6 +805,16 @@ globalThis.ForgeLibrary = (() => {
             ];
           }
         }
+        if (race === "dwarf")
+          Object.assign(rig, {
+            head: [66, 73],
+            nearArm: [55, 76],
+            farArm: [78, 75],
+            mainHand: [52, 90],
+            offHand: [80, 88],
+            nearLeg: [59, 92],
+            farLeg: [74, 92],
+          });
         if (back)
           for (let point of Object.values(rig)) point[0] = 128 - point[0];
       }
@@ -604,17 +844,13 @@ globalThis.ForgeLibrary = (() => {
         a.material = slot === "chest" ? "leather" : "steel";
         for (const dir of C.VIEWS) {
           const back = dir === "nw";
-          let pixels = slot === "chest" ? armor(race, back) : blade();
+          let pixels = slot === "chest" ? armor(race, back) : blade(back);
           if (slot === "weapon") {
             const [hx, hy] = pr.rig[dir].mainHand;
             let shifted = blank();
             pixels.forEach((v, i) => {
               if (v)
-                shifted[
-                  (hy + (i >> 7) - 86) * 128 +
-                    hx +
-                    (back ? -1 : 1) * ((i % 128) - 54)
-                ] = v;
+                shifted[(hy + (i >> 7) - 86) * 128 + hx + ((i % 128) - 54)] = v;
             });
             pixels = shifted;
           }
@@ -643,5 +879,41 @@ globalThis.ForgeLibrary = (() => {
     p.worldAssets = environment();
     return p;
   }
-  return { project, proportions, races, environment };
+  // Upgrade only untouched starter rigs. Respect edited pixels, custom rigs and references.
+  function refreshStarter(p, latest) {
+    const old = {
+      human: ["f487c0a0", "f335962b", "d7b1a572"],
+      dwarf: ["031656f9", "8285e165", "5619607d"],
+      elf: ["02be53a0", "946c26b6", "4339bbdf"],
+    };
+    const result = C.copy(p);
+    for (const id of races) {
+      const state = result.activeRace === id ? result : result.characters[id];
+      const assets = result.assets.filter((a) =>
+        a.id.startsWith("grove-" + id + "-"),
+      );
+      if (
+        !state ||
+        !result.profiles[id] ||
+        !state.references ||
+        Object.keys(state.poses).length ||
+        Object.keys(state.reviews).length ||
+        Object.keys(state.baselines).length
+      )
+        continue;
+      const fingerprint = [result.profiles[id], state.references, assets].map(
+        (x) => C.hash(x),
+      );
+      if (!fingerprint.every((value, i) => value === old[id][i])) continue;
+      const q = C.view(latest, id);
+      result.profiles[id] = C.copy(q.profiles[id]);
+      state.references = C.copy(q.references);
+      for (const a of assets)
+        result.assets[result.assets.indexOf(a)] = C.copy(
+          q.assets.find((b) => b.id === a.id),
+        );
+    }
+    return C.check(result).valid ? result : p;
+  }
+  return { project, proportions, races, environment, refreshStarter };
 })();
