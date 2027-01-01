@@ -154,29 +154,16 @@ globalThis.ForgeLibrary = (() => {
       for (let i = 0; i < p.length; i++)
         p[i] = { 5: 10, 8: 16, 16: 25, 23: 31, 29: 35 }[p[i]] || p[i];
   }
-  // Draw facial features at native resolution after the head has been sized.
-  const faces = { human: [67, 60], elf: [66, 54], dwarf: [67, 64] };
-  function face(px, x, y, compact = false, clear = false) {
-    const ink = { s: 35, b: 39, w: 40, k: 2, i: 6, h: 18, n: 33, m: 23 };
-    const rows = compact
-      ? ["     hh ", " hh bkkb", " bb bwib", "bkkbbnbb", "bwibbbbs", "bbbmmsss"]
-      : [
-          "       ssss ",
-          " hhh  bbkkks",
-          " sssbbbbwkiw",
-          "bkkkbbbbwisb",
-          "bwkibbbbnnbb",
-          "bwisbbbbsbs",
-          "sbbbbbmmbbs ",
-          "  sbbbbbs   ",
-        ];
-    rows.forEach((row, j) =>
-      [...row].forEach((v, i) => {
-        const k = (y + j - 3) * 128 + x + i - (compact ? 2 : 3);
-        if (ink[v] && px[k]) px[k] = clear ? 39 : ink[v];
-      }),
-    );
-    return px;
+  const faces = { human: [67, 60], elf: [66, 54], dwarf: [68, 65] };
+  // Read the face straight from the locked master. No second set of features.
+  function masterFace(target, id) {
+    const [x, y] = faces[id];
+    for (let j = 57; j <= 65; j++) {
+      for (let i = 64; i <= 75; i++) {
+        const c = originals.head[j * 128 + i];
+        if (c) target[(y + j - 60) * 128 + x + i - 67] = c;
+      }
+    }
   }
   function basePart(slot, id, back) {
     const { px, line, dot } = surface(128, 128),
@@ -285,6 +272,14 @@ globalThis.ForgeLibrary = (() => {
         const px = originals.head.slice();
         headStyle(px, id, back);
         target = mapBody(id, px);
+        if (!back && id === "elf") {
+          // Clear the full region containing the source eyes before placing the master.
+          for (let j = 51; j <= 59; j++)
+            for (let i = 63; i <= 74; i++) {
+              const k = j * 128 + i;
+              if (target[k]) target[k] = 35;
+            }
+        }
       }
       if (id === "elf") {
         const ear = surface(128, 128);
@@ -295,7 +290,7 @@ globalThis.ForgeLibrary = (() => {
         ear.dot(59, 56, 38);
         apply(target, ear.px);
       }
-      if (!back) face(target, ...faces[id]);
+      if (!back && id !== "human") masterFace(target, id);
     }
     if (!back) return target;
     const flip = blank();
@@ -391,13 +386,6 @@ globalThis.ForgeLibrary = (() => {
         poly(39, 65, 62, 74, 61, 75, 67, 68, 68, 65, 65);
         poly(4, 57, 64, 60, 64, 62, 68, 58, 68);
         line(58, 65, 60, 67, 35);
-        for (const x of [67, 75]) {
-          line(x, 64, x, 66, 1);
-          line(x + 1, 64, x + 1, 65, 3);
-          dot(x - 1, 65, 40);
-        }
-        line(64, 62, 69, 63, 5);
-        line(74, 62, 77, 61, 5);
         poly(
           2,
           59,
@@ -880,6 +868,11 @@ globalThis.ForgeLibrary = (() => {
       dwarf: ["031656f9", "8285e165", "5619607d"],
       elf: ["02be53a0", "946c26b6", "4339bbdf"],
     };
+    const overpainted = {
+      human: ["d92c50d2", "2df21732", "981fc9ce"],
+      dwarf: ["51a31e25", "1402e03e", "92bfd0ff"],
+      elf: ["3ea2d898", "708e407f", "46f29a92"],
+    };
     const previous = {
       human: ["d92c50d2", "3e0e1191", "515e630f"],
       dwarf: ["aac788ae", "dc802d52", "1e5b9ea7"],
@@ -904,7 +897,7 @@ globalThis.ForgeLibrary = (() => {
         (x) => C.hash(x),
       );
       if (
-        ![old[id], previous[id]].some((row) =>
+        ![old[id], previous[id], overpainted[id]].some((row) =>
           fingerprint.every((value, i) => value === row[i]),
         )
       )
@@ -920,7 +913,6 @@ globalThis.ForgeLibrary = (() => {
     return C.check(result).valid ? result : p;
   }
   return {
-    face,
     faces,
     project,
     proportions,

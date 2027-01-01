@@ -359,7 +359,9 @@ function Reference() {
           </div>
           <div className="plates">
             {[
-              "고정 기준 · 기본형",
+              f.id === "human" && dir.startsWith("s")
+                ? "잠금 원본 · 인간"
+                : "고정 기준 · 기본형",
               "현재 조합",
               overlay === "diff"
                 ? "변경 픽셀 · 붉은색"
@@ -420,8 +422,9 @@ function Reference() {
             ))}
           </div>
           <p>
-            기준은 종족별 첫 대기 원화입니다. 차이에는 장비와 의도적인 변형도
-            포함됩니다. 밝기 차는 왼쪽 평균 밝기에서 오른쪽을 뺀 참고 값입니다.
+            인간 앞모습은 의상을 포함한 최초 원화입니다. 차이에는 기본 의상
+            제거와 장비 변경도 포함됩니다. 밝기 차는 왼쪽 평균 밝기에서 오른쪽을
+            뺀 참고 값입니다.
           </p>
           <Issues errors={f.errors} warnings={f.warnings} />
         </section>

@@ -25,9 +25,12 @@ globalThis.ForgePipeline = (() => {
       active = { ...q, loadout };
     const m = C.render(active, { direction: dir });
     const review = C.frameReview(active, dirKey(dir));
-    const ref = reference.profiles[race]
-      ? C.render(C.view(reference, race), { direction: dir }).pixels
-      : C.referenceRender(q, dir).pixels;
+    const ref =
+      race === "human" && dir.startsWith("s")
+        ? C.masterRender(dir).pixels
+        : reference.profiles[race]
+          ? C.render(C.view(reference, race), { direction: dir }).pixels
+          : C.referenceRender(q, dir).pixels;
     const diff = C.frameDiff(ref, m.pixels),
       style = review.metrics.style ?? S.inspect(m.pixels, 128).metrics;
     const gear = Object.fromEntries(
@@ -252,21 +255,20 @@ globalThis.ForgePipeline = (() => {
             loadout.head === "grove-" + race + "-head"
           ) {
             const [x, y] = L.faces[race];
-            const features = [
-              [0, 0, 2],
-              [7, -2, 2],
-              [5, 1, 33],
-              [3, 3, 23],
-              [4, 3, 23],
-            ];
-            if (
-              features.some(
-                ([dx, dy, c]) =>
+            const master = C.masterRender("se").pixels;
+            let mismatch = false;
+            for (let j = -3; j <= 5; j++)
+              for (let i = -3; i <= 8; i++) {
+                const c = master[(60 + j) * 128 + 67 + i];
+                if (
+                  c &&
                   r.pixels[
-                    (y + dy) * 128 + (dir === "se" ? x + dx : 128 - x - dx)
-                  ] !== c,
-              )
-            )
+                    (y + j) * 128 + (dir === "se" ? x + i : 128 - x - i)
+                  ] !== c
+                )
+                  mismatch = true;
+              }
+            if (mismatch)
               issues.push(pr.name + " · " + dir + " · 눈·코·입 기준점 확인");
           }
           // These checks apply to the starter vest and forward guard stance only.

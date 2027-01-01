@@ -132,3 +132,28 @@ test("face landmarks must survive mirroring and reject damaged eyes", () => {
     6,
   );
 });
+test("original human head and dressed reference remain pixel-exact", () => {
+  const p = L.project();
+  assert.equal(C.hash(C.render(p, { only: "head" }).pixels), "4eacb358");
+  for (const dir of ["se", "sw"]) {
+    const master = C.masterRender(dir).pixels;
+    const ref = F.describe(p, "body", dir, false).cast.find(
+      (f) => f.id === "human",
+    ).ref;
+    assert.deepEqual([...ref], [...master]);
+    for (const race of L.races) {
+      const q = C.view(p, race);
+      const head = C.render(q, { direction: dir, only: "head" }).pixels;
+      const [x, y] = L.faces[race];
+      for (let j = -3; j <= 5; j++)
+        for (let i = -3; i <= 8; i++) {
+          const c = master[(60 + j) * 128 + (dir === "se" ? 67 + i : 61 - i)];
+          if (c)
+            assert.equal(
+              head[(y + j) * 128 + (dir === "se" ? x + i : 128 - x - i)],
+              c,
+            );
+        }
+    }
+  }
+});

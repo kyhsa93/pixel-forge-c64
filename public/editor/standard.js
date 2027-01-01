@@ -22,14 +22,8 @@ globalThis.ForgeStandard = (() => {
   }
   const starter = {
     base: "속바지와 맨발 · 의상과 장비는 별도 레이어",
-    face: "가까운 눈을 기준으로 먼 눈은 오른쪽 7px, 위 2px · 코 아래에 2px 입 · 반대쪽은 좌우 반전",
-    faceGrid: {
-      nearEye: [0, 0],
-      farEye: [7, -2],
-      nose: [5, 1],
-      mouth: [3, 3],
-      compact: { farEye: [4, -2], nose: [3, 0], mouth: [1, 2] },
-    },
+    face: "인간 SE 잠금 원화에서 얼굴 픽셀을 그대로 사용 · SW는 좌우 반전",
+    faceSource: { x: 64, y: 57, width: 12, height: 9 },
   };
   const rules = {
     revision: "3.0.0",
