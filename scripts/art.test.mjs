@@ -5,7 +5,8 @@ test("reference and complete starter sheet", () => {
   const p = L.project(),
     r = F.batch(p);
   assert.equal(S.palette.length, 113);
-  assert.equal(C.compareMaster(p).changed, 0);
+  assert.equal(C.compareMaster(C.initial()).changed, 0);
+  assert.ok(C.compareMaster(p).changed > 0);
   assert.equal(r.issues.length, 0);
   assert.equal(new Set(r.sprites.map((s) => s.id)).size, 40);
 });
@@ -91,4 +92,43 @@ test("hands cover grips and rear swords pass behind the body", () => {
       }
     }
   }
+});
+test("base limbs are bare, and the vest cannot change shorts or limbs", () => {
+  const p = L.project();
+  for (const id of L.races) {
+    const q = C.view(p, id),
+      waist = L.proportions[id].y[2] - (id === "dwarf" ? 6 : 7);
+    for (const direction of C.DIRECTIONS) {
+      const body = C.render(q, { direction }).pixels;
+      for (const only of ["nearArm", "farArm", "nearLeg", "farLeg"]) {
+        const limb = C.render(q, { direction, only }).pixels;
+        assert.ok(
+          limb.every((v) =>
+            [0, 4, 5, 25, 27, 31, 33, 35, 37, 38, 39].includes(v),
+          ),
+        );
+      }
+      q.loadout.chest = "grove-" + id + "-chest";
+      const dressed = C.render(q, { direction }).pixels;
+      assert.ok(body.some((v, i) => v !== dressed[i]));
+      assert.ok(body.every((v, i) => i < waist * 128 || v === dressed[i]));
+      assert.ok(body.some((v, i) => i >= waist * 128 && v === 65));
+      q.loadout.chest = null;
+      assert.equal(C.hash(body), C.hash(C.render(q, { direction }).pixels));
+    }
+  }
+});
+test("face landmarks must survive mirroring and reject damaged eyes", () => {
+  const p = L.project();
+  for (const id of L.races) {
+    const a = p.assets.find((a) => a.id === "grove-" + id + "-head");
+    const raw = C.unpack(a.frames["se/idle/0"]);
+    const [x, y] = L.faces[id];
+    raw[y * 128 + x] = 39;
+    a.frames["se/idle/0"] = C.packed(raw);
+  }
+  assert.equal(
+    F.batch(p).issues.filter((s) => s.includes("눈·코·입")).length,
+    6,
+  );
 });

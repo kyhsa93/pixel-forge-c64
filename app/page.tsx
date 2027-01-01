@@ -464,7 +464,7 @@ function Issues({
 function Standard() {
   const { api, notify, edit } = useWorkspace(),
     c = api.C64,
-    r = api.ForgeStandard.rules;
+    r = { ...api.ForgeStandard.rules, ...api.ForgeStandard.starter };
   const [selection, set] = useState("leaf");
   const ramp = c.MATERIALS[selection];
   return (
@@ -526,6 +526,8 @@ function Standard() {
           <section className="panel">
             <h2>공통 제작 기준</h2>
             {[
+              ["기본형", r.base],
+              ["얼굴", r.face],
               ["광원", r.light],
               ["외곽", r.outline],
               ["명암", r.detail],
@@ -878,8 +880,8 @@ function ArchiveView() {
           </p>
           <p>
             기존 v2 작업은 별도의 저장 키로 읽어 옵니다. 기존 파일의 픽셀과
-            파츠는 유지하고, 바뀐 검수 규칙에 따라 승인은 다시 받습니다. 기존
-            작업에 새 샘플을 자동으로 섞지 않습니다.
+            파츠는 유지하고, 바뀐 검수 규칙에 따라 승인은 다시 받습니다.
+            수정하지 않은 기본 종족만 최신 원화로 갱신됩니다.
           </p>
         </aside>
       </div>

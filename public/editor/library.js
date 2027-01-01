@@ -45,7 +45,7 @@ globalThis.ForgeLibrary = (() => {
   // Breakpoints: crown, shoulder, hip, sole. Each region has its own scale.
   const proportions = {
     human: { y: [40, 66, 88, 104], width: [31, 31, 31] },
-    dwarf: { y: [50, 74, 92, 104], width: [30, 42, 30] },
+    dwarf: { y: [50, 74, 92, 104], width: [30, 38, 30] },
     elf: { y: [34, 60, 83, 104], width: [26, 27, 27] },
   };
   const originals = C.partition();
@@ -150,55 +150,152 @@ globalThis.ForgeLibrary = (() => {
       }
     }
     apply(p, px);
+    if (id === "elf" && back)
+      for (let i = 0; i < p.length; i++)
+        p[i] = { 5: 10, 8: 16, 16: 25, 23: 31, 29: 35 }[p[i]] || p[i];
+  }
+  // Draw facial features at native resolution after the head has been sized.
+  const faces = { human: [67, 60], elf: [66, 54], dwarf: [67, 64] };
+  function face(px, x, y, compact = false, clear = false) {
+    const ink = { s: 35, b: 39, w: 40, k: 2, i: 6, h: 18, n: 33, m: 23 };
+    const rows = compact
+      ? ["     hh ", " hh bkkb", " bb bwib", "bkkbbnbb", "bwibbbbs", "bbbmmsss"]
+      : [
+          "       ssss ",
+          " hhh  bbkkks",
+          " sssbbbbwkiw",
+          "bkkkbbbbwisb",
+          "bwkibbbbnnbb",
+          "bwisbbbbsbs",
+          "sbbbbbmmbbs ",
+          "  sbbbbbs   ",
+        ];
+    rows.forEach((row, j) =>
+      [...row].forEach((v, i) => {
+        const k = (y + j - 3) * 128 + x + i - (compact ? 2 : 3);
+        if (ink[v] && px[k]) px[k] = clear ? 39 : ink[v];
+      }),
+    );
+    return px;
+  }
+  function basePart(slot, id, back) {
+    const { px, line, dot } = surface(128, 128),
+      d = id === "dwarf",
+      e = id === "elf";
+    const [, shoulder, hip] = proportions[id].y;
+    const waist = hip - (d ? 6 : 7),
+      left = d ? 54 : e ? 59 : 57,
+      right = d ? 77 : e ? 73 : 75;
+    // Horizontal slices follow the joint centres, leaving the equipment slots empty.
+    function slice(y, l, r, dark = false) {
+      line(l, y, r, y, 5);
+      line(l + 1, y, r - 1, y, dark ? 25 : 31);
+      line(l + 1, y, r - 2, y, dark ? 31 : 35);
+      line(l + 2, y, l + Math.floor((r - l) * 0.55), y, dark ? 35 : 39);
+    }
+    if (slot === "torso") {
+      for (let y = shoulder - 1; y < waist; y++) {
+        const inset =
+          y < shoulder + 1 ? 4 : y < shoulder + 3 ? 1 : y >= waist - 3 ? 2 : 0;
+        slice(y, left + inset, right - inset);
+      }
+      line(left + 4, shoulder + 1, right - 4, shoulder + 1, 31);
+      if (back) line(65, shoulder + 3, 65, waist - 3, 33);
+      else {
+        line(64, shoulder + 4, 67, shoulder + 5, 35);
+        line(68, shoulder + 5, 70, shoulder + 4, 33);
+      }
+      for (let y = waist; y <= hip; y++) {
+        const l = left + (y < waist + 2 ? 2 : 1),
+          r = right - (y < waist + 2 ? 2 : 1);
+        line(l, y, r, y, 2);
+        if (y === hip) line(65, y, 67, y, 0);
+        if (y === waist || y === hip) continue;
+        line(l + 1, y, r - 1, y, y === waist + 1 ? 68 : 65);
+        line(l + 2, y, 65, y, y === waist + 1 ? 68 : 66);
+        if (y > waist + 2 && y < hip - 1)
+          line(l + 2, y, l + Math.max(2, 5 - (y - waist - 3)), y, 67);
+        if (y >= hip - 2) dot(66, y, 2);
+      }
+    } else if (slot.endsWith("Arm")) {
+      const near = slot === "nearArm",
+        [x, y] = d
+          ? near
+            ? [52, 90]
+            : [80, 88]
+          : e
+            ? near
+              ? [55, 81]
+              : [74, 78]
+            : near
+              ? [54, 86]
+              : [75, 83];
+      const start = shoulder + (d ? 1 : 2),
+        radius = d ? 5 : e ? 3 : 4;
+      for (let j = start; j <= y + 2; j++) {
+        const cx = x + (near ? 1 : -1) * Math.round((y - j) * 0.18);
+        const r =
+          j === start || j === y + 2
+            ? 2
+            : j === y - 2
+              ? Math.max(2, radius - 1)
+              : j > y - 5 || j === start + 1
+                ? radius - 1
+                : radius;
+        slice(j, cx - r, cx + r, !near);
+      }
+      line(x - 2, y + 2, x + 2, y + 2, 5);
+      line(x - 1, y + 1, x + 1, y + 1, 31);
+      dot(x + 1, y, 25);
+      dot(x + 2, y - 1, 5);
+      line(x - 1, y - 3, x + 1, y - 3, 33);
+      dot(x, y - 6, 31);
+      if (near) line(x + 2, y - 3, x + 2, y - 1, 27);
+    } else {
+      const near = slot === "nearLeg",
+        x = near ? (d ? 59 : 61) : d ? 72 : 70,
+        end = near ? 103 : d ? 100 : 99,
+        radius = d ? 4 : e ? 3 : 4;
+      for (let j = hip; j <= end; j++) {
+        const offset = near ? -Math.round((j - hip) * 0.14) : 1;
+        const r = j >= end - 4 ? radius - 1 : radius;
+        const cx = x + offset;
+        if (j === end) line(cx - r + 1, j, cx + r + 2, j, 4);
+        else
+          slice(
+            j,
+            cx - r,
+            cx + r + (j === end - 1 ? 4 : j === end - 2 ? 2 : 0),
+            !near,
+          );
+        if (j === end - 2) line(cx, j, cx + r, j, near ? 38 : 33);
+        if (j === hip + 2) dot(cx, j, near ? 37 : 31);
+        if (j === hip + Math.floor((end - hip) * 0.48))
+          line(cx - 1, j, cx + 1, j, near ? 35 : 31);
+      }
+    }
+    return px;
   }
   function body(slot, id, back) {
-    const px = originals[slot].slice();
-    if (slot === "head") headStyle(px, id, back);
-    if (slot === "torso" && back) {
-      const s = surface(128, 128);
-      s.poly(21, 60, 69, 72, 67, 72, 79, 60, 78);
-      s.poly(34, 61, 69, 71, 68, 70, 77, 61, 76);
-      s.line(65, 69, 66, 76, 29);
-      s.line(62, 70, 63, 74, 38);
-      apply(px, s.px);
-    }
-    if (id === "elf" && slot === "torso")
-      for (let i = 0; i < px.length; i++)
-        if (px[i] > 6) px[i] = 95 + Math.min(5, Math.floor(px[i] / 7));
-    const target = id === "dwarf" ? dwarfPart(slot, back) : mapBody(id, px);
-    if (!back && slot === "head" && id === "elf") {
-      // Preserve paired eyes at the narrow profile's pixel grid.
-      for (const [x, y, v] of [
-        [71, 52, 2],
-        [72, 52, 2],
-        [71, 53, 3],
-        [72, 53, 40],
-        [71, 54, 6],
-        [72, 54, 40],
-        [67, 54, 3],
-        [67, 55, 4],
-        [68, 55, 8],
-        [68, 54, 6],
-        [66, 55, 40],
-        [59, 55, 37],
-        [58, 54, 35],
-        [57, 53, 37],
-        [56, 53, 37],
-        [56, 52, 35],
-        [55, 52, 37],
-        [54, 51, 33],
-        [53, 51, 2],
-        [52, 50, 2],
-        [51, 49, 2],
-        [50, 49, 3],
-        [51, 50, 38],
-        [52, 51, 33],
-        [53, 52, 31],
-        [54, 53, 29],
-        [55, 54, 23],
-        [56, 55, 13],
-      ])
-        target[y * 128 + x] = v;
+    let target;
+    if (slot !== "head") target = basePart(slot, id, back);
+    else {
+      if (id === "dwarf") target = dwarfHead(back);
+      else {
+        const px = originals.head.slice();
+        headStyle(px, id, back);
+        target = mapBody(id, px);
+      }
+      if (id === "elf") {
+        const ear = surface(128, 128);
+        ear.poly(3, 50, 49, 61, 53, 61, 57, 57, 56);
+        ear.poly(33, 52, 50, 60, 53, 60, 56, 57, 55);
+        ear.line(52, 50, 60, 53, 39);
+        ear.line(56, 53, 59, 54, 25);
+        ear.dot(59, 56, 38);
+        apply(target, ear.px);
+      }
+      if (!back) face(target, ...faces[id]);
     }
     if (!back) return target;
     const flip = blank();
@@ -207,9 +304,9 @@ globalThis.ForgeLibrary = (() => {
     });
     return flip;
   }
-  function dwarfPart(slot, back) {
+  function dwarfHead(back) {
     const { px, poly, line, dot } = surface(128, 128);
-    if (slot === "head") {
+    {
       // Rounded temple, exposed brow, copper hair and a split beard.
       poly(
         2,
@@ -365,119 +462,6 @@ globalThis.ForgeLibrary = (() => {
         line(68, 80, 72, 80, 31);
         dot(69, 80, 38);
       }
-    } else if (slot === "torso") {
-      poly(2, 54, 76, 62, 71, 74, 72, 78, 78, 76, 91, 70, 94, 54, 92);
-      poly(60, 55, 77, 62, 72, 73, 73, 77, 78, 75, 90, 69, 93, 55, 91);
-      poly(62, 56, 77, 62, 74, 73, 74, 75, 79, 72, 85, 57, 84);
-      line(60, 78, 62, 83, 64);
-      line(74, 79, 73, 84, 61);
-      line(55, 84, 76, 86, 3);
-      line(55, 85, 76, 87, 11);
-      line(55, 86, 76, 88, 5);
-      line(56, 87, 75, 89, 2);
-      line(58, 89, 67, 91, 62);
-      line(66, 86, 70, 86, 35);
-      line(66, 87, 70, 87, 25);
-      dot(66, 86, 38);
-    } else if (slot.endsWith("Arm")) {
-      const x = slot === "nearArm" ? 50 : 78,
-        y = x === 50 ? 74 : 72;
-      poly(
-        2,
-        x - 3,
-        y + 8,
-        x,
-        y + 2,
-        x + 6,
-        y,
-        x + 10,
-        y + 5,
-        x + 6,
-        y + 16,
-        x + 2,
-        y + 19,
-        x - 3,
-        y + 15,
-      );
-      poly(
-        60,
-        x - 2,
-        y + 7,
-        x + 1,
-        y + 3,
-        x + 6,
-        y + 1,
-        x + 9,
-        y + 5,
-        x + 6,
-        y + 9,
-      );
-      poly(
-        63,
-        x - 1,
-        y + 6,
-        x + 2,
-        y + 3,
-        x + 5,
-        y + 2,
-        x + 7,
-        y + 6,
-        x + 5,
-        y + 7,
-      );
-      line(x + 1, y + 5, x + 4, y + 3, 64);
-      poly(31, x - 2, y + 8, x + 5, y + 10, x + 4, y + 14, x - 2, y + 12);
-      line(x, y + 9, x + 3, y + 10, 38);
-      for (let i = 12; i < 16; i++)
-        line(x - 2, y + i, x + 5, y + i - 1, [4, 21, 13, 3][i - 12]);
-      dot(x, y + 13, 35);
-      line(x, y + 16, x + 4, y + 15, 29);
-      line(x + 1, y + 17, x + 3, y + 16, 37);
-    } else {
-      const x = slot === "nearLeg" ? 54 : 69,
-        y = x === 54 ? 103 : 100;
-      poly(
-        2,
-        x,
-        y - 12,
-        x + 10,
-        y - 12,
-        x + 9,
-        y - 5,
-        x + 12,
-        y - 3,
-        x + 12,
-        y - 1,
-        x + 10,
-        y,
-        x + 2,
-        y,
-        x,
-        y - 2,
-      );
-      poly(
-        10,
-        x + 1,
-        y - 11,
-        x + 9,
-        y - 11,
-        x + 8,
-        y - 4,
-        x + 11,
-        y - 2,
-        x + 10,
-        y - 1,
-        x + 3,
-        y - 1,
-        x + 1,
-        y - 3,
-      );
-      line(x + 1, y - 8, x + 8, y - 7, 23);
-      line(x + 2, y - 7, x + 8, y - 6, 6);
-      line(x + 1, y - 9, x + 6, y - 8, 29);
-      line(x + 2, y - 6, x + 2, y - 3, 20);
-      line(x + 4, y - 3, x + 9, y - 3, 18);
-      line(x + 5, y - 4, x + 7, y - 4, 26);
     }
     return px;
   }
@@ -486,7 +470,7 @@ globalThis.ForgeLibrary = (() => {
       { px, line, dot, poly } = surface(128, 128);
     const { x, y, w, h } = C.bounds(torso),
       right = x + w - 1,
-      belt = y + Math.round(h * 0.6);
+      belt = proportions[id].y[2] - (id === "dwarf" ? 6 : 7);
     for (let row = y + 1; row < belt; row++) {
       const mid = x + Math.floor(w * 0.55);
       line(x, row, right, row, 10);
@@ -506,11 +490,21 @@ globalThis.ForgeLibrary = (() => {
         35,
       );
     line(x + 2, belt - 1, right - 2, belt - 1, 6);
-    // Keep the original neck, sleeves, belt and tunic hem visible.
+    line(x + 2, belt - 3, right - 2, belt - 3, 10);
+    line(x + 2, belt - 2, right - 2, belt - 2, 18);
+    line(
+      x + Math.floor(w * 0.5),
+      belt - 2,
+      x + Math.floor(w * 0.5) + 2,
+      belt - 2,
+      35,
+    );
+    // The fitted vest stops at the waistband.
     return px.map((v, i) => {
       const u = i % 128,
         j = i >> 7;
-      if (!torso[i] || !torso[i - 1] || !torso[i + 1] || j >= belt) return 0;
+      if (!torso[i] || j >= belt) return 0;
+      if (v && (!torso[i - 1] || !torso[i + 1])) return 3;
       if (!back && j < y + 6 - Math.abs(u - (right - 5))) return 0;
       return v;
     });
@@ -782,7 +776,7 @@ globalThis.ForgeLibrary = (() => {
       C.switchRace(p, race);
       const pr = C.profile(p),
         bands = proportions[race].y;
-      if (race === "dwarf") Object.assign(pr, { height: 54, width: 42 });
+      if (race === "dwarf") Object.assign(pr, { height: 54, width: 38 });
       pr.order.nw = ["weapon", ...pr.order.nw.filter((s) => s !== "weapon")];
       pr.strictMotion = pr.strictMaterials = pr.strictGear = true;
       for (const v of C.VIEWS) {
@@ -865,7 +859,7 @@ globalThis.ForgeLibrary = (() => {
           Object.assign(pr.guide[dir], {
             headW: head.w,
             headH: head.h,
-            eyeY: bands[1] - 6,
+            eyeY: faces[race][1],
             shoulderY: pr.rig[dir].nearArm[1],
             hipY: bands[2],
           });
@@ -886,6 +880,11 @@ globalThis.ForgeLibrary = (() => {
       dwarf: ["031656f9", "8285e165", "5619607d"],
       elf: ["02be53a0", "946c26b6", "4339bbdf"],
     };
+    const previous = {
+      human: ["d92c50d2", "3e0e1191", "515e630f"],
+      dwarf: ["aac788ae", "dc802d52", "1e5b9ea7"],
+      elf: ["e762e3d2", "66b5d9ef", "7e7ba07f"],
+    };
     const result = C.copy(p);
     for (const id of races) {
       const state = result.activeRace === id ? result : result.characters[id];
@@ -904,7 +903,12 @@ globalThis.ForgeLibrary = (() => {
       const fingerprint = [result.profiles[id], state.references, assets].map(
         (x) => C.hash(x),
       );
-      if (!fingerprint.every((value, i) => value === old[id][i])) continue;
+      if (
+        ![old[id], previous[id]].some((row) =>
+          fingerprint.every((value, i) => value === row[i]),
+        )
+      )
+        continue;
       const q = C.view(latest, id);
       result.profiles[id] = C.copy(q.profiles[id]);
       state.references = C.copy(q.references);
@@ -915,5 +919,13 @@ globalThis.ForgeLibrary = (() => {
     }
     return C.check(result).valid ? result : p;
   }
-  return { project, proportions, races, environment, refreshStarter };
+  return {
+    face,
+    faces,
+    project,
+    proportions,
+    races,
+    environment,
+    refreshStarter,
+  };
 })();

@@ -18,3 +18,9 @@ Node.js 22에서 npm ci 후 npm run dev를 실행하고 /pixel-forge-c64/ 경로
 npm run typecheck, npm test, npm run build 순으로 검증합니다. main에 푸시하면 GitHub Actions가 out 폴더를 Pages에 배포합니다. Chrome이 있는 환경에서 node scripts/smoke.mjs https://kyhsa93.github.io/pixel-forge-c64/ 로 다운로드, 가져오기, 오프라인 동작을 테스트합니다.
 
 Next.js 정적 앱은 app에, 기존 편집기와 공용 렌더링·검사 코드는 public/editor에 있습니다. master.js는 원본 기준 데이터입니다. 오프라인 캐시 설치 후 오프라인으로 열 수 있으며 업데이트 시 작업실 탭을 모두 닫고 다시 여세요.
+
+## 기본형과 얼굴 규격
+
+잎새 마을 기본형은 속바지만 입고 맨발입니다. 가죽 조끼는 몸통 레이어에 맞춰 허리선까지 그립니다. 인간 SE 잠금 원본은 기존 의상이 있는 상태로 보존하므로 구 편집기에서 원본과 비교하면 차이가 표시됩니다.
+
+얼굴은 머리 크기를 정한 뒤 픽셀 단위로 그립니다. SE에서 가까운 눈을 원점으로 먼 눈은 (+7, -2), 코는 (+5, +1), 입은 (+3, +3)에서 시작합니다. SW는 좌우 반전합니다. 머리 폭 24px 미만 또는 높이 21px 미만인 사용자 체형에는 작은 얼굴 도안을 사용합니다. 내보낸 standard.json의 rules.faceGrid에 두 도안의 좌표가 들어 있습니다.

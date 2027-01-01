@@ -105,7 +105,10 @@ export interface Bridge extends Window {
       shape: Shape,
     ) => Project;
   };
-  ForgeStandard: { rules: Record<string, unknown> };
+  ForgeStandard: {
+    starter: Record<string, unknown>;
+    rules: Record<string, unknown>;
+  };
   ForgePipeline: {
     describe: (
       p: Project,
@@ -202,7 +205,7 @@ export function standard(api: Bridge) {
     hash: C.STANDARD_HASH,
     source: C.SOURCE_HASH,
     master: C.MASTER_PIXEL_HASH,
-    rules: api.ForgeStandard.rules,
+    rules: { ...api.ForgeStandard.rules, ...api.ForgeStandard.starter },
     projection: C.ISO,
     palette: C.PALETTE,
     materials: C.MATERIALS,

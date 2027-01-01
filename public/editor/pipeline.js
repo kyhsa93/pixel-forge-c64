@@ -245,6 +245,30 @@ globalThis.ForgePipeline = (() => {
           const r = C.render(q, { direction: dir, loadout }),
             crop = C.crop(r.pixels, pr),
             rect = C.frameRect(pr);
+          if (
+            mode === "body" &&
+            dir.startsWith("s") &&
+            L.races.includes(race) &&
+            loadout.head === "grove-" + race + "-head"
+          ) {
+            const [x, y] = L.faces[race];
+            const features = [
+              [0, 0, 2],
+              [7, -2, 2],
+              [5, 1, 33],
+              [3, 3, 23],
+              [4, 3, 23],
+            ];
+            if (
+              features.some(
+                ([dx, dy, c]) =>
+                  r.pixels[
+                    (y + dy) * 128 + (dir === "se" ? x + dx : 128 - x - dx)
+                  ] !== c,
+              )
+            )
+              issues.push(pr.name + " · " + dir + " · 눈·코·입 기준점 확인");
+          }
           // These checks apply to the starter vest and forward guard stance only.
           const part = (only) =>
             C.render(q, { direction: dir, loadout, only }).pixels;

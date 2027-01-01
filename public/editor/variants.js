@@ -50,6 +50,13 @@ globalThis.ForgeVariants = (() => {
         }
       return out;
     }
+    const compact = headWidth < 24 || head < 21;
+    const [ax, ay] = project(...L.faces[source], start, end);
+    const eyeX = Math.min(
+      ax,
+      64 + Math.floor(headWidth / 2) - (compact ? 4 : 7),
+    );
+    const eyeY = Math.min(ay, end.y[1] - (compact ? 3 : 5));
     for (const dir of C.VIEWS)
       for (const b of C.BONES)
         pr.rig[dir][b] = project(...C.profile(q).rig[dir][b], start, end);
@@ -80,6 +87,9 @@ globalThis.ForgeVariants = (() => {
             }
           });
           a.frames[key] = C.packed(buf);
+        } else if (slot === "head" && dir === "se") {
+          L.face(raw, ...L.faces[source], false, true);
+          a.frames[key] = C.packed(L.face(warp(raw), eyeX, eyeY, compact));
         } else a.frames[key] = C.packed(warp(raw));
       }
       result.assets.push(a);
@@ -96,7 +106,7 @@ globalThis.ForgeVariants = (() => {
       Object.assign(pr.guide[dir], {
         headW: hb.w,
         headH: hb.h,
-        eyeY: end.y[1] - Math.round(head * 0.23),
+        eyeY,
         shoulderY: pr.rig[dir].nearArm[1],
         hipY: end.y[2],
       });
