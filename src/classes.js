@@ -20,12 +20,12 @@ const KITS={
  cleric:kit("신성 마력",82,10,0,0,[
   skill("dawnhand","새벽의 손길",1,20,2,"heal",1.20,{hot:.15}),
   skill("sunray","여명의 빛살",10,22,3,"damage",1.40),
-  skill("beacon","구원의 등불",20,36,4,"heal",1.75)
+  skill("beacon","구원의 등불",20,36,4,"heal",1.75,{cleanse:true})
  ],[branch("치유",node("온화한 손길","heal",.06),node("기도의 흐름","regen",2),node("구원의 은총","power",.12,"beacon")),branch("광휘",node("밝은 빛","attack",.05),node("빛살 집중","cost",3,"sunray"),node("빠른 여명","cd",1,"sunray"))]),
  druid:kit("생명 정수",75,14,0,0,[
   skill("greenbreath","푸른 숨결",1,23,2,"heal",1.12,{hot:.15}),
   skill("vinewhip","덩굴 채찍",10,25,3,"damage",1.28,{ward:.16}),
-  skill("livingtide","생명의 파문",20,37,4,"wave",.52)
+  skill("livingtide","생명의 파문",20,37,4,"wave",.52,{cleanse:true})
  ],[branch("생장",node("풍요의 잎","heal",.06),node("정수의 샘","max",8),node("생명의 메아리","power",.10,"livingtide")),branch("야생",node("야생의 발톱","attack",.05),node("덩굴 성장","cost",3,"vinewhip"),node("초록 회복력","hp",.05))]),
  blade:kit("전투 열기",30,5,11,5,[
   skill("whirlcut","회전 베기",1,24,2,"damage",1.28,{dot:.15}),
@@ -34,13 +34,13 @@ const KITS={
  ],[branch("맹공",node("예리한 검날","attack",.045),node("전투의 불씨","regen",2),node("균열 확장","power",.10,"riftstrike")),branch("결투",node("급소 간파","crit",.022),node("연격 효율","cost",3,"surge"),node("검사의 인내","hp",.05))]),
  ranger:kit("집중력",72,15,2,0,[
   skill("ambusharrow","매복 사격",1,24,2,"damage",1.25,{dot:.15}),
-  skill("snare","덫 화살",10,27,3,"damage",1.04,{ward:.36}),
+  skill("snare","덫 화살",10,27,3,"damage",1.04,{ward:.36,weaken:15}),
   skill("pinpoint","쐐기 화살",20,35,4,"damage",1.55,{execute:.15})
  ],[branch("명사수",node("고른 호흡","crit",.022),node("집중 유지","regen",2),node("쐐기 연마","power",.10,"pinpoint")),branch("추적",node("날렵한 움직임","defense",.06),node("덫 화살 보급","cost",3,"snare"),node("신속한 덫","cd",1,"snare"))]),
  mage:kit("서리 마력",85,10,0,0,[
   skill("frostwave","서리 파동",1,24,2,"damage",1.28),
   skill("iceveil","빙정 장막",10,29,4,"damage",.84,{ward:.48}),
-  skill("shatter","빙결 파쇄",20,39,4,"damage",1.70)
+  skill("shatter","빙결 파쇄",20,39,4,"damage",1.70,{exposed:12})
  ],[branch("파쇄",node("예리한 서리","attack",.05),node("마력 경제","cost",3,"frostwave"),node("빙결 증폭","power",.10,"shatter")),branch("장막",node("얼음 외피","hp",.05),node("서리 순환","regen",2),node("장막 재구성","cd",1,"iceveil"))]),
  shadow:kit("황혼 정수",43,8,7,1,[
   skill("shadebolt","어둠 파편",1,21,2,"damage",1.25,{dot:.15}),
@@ -103,6 +103,9 @@ function skillText(a){
  if(a.ward)parts.push("이번 공방 받는 피해 "+Math.round(a.ward*75)+"% 감소 · 다음 공방 "+Math.round(a.ward*25)+"% 감소");
  if(a.dot)parts.push("다음 2공방 동안 명중 피해의 "+Math.round(a.dot*100)+"%씩 지속 피해");
  if(a.hot)parts.push("다음 2공방 동안 치유력 "+Math.round(a.hot*100)+"%씩 지속 치유");
+ if(a.weaken)parts.push("다음 2공방 직접 공격 피해 "+a.weaken+"% 감소");
+ if(a.exposed)parts.push("다음 2공방 직접 받는 피해 "+a.exposed+"% 증가");
+ if(a.cleanse)parts.push("대상당 해로운 지속 효과 1개 해제");
  if(a.mend)parts.push("치유력 "+Math.round(a.mend*100)+"% 자기 회복");
  if(a.threat)parts.push("위협 "+Math.round((a.threat-1)*100)+"% 추가");
  if(a.execute)parts.push("적 체력 35% 이하 추가 피해 "+Math.round(a.execute*100)+"%");
