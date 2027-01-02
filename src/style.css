@@ -54,3 +54,13 @@
 .relation-peer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0}.relation-memories{list-style:none;margin:8px 0;padding:0}.relation-memories li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #ffffff14;font-size:12px}.relation-memories small,.relation-feed small{color:var(--muted,#a3aeb9)}
 .relation-card{margin:10px 0;padding:12px;border:1px solid var(--line,#36434c);border-radius:10px}.relation-counts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted,#a3aeb9)}.relation-feed{padding:8px 0;border-bottom:1px solid #ffffff14}.relation-feed small{display:block;margin-top:3px}
 @media(max-width:600px){.relation-tag{font-size:11px}.relation-profile,.relation-card{padding:9px}.relation-memories li{gap:3px}}
+
+/* v0.9 signed faction reputation */
+.rep-legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.rep-legend>div{display:flex;flex-direction:column;gap:5px;align-items:flex-start;border:1px solid var(--line);padding:9px;border-radius:8px}
+.rep-legend small{font-size:11px;white-space:nowrap}.rep-rank{display:inline-block;border:1px solid currentColor;border-radius:6px;padding:3px 7px;font-size:12px;white-space:nowrap;font-weight:700;background:#101a2040}
+.rep-rank-0{color:#e79a83!important;--rep-color:#e79a83}.rep-rank-1{color:#aab8c5!important;--rep-color:#9baaba}.rep-rank-2{color:#97caaa!important;--rep-color:#97caaa}.rep-rank-3{color:#e5c38d!important;--rep-color:#e5c38d}
+.rep-title .rep-rank{margin-left:auto}.rep-scale{height:11px;position:relative;border-radius:8px;background:linear-gradient(90deg,#6d3a3d35 0%,#6d3a3d35 50%,#33574735 50%,#33574735 100%);border:1px solid var(--line);margin-top:5px}
+.rep-scale i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--rep-color)}.rep-scale .rep-center{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#c5d1d677}.rep-scale .rep-marker{position:absolute;top:-2px;bottom:-2px;width:3px;transform:translateX(-50%);border-radius:3px;background:var(--rep-color)}
+.rep-scale-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin:4px 0 8px}.rep-warning{color:var(--red)!important}.profile-rep .relation-peer{gap:5px;flex-wrap:wrap}.profile-rep .relation-peer>span:first-child{flex:1}
+@media(max-width:600px){.rep-legend{grid-template-columns:repeat(2,minmax(0,1fr))}.rep-title{flex-wrap:wrap}}
