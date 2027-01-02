@@ -1,6 +1,6 @@
 (function(root){
   "use strict";
-  const E=root.Frost,S=E.social,I=S.items,Q=S.progress,T=E.clock,A=E.allegiances,R=S.relationships,$=id=>document.getElementById(id),NF=new Intl.NumberFormat("ko-KR",{maximumFractionDigits:1});
+  const E=root.Frost,S=E.social,I=S.items,Q=S.progress,T=E.clock,A=E.allegiances,R=S.relationships,C=S.classes,$=id=>document.getElementById(id),NF=new Intl.NumberFormat("ko-KR",{maximumFractionDigits:1});
   const num=n=>NF.format(Number.isFinite(n)?n:0),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const channels={world:"월드",city:"지역",guild:"길드",party:"파티",whisper:"귓속말",system:"시스템"};
   const phases={recruit:"모집 중",gather:"집결 중",run:"공략 중"};
@@ -21,7 +21,7 @@
     const timer=(w,end)=>'<span data-countdown="'+end+'">'+T.format(end-w.clock.now)+'</span>';
     const duration=(w,r)=>w.clock?timer(w,r.endsAt||r.deadlineAt):num(r.remaining)+"일";
     function updateTimers(){const w=W();if(!w.clock)return;for(const e of document.querySelectorAll("[data-countdown]"))e.textContent=T.format(Number(e.dataset.countdown)-w.clock.now);const d=A.patrol(w,S.self(w));if(!d?.combat&&d?.lastCombat&&w.clock.now-d.lastCombat.endedAt>30*T.SECOND)$("guardCombat").hidden=true}
-    function switchTab(tab){if(!["roster","relationships","party","guild","reputation","gear","craft","auction","quests","dungeons","collection","achievements"].includes(tab))return;current=tab;document.querySelectorAll("[data-social-tab]").forEach(b=>{b.classList.toggle("selected",b.dataset.socialTab===tab);b.setAttribute("aria-pressed",String(b.dataset.socialTab===tab))});for(const x of ["roster","relationships","party","guild","reputation","gear","craft","auction","quests","dungeons","collection","achievements"])$("social-"+x).hidden=x!==tab;}
+    function switchTab(tab){if(!["roster","relationships","party","guild","reputation","gear","talents","craft","auction","quests","dungeons","collection","achievements"].includes(tab))return;current=tab;document.querySelectorAll("[data-social-tab]").forEach(b=>{b.classList.toggle("selected",b.dataset.socialTab===tab);b.setAttribute("aria-pressed",String(b.dataset.socialTab===tab))});for(const x of ["roster","relationships","party","guild","reputation","gear","talents","craft","auction","quests","dungeons","collection","achievements"])$("social-"+x).hidden=x!==tab;}
     function choosePlayer(id,go=false){if(!S.get(W(),id))return;selected=id;if(go){switchTab("roster");navigate("players")}else renderProfile(W())}
     function selectCity(id){$("vpCity").value=id;page=0;selected=null;switchTab("roster");navigate("players")}
     function chatHTML(w,m){const p=m.player?S.get(w,m.player):null;return '<article class="chat-line"><div class="chat-meta"><span class="chat-channel">['+esc(channels[m.channel]||m.channel)+']</span>'+(p?playerBtn(p,"chat-author"): '<b class="chat-author">'+esc(m.name)+'</b>')+(p?'<span class="chat-tag '+(p.id==="self"?"me":"ai")+'">'+(p.id==="self"?"나":"가상")+'</span>':"")+'<time>제 '+num(m.day)+'일</time></div><p>'+esc(m.text)+'</p></article>'}
@@ -48,7 +48,7 @@
       const recap='<div class="hero-header"><div class="hero-emblem">'+S.CLASS[p.classId].symbol+'</div><div><h3>'+onlineMark(p)+esc(p.nick)+'</h3><p>'+esc(p.race)+' · '+esc(S.CLASS[p.classId].name)+' · Lv. '+num(p.level)+'</p></div></div>';
       $("vpDetail").innerHTML=recap+'<div class="player-meta">'+(p.id==="self"?"내 캐릭터":"가상 플레이어")+' · '+esc(p.style)+' · '+esc(guildName(p))+'</div><div class="city-stats">'+mini("전투력",num(S.power(p)))+mini("금화",num(p.gold))+mini("던전 완료",num(p.clears))+mini("개인 의뢰",num(p.quests))+'</div>'+meter("경험치",p.level===30?100:p.xp,p.level===30?100:S.xpNeeded(p),"#dcbd81")+meter("기력",p.energy,100,"#94b9d6")+
       '<p class="player-meta">현재 '+cityBtn(p.city)+(p.travel?' → '+cityBtn(p.travel.to)+' · '+duration(w,p.travel)+' 남음':"")+' · '+esc(activity(p))+'</p><p class="player-meta">목표: '+esc(p.goal)+' · 최근 접속 제 '+num(p.lastSeen)+'일</p>'+
-      patrolNotice(w,p)+' '+(g?'<div class="party-state">'+esc(g.dungeon)+' · '+phases[g.phase]+' · '+g.members.length+'/5</div>':"")+profileRelations(w,p,me)+(A.person(w,p)?'<h3>세력별 평판</h3><div class="profile-rep">'+E.FACTIONS.map(f=>'<div class="relation-peer"><span>'+esc(f.name)+'</span>'+reputationBadge(A.tier(w,p,f.id))+' <small>'+A.rep(w,p,f.id)+'</small></div>').join("")+'</div>':"")+
+      patrolNotice(w,p)+' '+(g?'<div class="party-state">'+esc(g.dungeon)+' · '+phases[g.phase]+' · '+g.members.length+'/5</div>':"")+profileRelations(w,p,me)+'<h3>직업 특성</h3><p class="player-meta">'+C.get(p.classId).branches.map(b=>esc(b.name)+' '+b.nodes.reduce((n,x)=>n+(C.buildFor(p)[x.id]||0),0)+'점').join(' · ')+'</p>'+(A.person(w,p)?'<h3>세력별 평판</h3><div class="profile-rep">'+E.FACTIONS.map(f=>'<div class="relation-peer"><span>'+esc(f.name)+'</span>'+reputationBadge(A.tier(w,p,f.id))+' <small>'+A.rep(w,p,f.id)+'</small></div>').join("")+'</div>':"")+
       '<h3>모험 진행</h3><div class="city-stats">'+mini("업적 점수",Q.points(p))+mini("수집품",Object.keys(p.progress.collection).length+"/36")+mini("퀘스트 완료",p.progress.claims)+mini("칭호",Q.ACHIEVEMENTS[p.progress.title]?.title||"없음")+'</div><h3>전문 기술</h3><p class="player-meta">'+(Object.entries(p.professions).map(([k,v])=>esc(I.PROF[k][0])+' '+v).join(' · ')||'미습득')+'</p><h3>장착 장비</h3><div class="gear">'+Object.values(p.gear).map(i=>gearRow(i)).join("")+'</div>'+
       (me&&p.id!=="self"?'<button class="friend-button '+(friend?"":"primary")+'" data-social-act="friend" data-arg="'+esc(p.id)+'">'+(friend?"친구 삭제":"친구 추가 +")+'</button>':"")+
       '<h3>행동 기록</h3><ul class="npc-history player-history">'+p.history.slice(0,8).map(h=>'<li><time>제 '+num(h.day)+'일</time><span>'+esc(h.text)+'</span></li>').join("")+'</ul>';
@@ -73,6 +73,29 @@
       $("worldRelationships").innerHTML=recent.length?recent.map(({e,m})=>'<div class="relation-feed"><div>'+playerBtn(S.get(w,e.a))+' <span class="muted">·</span> '+playerBtn(S.get(w,e.b))+'</div><small>'+esc(R.REASONS[m.reason])+(m.detail?" · "+esc(m.detail):"")+' · '+(m.delta>0?"+":"")+m.delta+' · 제 '+m.day+'일</small></div>').join(""):'<p class="muted">모험가들이 함께 활동하면 이곳에 교류 기록이 나타납니다.</p>';
     }
     function roleSlots(w,g){const c=S.counts(w,g);return ["tank","heal","damage","damage","damage"].map((r,i)=>{let pos=r==="damage"?i-2:0;return '<div class="role-slot '+r+(pos<c[r]?" filled":"")+'">'+roleShort[r]+(pos<c[r]?" ✓":" –")+'</div>'}).join("")}
+    function renderTalents(w){
+      const p=S.self(w),el=$("talentPanel");
+      if(!p){el.innerHTML='<div class="social-empty">내 모험가를 생성하면 스킬과 특성을 사용할 수 있습니다.</div>';return}
+      const k=C.get(p.classId),build=C.buildFor(p),points=C.points(p.level),used=C.spent(build),busy=T.busy(p)||!!A.combat(w,p),m=C.mods(p.classId,build);
+      el.innerHTML='<div class="panel-heading"><div><h2>'+esc(S.CLASS[p.classId].name)+' · 스킬과 특성</h2><p>Lv. '+p.level+' · '+esc(S.ROLE[S.role(p)])+'</p></div>'+actButton("talentReset","","특성 초기화",busy||!used)+'</div>'+
+        '<div class="talent-overview"><div><span>사용 가능 특성 포인트</span><strong>'+num(points-used)+' / '+num(points)+'</strong></div><div><span>전투 자원</span><strong>'+esc(k.resource)+' '+num(k.max+m.max)+'</strong></div><div><span>공방당 회복</span><strong>+'+num(k.regen+m.regen)+'</strong></div></div>'+
+        '<p class="muted">Lv. 5부터 3레벨마다 1점 · 이전 특성 2랭크부터 다음 단계 습득. '+(busy?'현재 활동이 끝나면 특성을 변경할 수 있습니다.':'초기화는 무료이며 다음 전투부터 반영됩니다.')+'</p><div class="talent-branches">'+k.branches.map(branch=>'<section class="talent-branch"><header><h3>'+esc(branch.name)+'</h3><small>'+branch.nodes.reduce((a,n)=>a+(build[n.id]||0),0)+'점 투자</small></header>'+branch.nodes.map((n,i)=>{
+          const rank=build[n.id]||0,allowed=C.canSpend(p.classId,p.level,build,n.id),locked=n.prereq&&!(build[n.prereq]>=2);
+          return '<article class="talent-node '+(rank?"learned ":"")+(locked?"locked":"")+'"><div class="talent-node-head"><strong>'+esc(n.name)+'</strong><span>'+rank+'/'+n.max+'</span></div><p>'+esc(C.effectText(n,p.classId))+' / 랭크</p><div class="talent-node-bottom"><small>'+(locked?'선행 2랭크 필요':rank===n.max?'최대 랭크':i===0?'첫 번째 특성':'선행 조건 충족')+'</small>'+actButton("talentSpend",n.id,"+1",busy||!allowed)+'</div></article>';
+        }).join("")+'</section>').join("")+'</div>'+
+        '<h3>직업 스킬</h3><p class="muted">스킬은 자동으로 사용합니다. 전투 중에는 다음 공방의 스킬을 직접 예약할 수 있습니다.</p><div class="skill-catalog">'+k.skills.map(base=>{
+          const a=C.ability(p.classId,build,base.id),locked=a.level>p.level;
+          return '<article class="skill-card '+(locked?"locked":"")+'"><div class="skill-head"><strong>'+esc(a.name)+'</strong><span class="pill">'+(locked?'Lv. '+a.level+' 해금':'습득 완료')+'</span></div><p>'+esc(C.skillText(a))+'</p><small>'+esc(k.resource)+' '+a.cost+' 소모 · 재사용 '+a.cd+'공방</small></article>';
+        }).join("")+'</div><p class="muted">전투 시작 자원 '+k.start+' · 기본 공격 명중 +'+k.onHit+' · 피해를 받으면 +'+k.onHurt+'. 전투 자원과 활동 기력은 별도입니다.</p>';
+    }
+    function battleSkillControls(b,p){
+      if(b.version!==2||!p?.hp||b.result)return "";
+      const k=C.get(p.classId);
+      return '<div class="battle-skill-controls"><small>'+(p.queued?'다음 공방 예약: '+esc(k.skills.find(s=>s.id===p.queued)?.name):'자동 스킬 선택')+'</small><div class="battle-skill-grid">'+k.skills.filter(s=>s.level<=p.level).map(s=>{
+        const a=C.ability(p.classId,p.talents,s.id),reason=S.combat.skillReady(b,p,s.id);
+        return '<div class="battle-skill">'+actButton("battleSkill",s.id,a.name,!!reason||p.queued===s.id)+'<small>'+esc(reason||k.resource+" "+a.cost+" · "+a.cd+"공방")+'</small></div>';
+      }).join("")+'</div>'+(p.queued?actButton("battleSkill","","자동으로 복귀"):"")+'</div>';
+    }
     function battleCard(w,b,me=null,active=false){
       if(!b)return "";
       const verdict={win:"승리",loss:"패배",timeout:"시간 초과"};
@@ -81,10 +104,10 @@
       const status=b.result?verdict[b.result]+(active?" · 정산 대기":""):"공방 "+b.round+"/"+b.limit;
       return '<section class="shared-battle"><div class="battle-heading"><div><strong>'+esc(b.kind==="hunt"?"필드 전투":"던전 전투")+'</strong><small>'+esc(b.enemy.name)+' · Lv. '+b.level+'</small></div><span class="pill">'+esc(status)+'</span></div>'+
         meter("적 체력",b.enemy.hp,b.enemy.maxHp,"#f1937c")+
-        b.actors.map(a=>'<div class="battle-member"><div><small>'+esc(roleShort[a.role])+' · '+esc(a.name)+(a.hp===0?" · 전투 불능":"")+'</small>'+meter("체력",a.hp,a.maxHp,"#9bc9b3")+'</div><small>피해 '+num(a.damage)+' · 치유 '+num(a.healing)+'</small></div>').join("")+
+        b.actors.map(a=>'<div class="battle-member"><div><small>'+esc(roleShort[a.role])+' · '+esc(a.name)+(a.hp===0?" · 전투 불능":"")+'</small>'+meter("체력",a.hp,a.maxHp,"#9bc9b3")+'</div>'+ (b.version===2?meter(esc(C.get(a.classId).resource),a.resource,a.maxResource,"#82aede"):"")+'<small>피해 '+num(a.damage)+' · 치유 '+num(a.healing)+'</small></div>').join("")+
         (active&&!b.result&&w.clock?'<small>다음 공방 '+timer(w,S.combat.nextAt(b))+'</small>':"")+
-        (last?'<div class="battle-round-log">'+last.entries.map(e=>'<small>'+esc(name(e.actor))+' → '+esc(name(e.target))+' · '+(e.type==="heal"?"치유 ":"피해 ")+num(e.amount)+(e.crit?" · 치명타":"")+'</small>').join("")+'</div>':'<small>전투 개시 · 첫 공방 대기 중</small>')+
-        (active&&player?.hp&&!b.result?'<div class="guard-combat-actions">'+actButton("battleTactic","attack","공격 전술",player.tactic==="attack")+actButton("battleTactic","defend","방어 전술",player.tactic==="defend")+'</div>':"")+
+        (last?'<div class="battle-round-log">'+(last.casts||[]).map(c=>{const a=b.actors.find(a=>a.id===c.actor);return '<small class="battle-cast">'+esc(name(c.actor))+' · '+esc(C.get(a.classId).skills.find(s=>s.id===c.skill).name)+' 사용 · 자원 -'+c.cost+'</small>'}).join("")+last.entries.map(e=>'<small>'+esc(name(e.actor))+' → '+esc(name(e.target))+' · '+(e.type==="heal"?"치유 ":"피해 ")+num(e.amount)+(e.crit?" · 치명타":"")+'</small>').join("")+'</div>':'<small>전투 개시 · 첫 공방 대기 중</small>')+
+        (active&&player?.hp&&!b.result?'<div class="guard-combat-actions">'+actButton("battleTactic","attack","공격 전술",player.tactic==="attack")+actButton("battleTactic","defend","방어 전술",player.tactic==="defend")+'</div>':"")+(active?battleSkillControls(b,player):"")+
         '</section>';
     }
     function renderParties(w){
@@ -219,17 +242,17 @@
       (party?'<div class="party-state">'+esc(party.dungeon)+' · '+phases[party.phase]+' '+party.members.length+'/5 · '+duration(w,party)+' 남음 <button class="text-button" data-social-act="leave">떠나기</button></div>':"")+
       patrolNotice(w,p,true)+battleCard(w,S.battleFor(w,p)||p.lastBattle,p,!!S.battleFor(w,p))+'<div class="hero-actions">'+actions.map(([a,b,d])=>'<button data-social-act="'+a+'" '+(d?"disabled":"")+'>'+b+'</button>').join("")+'</div>'+
       (p.pending?'<div class="activity-timer"><div><strong>'+esc(T.labels[p.pending.act])+' 진행 중</strong><span>'+timer(w,p.pending.endsAt)+' 남음</span></div>'+actButton("cancelActivity","","취소")+'</div>':"")+
-      '<div class="hero-actions"><button data-social-tab="relationships">인맥</button><button data-social-tab="guild">길드 공헌</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="gear">장비 · 가방 '+p.bag.length+'/40</button><button data-social-tab="craft">전문 기술 '+Object.keys(p.professions).length+'/2</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트 '+Object.keys(p.progress.active).length+'</button><button data-social-tab="collection">수집 '+Object.keys(p.progress.collection).length+'/36</button><button data-social-tab="achievements">업적 '+Q.points(p)+'점</button></div>';
+      '<div class="hero-actions"><button data-social-tab="relationships">인맥</button><button data-social-tab="guild">길드 공헌</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="talents">스킬 · 특성</button><button data-social-tab="gear">장비 · 가방 '+p.bag.length+'/40</button><button data-social-tab="craft">전문 기술 '+Object.keys(p.professions).length+'/2</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트 '+Object.keys(p.progress.active).length+'</button><button data-social-tab="collection">수집 '+Object.keys(p.progress.collection).length+'/36</button><button data-social-tab="achievements">업적 '+Q.points(p)+'점</button></div>';
       $("goHero").disabled=busy;$("heroDestination").disabled=busy;
       for(const o of $("heroDestination").options){const f=w.cities[o.value]?.owner;if(!f)continue;const k=A.localPerks(w,p,o.value);o.textContent=E.P[o.value].name+(A.hostile(w,p,o.value)?" · ⚔ 적대":k.travel?" · 이동 -"+k.travel+"분":"");}
     }
     function render(){
       const w=W();if(lastWorld!==w){lastWorld=w;selected=null;page=0;auctionPage=0}
       renderMetrics(w);switchTab(current);
-      if(current==="roster")renderRoster(w);else if(current==="relationships")renderRelationships(w);else if(current==="party")renderParties(w);else if(current==="guild")renderGuild(w);else if(current==="reputation")renderReputation(w);else if(current==="gear")renderGear(w);else if(current==="craft")renderProfessions(w);else if(current==="quests")renderQuests(w);else if(current==="dungeons")renderDungeons(w);else if(current==="collection")renderCollection(w);else if(current==="achievements")renderAchievements(w);else renderAuction(w);
+      if(current==="roster")renderRoster(w);else if(current==="relationships")renderRelationships(w);else if(current==="party")renderParties(w);else if(current==="guild")renderGuild(w);else if(current==="reputation")renderReputation(w);else if(current==="gear")renderGear(w);else if(current==="talents")renderTalents(w);else if(current==="craft")renderProfessions(w);else if(current==="quests")renderQuests(w);else if(current==="dungeons")renderDungeons(w);else if(current==="collection")renderCollection(w);else if(current==="achievements")renderAchievements(w);else renderAuction(w);
       renderProfile(w);renderHero(w);renderChat(w)
     }
-    function runAction(act,arg){if(act==="travel"&&A.hostile(W(),S.self(W()),arg)&&!confirm("적대 세력의 지역입니다. 도착 시 경비병과 전투가 시작됩니다. 계속 이동할까요?"))return;if(act==="questAbandon"&&!confirm("퀘스트를 포기하면 진행도가 초기화됩니다. 계속할까요?"))return;if(act==="salvage"&&!confirm("이 장비를 마력 가루로 분해할까요?"))return;if(act==="forget"&&!confirm("전문 기술을 포기하면 숙련도가 초기화됩니다. 계속할까요?"))return;try{sync?.();const msg=S.action(W(),act,arg);toast(msg);changed()}catch(e){toast(e.message)}}
+    function runAction(act,arg){if(act==="talentReset"&&!confirm("특성 포인트를 모두 반환하고 초기화할까요?"))return;if(act==="travel"&&A.hostile(W(),S.self(W()),arg)&&!confirm("적대 세력의 지역입니다. 도착 시 경비병과 전투가 시작됩니다. 계속 이동할까요?"))return;if(act==="questAbandon"&&!confirm("퀘스트를 포기하면 진행도가 초기화됩니다. 계속할까요?"))return;if(act==="salvage"&&!confirm("이 장비를 마력 가루로 분해할까요?"))return;if(act==="forget"&&!confirm("전문 기술을 포기하면 숙련도가 초기화됩니다. 계속할까요?"))return;try{sync?.();const msg=S.action(W(),act,arg);toast(msg);changed()}catch(e){toast(e.message)}}
     function send(){try{S.send(W(),$("chatChannel").value,$("chatInput").value);$("chatInput").value="";toast("로컬 채팅 전송 완료");changed()}catch(e){toast(e.message)}}
     option($("vpCity"),"","모든 지역");for(const p of E.CITIES){option($("vpCity"),p.id,p.name);option($("heroCity"),p.id,p.name);option($("heroDestination"),p.id,p.name)}
     for(const r of S.RACES)option($("heroRace"),r,r);

@@ -70,8 +70,10 @@ test('standalone HTML starts, advances, persists and renders all 7 views and sim
  now+=6000;interval();assert.match(ids.guardCombat.innerHTML,/받은 피해 8/);assert.match(ids.guardCombat.innerHTML,/92\/100/);
  click(synthetic({socialAct:'combatLeave'}));assert.match(ids.guardCombat.innerHTML,/전투 이탈/);
  const saved=JSON.parse(storage.get('frostmarch.local.world.v1'));assert.equal(saved.allegiances.players.self.patrol.combat,null);assert.equal(saved.allegiances.players.self.patrol.lastCombat.result,'leave');
- click(nav[4]);click(synthetic({socialAct:"solo"}));assert.match(ids.heroBody.innerHTML,/필드 전투/);assert.match(ids.heroBody.innerHTML,/적 체력/);
- click(synthetic({socialAct:"battleTactic",arg:"defend"}));now+=6000;interval();assert.match(ids.heroBody.innerHTML,/공방 1\/15/);assert.match(ids.heroBody.innerHTML,/피해/);
+ click(nav[4]);click(synthetic({socialTab:"talents"}));assert.match(ids.talentPanel.innerHTML,/사용 가능 특성 포인트/);assert.match(ids.talentPanel.innerHTML,/수호 의지/);assert.match(ids.talentPanel.innerHTML,/강철 장벽/);
+ click(synthetic({socialAct:"talentSpend",arg:"guardian:0:0"}));assert.match(ids.talentPanel.innerHTML,/1\/3/);
+ click(synthetic({socialAct:"solo"}));assert.match(ids.heroBody.innerHTML,/필드 전투/);assert.match(ids.heroBody.innerHTML,/수호 의지/);click(synthetic({socialAct:"battleSkill",arg:"shieldbreak"}));assert.match(ids.heroBody.innerHTML,/다음 공방 예약: 방패 격파/);assert.match(ids.heroBody.innerHTML,/적 체력/);
+ click(synthetic({socialAct:"battleTactic",arg:"defend"}));now+=6000;interval();assert.match(ids.heroBody.innerHTML,/공방 1\/15/);assert.match(ids.heroBody.innerHTML,/방패 격파 사용/);assert.match(ids.heroBody.innerHTML,/피해/);
  click(synthetic({socialAct:"cancelActivity"}));assert.doesNotMatch(ids.heroBody.innerHTML,/공방 1\/15/);
 
 });

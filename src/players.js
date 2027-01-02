@@ -17,6 +17,7 @@
   const STYLES=["성장 중시","던전 중시","채집·거래","친목 중시"];
   const RACES=["인간","드워프","엘프","오크","언데드"];
   const I=typeof module!=="undefined"&&module.exports?require("./items"):root.FrostItems;
+  const C=typeof module!=="undefined"&&module.exports?require("./classes"):root.FrostClasses;
   const B=typeof module!=="undefined"&&module.exports?require("./combat"):root.FrostCombat;
   const T=typeof module!=="undefined"&&module.exports?require("./clock"):root.FrostClock;
   const Q=typeof module!=="undefined"&&module.exports?require("./progression"):root.FrostProgress;
@@ -75,7 +76,7 @@
       guild:isSelf?null:(chance(s,.20)?null:GUILDS[(idx+Math.floor(idx/8))%GUILDS.length].id),party:null,
       goal:"성장",activity:"대기 중",bag:[],friends:[],history:[],clears:0,quests:0,gathered:0,sales:0,purchases:0,lastActionDay:0,energy:100};
     if(!p.online)p.activity="오프라인";
-    I.initPlayer(w,p,idx);Q.initPlayer(w,p);history(w,p,core.P[p.city].name+"에서 모험 시작");return p
+    if(isSelf)p.talents={};I.initPlayer(w,p,idx);Q.initPlayer(w,p);history(w,p,core.P[p.city].name+"에서 모험 시작");return p
   }
   function init(w,core){
     w.social={version:3,rng:hash(w.seed+"|adventurers|"+w.day),players:[],parties:[],listings:[],chat:[],partySeq:0,itemSeq:0,chatSeq:0,stats:{clears:0,failed:0,recruited:0,auctionSales:0,auctionGold:0,cityTrades:0,cityGold:0,quests:0,logins:0,logouts:0},guildStats:Object.fromEntries(GUILDS.map(g=>[g.id,{clears:0}]))};
@@ -96,6 +97,7 @@
     for(const p of s.players){
       if(!p||typeof p.id!=="string"||ids.has(p.id)||typeof p.nick!=="string"||p.nick.length>32||nicks.has(p.nick)||!CLASS[p.classId]||!RACES.includes(p.race)||!w.cities[p.city]||!w.cities[p.home]||!Number.isInteger(p.level)||p.level<1||p.level>30||!finite(p.gold)||!finite(p.xp)||!finite(p.mastery)||!finite(p.energy,100)||typeof p.online!=="boolean"||!Array.isArray(p.history)||p.history.length>18||!Array.isArray(p.bag)||p.bag.length>40||!Array.isArray(p.friends)||p.friends.length>30||p.guild&&!GUILD[p.guild]||!p.schedule||!finite(p.schedule.offset,6)||!finite(p.schedule.days,7))throw Error("모험가 프로필 데이터 오류");
 
+      if(p.talents!==undefined){if(p.id!=="self")throw Error("가상 모험가 특성 저장 오류");C.validate(p.classId,p.level,p.talents)}
       if(p.travel&&(!w.cities[p.travel.from]||!w.cities[p.travel.to]||p.city!==p.travel.from||!finite(p.travel.remaining,20)||p.travel.remaining<=0||!finite(p.travel.total,20)||p.travel.total<p.travel.remaining||!Array.isArray(p.travel.path)||p.travel.path.length>12||p.travel.path.some(id=>!w.cities[id])))throw Error("모험가 이동 데이터 오류");
       ids.add(p.id);nicks.add(p.nick);
     }
@@ -443,7 +445,15 @@
   }
   function action(w,core,act,arg){
     const p=self(w);if(!p)throw Error("먼저 내 모험가를 생성하세요.");
+    if(act==="talentSpend"||act==="talentReset"){
+      if(T.busy(p)||core.allegiances.combat(w,p))throw Error("이동·활동·전투가 끝난 뒤 특성을 변경하세요.");
+      const build=p.talents||{};C.validate(p.classId,p.level,build);
+      if(act==="talentReset"){p.talents={};return "특성을 초기화했습니다."}
+      if(!C.canSpend(p.classId,p.level,build,arg))throw Error("특성 포인트, 선행 특성, 최대 순위를 확인하세요.");
+      p.talents={...build,[arg]:(build[arg]||0)+1};return "특성 습득 완료";
+    }
     if(w.clock){
+      if(act==="battleSkill"){B.queue(battleFor(w,p),p.id,arg);return arg?"다음 공방에 스킬 예약":"스킬 자동 선택으로 복귀"}
       if(act==="battleTactic"){B.tactic(battleFor(w,p),p.id,arg);return arg==="attack"?"공격 전술 선택":"방어 전술 선택"}
       if(act==="combatTactic"){core.allegiances.setCombatTactic(w,p,arg);return arg==="attack"?"공격 전술 선택":"방어 전술 선택"}
       if(act==="combatLeave"){const ended=core.allegiances.finishCombat(w,p,"leave");if(!ended)throw Error("진행 중인 경비병 전투가 없습니다.");recordCombatResult(w,p,core,ended);return "전투에서 이탈했습니다."}
@@ -490,6 +500,6 @@
     return true
   }
   function stats(w){const s=w.social,a=players(w),bots=a.filter(p=>p.id!=="self");return {total:bots.length,online:bots.filter(p=>p.online).length,travel:a.filter(p=>p.online&&p.travel).length,parties:s.parties.length,recruit:s.parties.filter(g=>g.phase==="recruit").length,run:s.parties.filter(g=>g.phase==="run").length,listings:s.listings.length,guilds:GUILDS.length,clears:s.stats.clears,auctionSales:s.stats.auctionSales,quests:s.stats.quests}}
-  const api={combat:B,battleFor,restoreBattles,nextBattleBoundary,relationships:R,initializeRealtime,completePending,combatTick,progress:Q,items:I,CLASSES,CLASS,ROLE,CAP,STYLES,RACES,SLOTS,GUILDS,GUILD,DUNGEONS,QUALITY,init,ensure,check,tick,stats,get,self,online,role,power,xpNeeded,partyOf,counts,needed,eligible,createSelf,action,send};
+  const api={combat:B,classes:C,battleFor,restoreBattles,nextBattleBoundary,relationships:R,initializeRealtime,completePending,combatTick,progress:Q,items:I,CLASSES,CLASS,ROLE,CAP,STYLES,RACES,SLOTS,GUILDS,GUILD,DUNGEONS,QUALITY,init,ensure,check,tick,stats,get,self,online,role,power,xpNeeded,partyOf,counts,needed,eligible,createSelf,action,send};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostPlayers=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

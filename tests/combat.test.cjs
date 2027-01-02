@@ -14,6 +14,8 @@ test("shared strike, tank threat, healer and role damage genuinely affect battle
 test("actual equipment stats, attack/defense tactic and legacy guard policy",()=>{
  const weak=make([fighter("self","damage",{attack:20,defense:0,stamina:0})],"hunt"),
  strong=make([fighter("self","damage",{attack:550,defense:600,stamina:450})],"hunt");
+ // A tougher enemy should expose the actual difference between poor and strong gear.
+ weak.enemy.hp=weak.enemy.maxHp=480;strong.enemy.hp=strong.enemy.maxHp=480;
  B.advance(weak);B.advance(strong);assert.notEqual(weak.result,"win");assert.equal(strong.result,"win");
  const a=make([fighter("self","damage")],"hunt"),d=JSON.parse(JSON.stringify(a));B.tactic(d,"self","defend");B.step(a);B.step(d);
  assert.ok(d.actors[0].taken<a.actors[0].taken);assert.ok(d.actors[0].damage<a.actors[0].damage);

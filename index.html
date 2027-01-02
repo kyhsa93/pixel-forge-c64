@@ -73,6 +73,8 @@
 .guard-combat{border:1px solid #b9675a;border-left:4px solid #d47b63;border-radius:11px;background:linear-gradient(115deg,#36262c,#172c35);padding:13px 16px;margin:12px 0;box-shadow:0 4px 15px #101a2240;color:#f4ede2}.guard-combat[hidden]{display:none}.guard-combat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.guard-combat-head h2{margin:0;font-size:17px;color:#f7c7ad}.guard-combat-head p{margin:3px 0;color:#c9c1bc;font-size:12px}.guard-combat-head>strong{font-size:12px;color:#f7c7ad}.guard-fighters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}.guard-fighters>div{padding:10px;border:1px solid #526368;background:#17252d;border-radius:8px;min-width:0}.guard-fighters>div:last-child{border-color:#8b554f;background:#34272d}.guard-fighters strong{display:block;overflow-wrap:anywhere;font-size:13px}.guard-fighters small{font-size:11px;color:#c1cbd0}.guard-combat-log{margin:8px 0;color:#e0d2c8;font-size:13px}.guard-combat-actions{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.guard-combat-actions button{flex:1;min-width:92px}.guard-combat-actions button:disabled{opacity:.85;border-color:#a5bb9d;color:#b8d8a5}.guard-combat>small{display:block;margin-top:7px}@media(max-width:480px){.guard-combat{padding:10px}.guard-fighters{gap:6px}.guard-fighters>div{padding:8px}.guard-combat-head h2{font-size:15px}.guard-fighters .meter{grid-template-columns:55px minmax(0,1fr) 20px;gap:4px}.guard-combat-actions button{font-size:11px;min-width:80px}}
 
 .shared-battle{border:1px solid #5e7479;border-radius:9px;background:#192e36;padding:12px;margin:10px 0;display:grid;gap:7px;min-width:0}.battle-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.battle-heading small,.battle-member small,.battle-round-log small,.shared-battle>small{display:block;font-size:11px;color:#c0c9cc}.battle-heading strong{color:#f2d29c}.battle-member{border-top:1px solid #3c525a;padding-top:5px}.battle-member .meter{margin:3px 0}.battle-round-log{max-height:105px;overflow:auto;border-top:1px solid #3c525a;padding-top:5px;display:grid;gap:3px}.shared-battle .pill{white-space:normal;text-align:right}
+
+.talent-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}.talent-overview>div{background:#20333a;border:1px solid #42565b;border-radius:9px;padding:12px;display:grid;gap:4px}.talent-overview span,.talent-branch header small,.talent-node small,.skill-card small,.battle-skill small{font-size:12px;color:#b8c4c8}.talent-overview strong{font-size:17px;color:#f0d29a}.talent-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0 20px}.talent-branch{border:1px solid #52636a;border-radius:10px;padding:11px;background:#192c34}.talent-branch header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.talent-branch header h3{margin:0;color:#dfbf85}.talent-node{position:relative;background:#233841;border:1px solid #485e65;border-radius:8px;padding:10px;margin:15px 0}.talent-node:not(:first-of-type):before{content:"";position:absolute;height:15px;width:2px;background:#647e83;left:22px;top:-16px}.talent-node.learned{border-color:#bd9d62;background:#343832}.talent-node.locked,.skill-card.locked{opacity:.70}.talent-node-head,.skill-head,.talent-node-bottom{display:flex;justify-content:space-between;gap:8px;align-items:center}.talent-node p,.skill-card p{font-size:12px;color:#c8d3d5;margin:7px 0}.talent-node-bottom button{min-width:48px}.skill-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:9px}.skill-card{border:1px solid #435a63;border-radius:8px;background:#1b2e37;padding:12px}.battle-skill-controls{display:grid;gap:5px;border-top:1px solid #3c525a;padding-top:8px}.battle-skill-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px}.battle-skill{display:grid;gap:4px}.battle-skill button{white-space:normal;font-size:12px;padding:7px}.battle-skill small{font-size:10px}.battle-cast{color:#e3bf84!important}
 </style></head>
 <body>
 <header class="topbar">
@@ -142,7 +144,7 @@
     <div class="social-metrics" id="socialMetrics"></div>
     <div class="adventure-grid">
       <div class="adventure-main">
-        <section class="panel social-main"><div class="social-tabs" aria-label="모험가 메뉴"><button data-social-tab="roster" class="selected">모험가 목록</button><button data-social-tab="relationships">인맥</button><button data-social-tab="party">파티 찾기</button><button data-social-tab="guild">길드</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="gear">장비</button><button data-social-tab="craft">전문 기술</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트</button><button data-social-tab="dungeons">던전 도감</button><button data-social-tab="collection">수집</button><button data-social-tab="achievements">업적</button></div>
+        <section class="panel social-main"><div class="social-tabs" aria-label="모험가 메뉴"><button data-social-tab="roster" class="selected">모험가 목록</button><button data-social-tab="relationships">인맥</button><button data-social-tab="party">파티 찾기</button><button data-social-tab="guild">길드</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="gear">장비</button><button data-social-tab="talents">스킬 · 특성</button><button data-social-tab="craft">전문 기술</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트</button><button data-social-tab="dungeons">던전 도감</button><button data-social-tab="collection">수집</button><button data-social-tab="achievements">업적</button></div>
           <div id="social-roster" class="social-section">
             <div class="panel-heading"><h2>모험가 목록</h2><span class="muted" id="vpCount"></span></div>
             <div class="social-filters"><input id="vpSearch" placeholder="닉네임 검색" aria-label="모험가 이름 검색"><select id="vpRole" aria-label="역할"><option value="">모든 역할</option><option value="tank">방어</option><option value="heal">치유</option><option value="damage">공격</option></select><select id="vpOnline" aria-label="접속 상태"><option value="">모든 상태</option><option value="online">접속 중</option><option value="offline">오프라인</option><option value="friends">내 친구</option></select><select id="vpCity" aria-label="현재 지역"></select></div>
@@ -157,6 +159,7 @@
           <div id="social-dungeons" class="social-section" hidden><div id="dungeonPanel"></div></div>
           <div id="social-collection" class="social-section" hidden><div class="social-filters"><select id="collectionStatus" aria-label="수집 상태"><option value="">모든 수집품</option><option value="missing">미수집</option><option value="owned">수집 완료</option></select><select id="collectionCity" aria-label="획득 던전"><option value="">모든 던전</option></select></div><div id="collectionPanel"></div></div>
           <div id="social-achievements" class="social-section" hidden><div class="social-filters"><select id="achievementStatus" aria-label="업적 상태"><option value="">모든 업적</option><option value="earned">달성 완료</option><option value="missing">미달성</option></select></div><div id="achievementPanel"></div></div>
+          <div id="social-talents" class="social-section" hidden><div id="talentPanel"></div></div>
           <div id="social-gear" class="social-section" hidden><div id="gearPanel"></div></div>
           <div id="social-craft" class="social-section" hidden><div id="professionPanel"></div></div>
           <div id="social-auction" class="social-section" hidden>
@@ -181,7 +184,7 @@
     <div class="section-head"><div><h1>세계 연대기</h1><p>실제 경제 활동, 이주, 재해, 교전의 기록입니다. 최근 300개 사건을 보관합니다.</p></div><div class="npc-filters"><select id="eventType" aria-label="사건 유형"><option value="">모든 사건</option><option value="world">세계</option><option value="incident">월드 이벤트</option><option value="economy">경제</option><option value="trade">교역</option><option value="faction">세력</option><option value="npc">NPC</option><option value="player">모험가</option></select><input id="eventSearch" placeholder="사건 검색" aria-label="사건 검색"></div></div>
     <section class="panel padded"><div id="chronicle" class="feed chronicle-feed"></div></section>
   </section>
-  <footer><span>FROSTMARCH · v0.12</span><span>로컬 시뮬레이션 · 현실 시간 경과 복원 · 테스트 모드는 별도 복사본</span></footer>
+  <footer><span>FROSTMARCH · v0.13</span><span>로컬 시뮬레이션 · 현실 시간 경과 복원 · 테스트 모드는 별도 복사본</span></footer>
 </main>
 <dialog id="newDialog"><form method="dialog" id="newForm"><h2>새로운 세계 시작</h2><p>현재 세계를 교체합니다. 필요한 경우 먼저 내보내기로 저장하세요. 같은 시드는 같은 초기 NPC와 세계 상태를 생성합니다.</p><label>세계 시드<input id="newSeed" maxlength="80" required></label><div class="dialog-actions"><button value="cancel">취소</button><button type="button" id="randomSeed">무작위 시드</button><button type="button" id="confirmNew" class="primary">세계 생성</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
@@ -577,10 +580,123 @@ const api={SLOTS,QUALITY,TYPES,M,PROF,recipes,REC,init,initPlayer,migrate,make,q
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostItems=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
 
+/* Original class kits, automatic/manual skills, and point-budgeted talent trees.
+ * Cooldowns are measured in encounter rounds, independent of wall-clock activity. */
+(function(root){
+"use strict";
+const skill=(id,name,level,cost,cd,type,power,extra={})=>({id,name,level,cost,cd,type,power,...extra});
+const node=(name,kind,value,skillId=null)=>({name,kind,value,skillId,max:3});
+const branch=(name,...nodes)=>({name,nodes});
+const kit=(resource,start,regen,onHit,onHurt,skills,branches)=>({resource,start,regen,onHit,onHurt,max:100,skills,branches});
+const KITS={
+ guardian:kit("수호 의지",52,7,4,7,[
+  skill("shieldbreak","방패 격파",1,22,2,"damage",1.23,{threat:1.4}),
+  skill("ironwall","강철 장벽",10,30,4,"damage",.90,{ward:.42}),
+  skill("holdfast","전열의 맹세",20,34,4,"damage",1.30,{ward:.25,threat:1.7})
+ ],[branch("철벽",node("강인한 방패","defense",.08),node("불굴의 의지","regen",2),node("장벽 숙련","cd",1,"ironwall")),branch("선봉",node("맹렬한 선봉","attack",.04),node("격파 절약","cost",2,"shieldbreak"),node("굳건한 맹세","power",.10,"holdfast"))]),
+ warden:kit("룬 기운",80,12,0,0,[
+  skill("runemark","룬 낙인",1,24,2,"damage",1.16,{ward:.16}),
+  skill("frostseal","결빙 결계",10,29,4,"damage",.85,{ward:.45}),
+  skill("earthbind","지맥 결속",20,35,4,"damage",1.34,{mend:.30})
+ ],[branch("결계",node("견고한 룬","hp",.05),node("룬 순환","regen",2),node("결계 단련","cd",1,"frostseal")),branch("지맥",node("지맥의 힘","attack",.04),node("낙인 정제","cost",2,"runemark"),node("깊은 결속","power",.10,"earthbind"))]),
+ cleric:kit("신성 마력",82,10,0,0,[
+  skill("dawnhand","새벽의 손길",1,20,2,"heal",1.20),
+  skill("sunray","여명의 빛살",10,22,3,"damage",1.40),
+  skill("beacon","구원의 등불",20,36,4,"heal",1.75)
+ ],[branch("치유",node("온화한 손길","heal",.06),node("기도의 흐름","regen",2),node("구원의 은총","power",.12,"beacon")),branch("광휘",node("밝은 빛","attack",.05),node("빛살 집중","cost",3,"sunray"),node("빠른 여명","cd",1,"sunray"))]),
+ druid:kit("생명 정수",75,14,0,0,[
+  skill("greenbreath","푸른 숨결",1,23,2,"heal",1.12),
+  skill("vinewhip","덩굴 채찍",10,25,3,"damage",1.28,{ward:.16}),
+  skill("livingtide","생명의 파문",20,37,4,"wave",.52)
+ ],[branch("생장",node("풍요의 잎","heal",.06),node("정수의 샘","max",8),node("생명의 메아리","power",.10,"livingtide")),branch("야생",node("야생의 발톱","attack",.05),node("덩굴 성장","cost",3,"vinewhip"),node("초록 회복력","hp",.05))]),
+ blade:kit("전투 열기",30,5,11,5,[
+  skill("whirlcut","회전 베기",1,24,2,"damage",1.28),
+  skill("surge","맹렬한 연격",10,29,3,"damage",1.48),
+  skill("riftstrike","균열의 일격",20,37,4,"damage",1.62,{execute:.22})
+ ],[branch("맹공",node("예리한 검날","attack",.045),node("전투의 불씨","regen",2),node("균열 확장","power",.10,"riftstrike")),branch("결투",node("급소 간파","crit",.022),node("연격 효율","cost",3,"surge"),node("검사의 인내","hp",.05))]),
+ ranger:kit("집중력",72,15,2,0,[
+  skill("ambusharrow","매복 사격",1,24,2,"damage",1.25),
+  skill("snare","덫 화살",10,27,3,"damage",1.04,{ward:.36}),
+  skill("pinpoint","쐐기 화살",20,35,4,"damage",1.55,{execute:.15})
+ ],[branch("명사수",node("고른 호흡","crit",.022),node("집중 유지","regen",2),node("쐐기 연마","power",.10,"pinpoint")),branch("추적",node("날렵한 움직임","defense",.06),node("덫 화살 보급","cost",3,"snare"),node("신속한 덫","cd",1,"snare"))]),
+ mage:kit("서리 마력",85,10,0,0,[
+  skill("frostwave","서리 파동",1,24,2,"damage",1.28),
+  skill("iceveil","빙정 장막",10,29,4,"damage",.84,{ward:.48}),
+  skill("shatter","빙결 파쇄",20,39,4,"damage",1.70)
+ ],[branch("파쇄",node("예리한 서리","attack",.05),node("마력 경제","cost",3,"frostwave"),node("빙결 증폭","power",.10,"shatter")),branch("장막",node("얼음 외피","hp",.05),node("서리 순환","regen",2),node("장막 재구성","cd",1,"iceveil"))]),
+ shadow:kit("황혼 정수",43,8,7,1,[
+  skill("shadebolt","어둠 파편",1,21,2,"damage",1.25),
+  skill("siphon","그림자 흡수",10,28,3,"damage",1.10,{mend:.42}),
+  skill("twilight","황혼 폭발",20,36,4,"damage",1.62,{execute:.18})
+ ],[branch("황혼",node("응축된 어둠","attack",.05),node("정수 회수","regen",2),node("황혼 응폭","power",.10,"twilight")),branch("흡수",node("그림자 외피","hp",.05),node("흡수 집중","cost",3,"siphon"),node("흡수 강화","power",.12,"siphon"))])
+};
+for(const [classId,k] of Object.entries(KITS))for(let b=0;b<k.branches.length;b++)for(let i=0;i<k.branches[b].nodes.length;i++){
+ const n=k.branches[b].nodes[i];n.id=classId+":"+b+":"+i;n.prereq=i?k.branches[b].nodes[i-1].id:null;if(n.kind==="cd")n.max=Math.min(n.max,k.skills.find(s=>s.id===n.skillId).cd-1);
+}
+const get=classId=>Object.hasOwn(KITS,classId)?KITS[classId]:null;
+const NODE_INDEX=Object.fromEntries(Object.entries(KITS).map(([id,k])=>[id,k.branches.flatMap(b=>b.nodes)]));
+const nodes=classId=>get(classId)?NODE_INDEX[classId]:[];
+const points=level=>Math.max(0,1+Math.floor((level-5)/3));
+const spent=build=>Object.values(build||{}).reduce((a,b)=>a+b,0);
+function validate(classId,level,build){
+ if(!get(classId)||!build||typeof build!=="object"||Array.isArray(build)||Object.keys(build).length>6)throw Error("특성 저장 오류");
+ const available=nodes(classId);for(const [id,rank] of Object.entries(build)){
+  const n=available.find(x=>x.id===id);if(!n||!Number.isInteger(rank)||rank<1||rank>n.max||n.prereq&&!(build[n.prereq]>=2))throw Error("특성 순위 또는 선행 조건 오류");
+ }
+ if(spent(build)>points(level))throw Error("특성 포인트 초과");return build;
+}
+function canSpend(classId,level,build,id){
+ const n=nodes(classId).find(x=>x.id===id);
+ return !!n&&spent(build)<points(level)&&(build[id]||0)<n.max&&(!n.prereq||build[n.prereq]>=2);
+}
+const BOT_BUILDS=new Map();
+function autoBuild(p){
+ const k=get(p.classId),result={};if(!k)return result;
+ // Stable choice: cooperation-focused adventurers prefer the first branch,
+ // others alternate based on identity. The sequence only grows with level.
+ const first=p.style==="던전 중시"||p.style==="친목 중시"?0:(Number(String(p.id).replace(/\D/g,""))||0)%2;
+ const key=p.classId+":"+first+":"+p.level;if(BOT_BUILDS.has(key))return BOT_BUILDS.get(key);
+ const ordered=[k.branches[first],k.branches[1-first]].flatMap(b=>b.nodes);
+ for(let i=0;i<points(p.level);i++){const n=ordered.find(n=>canSpend(p.classId,p.level,result,n.id));if(!n)break;result[n.id]=(result[n.id]||0)+1}
+ BOT_BUILDS.set(key,Object.freeze(result));return result;
+}
+function buildFor(p){return p.id==="self"?p.talents||{}:p.style?autoBuild(p):{}}
+function mods(classId,build){
+ const out={attack:0,heal:0,hp:0,defense:0,crit:0,regen:0,max:0,skills:{}};
+ for(const n of nodes(classId)){
+  const value=(build[n.id]||0)*n.value;if(!value)continue;
+  if(n.skillId){out.skills[n.skillId]??={};out.skills[n.skillId][n.kind]=value}
+  else out[n.kind]+=value;
+ }
+ return out;
+}
+function ability(classId,build,id){
+ const base=get(classId)?.skills.find(s=>s.id===id);if(!base)return null;
+ const m={};for(const n of nodes(classId))if(n.skillId===id&&build[n.id])m[n.kind]=build[n.id]*n.value;
+ return {...base,cost:Math.max(1,base.cost-(m.cost||0)),cd:Math.max(1,base.cd-(m.cd||0)),power:Math.round((base.power+(m.power||0))*100)/100};
+}
+const descriptions={attack:"공격력",heal:"치유력",hp:"최대 체력",defense:"방어력",crit:"치명타 확률",regen:"공방당 자원 회복",max:"최대 자원",power:"스킬 계수",cost:"자원 소모 감소",cd:"재사용 대기 감소"};
+function effectText(n,classId){
+ const a=n.skillId&&get(classId).skills.find(s=>s.id===n.skillId);
+ return (a?a.name+" · ":"")+descriptions[n.kind]+" +"+(["attack","heal","hp","defense","crit","power"].includes(n.kind)?Math.round(n.value*1000)/10+(["crit","power"].includes(n.kind)?"%p":"%"):n.value+(n.kind==="cd"?" 공방":""));
+}
+function skillText(a){
+ const parts=[a.type==="damage"?"공격력 "+Math.round(a.power*100)+"% 피해":a.type==="heal"?"치유력 "+Math.round(a.power*100)+"% 치유":"아군 전체 치유력 "+Math.round(a.power*100)+"% 치유"];
+ if(a.ward)parts.push("이번 공방 받는 피해 "+Math.round(a.ward*100)+"% 감소");
+ if(a.mend)parts.push("치유력 "+Math.round(a.mend*100)+"% 자기 회복");
+ if(a.threat)parts.push("위협 "+Math.round((a.threat-1)*100)+"% 추가");
+ if(a.execute)parts.push("적 체력 35% 이하 추가 피해 "+Math.round(a.execute*100)+"%");
+ return parts.join(" · ");
+}
+const api={KITS,get,nodes,points,spent,validate,canSpend,autoBuild,buildFor,mods,ability,effectText,skillText};
+if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostClasses=api;
+})(typeof globalThis!=="undefined"?globalThis:this);
+
 /* Shared, deterministic, serializable round-based combat. Encounters own HP;
  * world activity stamina, rewards and movement belong to their callers. */
 (function(root){
 "use strict";
+const C=typeof module!=="undefined"&&module.exports?require("./classes"):root.FrostClasses;
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const ROLES=["tank","heal","damage"], TACTICS=["attack","defend"];
 const SPELL=new Set(["cleric","druid","mage","shadow"]);
@@ -603,21 +719,22 @@ function guardRound(playerHp,enemyHp,base,defend,guardHit,guardBlocked){
  return {playerHp:player.hp,enemyHp:enemy.hp,taken,hit};
 }
 function fighter(p,stats,role,buff=0){
- const lvl=p.level,magic=SPELL.has(p.classId);
- const maxHp=Math.round(88+lvl*5+stats.stamina*.72);
- return {id:p.id,name:p.nick,role,level:lvl,hp:maxHp,maxHp,
-  attack:Math.round(9+lvl*1.6+(magic?stats.magic:stats.attack)*.17+buff),
-  defense:Math.round(stats.defense+(role==="tank"?lvl*3:0)),crit:clamp(.05+stats.crit/400,.05,.35),
-  heal:Math.round(10+lvl*2+stats.magic*.17),tactic:"attack",threat:0,damage:0,healing:0,taken:0};
+ const lvl=p.level,magic=SPELL.has(p.classId),kit=C.get(p.classId),talents={...C.buildFor(p)},m=C.mods(p.classId,talents);
+ const maxHp=Math.round((88+lvl*5+stats.stamina*.72)*(1+m.hp)),maxResource=kit.max+m.max;
+ return {id:p.id,name:p.nick,role,level:lvl,classId:p.classId,talents,hp:maxHp,maxHp,
+  attack:Math.round((9+lvl*1.6+(magic?stats.magic:stats.attack)*.17+buff)*(1+m.attack)),
+  defense:Math.round((stats.defense+(role==="tank"?lvl*3:0))*(1+m.defense)),crit:clamp(clamp(.05+stats.crit/400,.05,.35)+m.crit,.05,.42),
+  heal:Math.round((10+lvl*2+stats.magic*.17)*(1+m.heal)),tactic:"attack",threat:0,damage:0,healing:0,taken:0,
+  resource:Math.min(maxResource,kit.start),maxResource,regen:kit.regen+m.regen,cooldowns:{},queued:null};
 }
 function create({kind,actors,level,name,heroic=false,seed,startedAt=0,endsAt=0,cooperation=0}){
  const dungeon=kind==="dungeon",limit=dungeon?(heroic?16:12):15;
  const hp=Math.round(dungeon?(heroic?920+level*140:600+level*100):55+level*12);
- return {version:1,kind,heroic,level,startedAt,endsAt,limit,round:0,rng:hash(seed),
+ return {version:actors.every(a=>C.get(a.classId))?2:1,kind,heroic,level,startedAt,endsAt,limit,round:0,rng:hash(seed),
   cooperation:clamp(cooperation,-.08,.17),actors,enemy:{name,hp,maxHp:hp,attack:Math.round(dungeon?(34+level*4.7)*(heroic?1.4:1):9+level*1.15),defense:Math.round(dungeon?(level*1.8)*(heroic?1.35:1):level*1.2),crit:dungeon?.09:.04},result:null,log:[]};
 }
 const nextAt=b=>b.result?Infinity:b.startedAt+Math.ceil((b.endsAt-b.startedAt)*(b.round+1)/b.limit);
-function step(b){
+function stepLegacy(b){
  if(b.result)return false;
  const entries=[],enemy=b.enemy,live=()=>b.actors.filter(a=>a.hp>0);
  const attack=(a,t,amount)=>{const r=strike(b,a,t,amount);if(t===enemy){a.damage+=r.amount;a.threat+=r.amount*(a.role==="tank"?3:1);entries.push({actor:a.id,target:"enemy",type:"damage",amount:r.amount,crit:r.crit})}else{t.taken+=r.amount;entries.push({actor:"enemy",target:t.id,type:"damage",amount:r.amount,crit:r.crit})}};
@@ -645,19 +762,114 @@ function step(b){
  else if(b.round===b.limit)b.result="timeout";
  return true;
 }
+const addResource=(a,n)=>{a.resource=Math.min(a.maxResource,a.resource+n)};
+function availability(b,a,s,projected){
+ if(b?.version!==2||b.result||!a?.hp)return "현재 사용할 수 없는 전투";
+ if(!s||a.level<s.level)return "아직 배우지 않은 스킬";
+ const round=b.round+(projected?1:0);
+ if((a.cooldowns[s.id]||0)>round)return "대기 "+(a.cooldowns[s.id]-round)+"공방";
+ if(Math.min(a.maxResource,a.resource+(projected?a.regen:0))<s.cost)return "자원 부족";
+ const live=b.actors.filter(x=>x.hp>0);
+ if(s.type!=="damage"&&!live.some(x=>x.hp<x.maxHp))return "치유 대상 없음";
+ return "";
+}
+function skillReady(b,a,id,projected=true){return availability(b,a,a&&C.ability(a.classId,a.talents||{},id),projected)}
+function queue(b,id,skillId){
+ const a=b?.actors.find(a=>a.id===id);
+ if(!a||b.version!==2||b.result||!a.hp)throw Error("새 전투에서 스킬을 사용할 수 있습니다.");
+ if(!skillId){a.queued=null;return}
+ const reason=skillReady(b,a,skillId);if(reason)throw Error(reason);
+ a.queued=skillId;
+}
+function chooseSkill(b,a,target,live){
+ const queued=a.queued;a.queued=null;
+ if(queued&&!skillReady(b,a,queued,false))return C.ability(a.classId,a.talents,queued);
+ const available=C.get(a.classId).skills.filter(s=>s.level<=a.level).map(s=>C.ability(a.classId,a.talents,s.id)).filter(s=>!availability(b,a,s,false));
+ const lowest=target.hp/target.maxHp;
+ if(a.role==="heal"&&lowest<.80){
+  const wave=available.find(s=>s.type==="wave"&&live.filter(t=>t.hp<t.maxHp*.80).length>=2);
+  if(wave)return wave;
+  const direct=available.filter(s=>s.type==="heal").sort((x,y)=>y.power-x.power)[0];
+  if(direct)return direct;
+  const singleWave=available.find(s=>s.type==="wave"&&lowest<.50);if(singleWave)return singleWave;
+  if(b.kind==="dungeon")return null;
+ }
+ if(a.tactic==="defend"||a.role==="tank"&&a.hp<a.maxHp*.62){
+  const ward=available.filter(s=>s.type==="damage"&&(s.ward||s.mend)).sort((x,y)=>(y.ward||y.mend)-(x.ward||x.mend))[0];if(ward)return ward;
+ }
+ if(a.hp<a.maxHp*.62){const drain=available.find(s=>s.mend);if(drain)return drain}
+ return available.filter(s=>s.type==="damage").sort((x,y)=>y.power-x.power)[0]||null;
+}
+function stepSkills(b){
+ if(b.result)return false;
+ const entries=[],casts=[],ward={},enemy=b.enemy,live=()=>b.actors.filter(a=>a.hp>0);
+ const attack=(a,t,amount,skill=null)=>{
+  const r=strike(b,a,t,amount);
+  if(t===enemy){
+   a.damage+=r.amount;a.threat+=Math.round(r.amount*(a.role==="tank"?3:1)*(skill?.threat||1));
+   if(r.amount)addResource(a,C.get(a.classId).onHit);
+   entries.push({actor:a.id,target:"enemy",type:"damage",amount:r.amount,crit:r.crit,...(skill?{skill:skill.id}:{})});
+  }else{
+   t.taken+=r.amount;if(r.amount)addResource(t,C.get(t.classId).onHurt);if(!t.hp)t.queued=null;
+   entries.push({actor:"enemy",target:t.id,type:"damage",amount:r.amount,crit:r.crit});
+  }
+ };
+ const heal=(a,t,amount,skill=null)=>{const n=restore(t.hp,t.maxHp,amount);if(n){t.hp+=n;a.healing+=n;a.threat+=Math.ceil(n*.4);entries.push({actor:a.id,target:t.id,type:"heal",amount:n,crit:false,...(skill?{skill:skill.id}:{})})}};
+ b.round++;
+ for(const a of live())addResource(a,a.regen);
+ for(const a of live().sort((x,y)=>ROLES.indexOf(x.role)-ROLES.indexOf(y.role))){
+  if(!enemy.hp)break;
+  const allies=live(),target=[...allies].sort((x,y)=>x.hp/x.maxHp-y.hp/y.maxHp)[0];
+  const skill=chooseSkill(b,a,target,allies);
+  if(skill){
+   a.resource-=skill.cost;a.cooldowns[skill.id]=b.round+skill.cd;casts.push({actor:a.id,skill:skill.id,cost:skill.cost,resource:a.resource});
+   if(skill.ward)ward[a.id]=skill.ward;
+   if(skill.type==="heal"){heal(a,target,a.heal*skill.power*(1+b.cooperation),skill);if(b.kind==="dungeon")continue}
+   if(skill.type==="wave"){for(const ally of allies)heal(a,ally,a.heal*skill.power*(1+b.cooperation),skill);if(b.kind==="dungeon")continue}
+  }else if(a.role==="heal"&&target.hp<target.maxHp*.80){
+   heal(a,target,a.heal*.92*(1+b.cooperation));if(b.kind==="dungeon")continue;
+  }
+  const roleFactor=b.kind==="dungeon"?(a.role==="tank"?.82:a.role==="heal"?.50:1.18):1;
+  const damaging=skill?.type==="damage"?skill:null,mult=damaging?damaging.power*(enemy.hp/enemy.maxHp<=.35?1+(damaging.execute||0):1):1;
+  attack(a,enemy,a.attack*roleFactor*(a.tactic==="defend"?.67:1)*(1+b.cooperation)*mult,damaging);
+  if(damaging?.mend)heal(a,a,a.heal*damaging.mend,damaging);
+ }
+ if(enemy.hp&&live().length){
+  const target=live().sort((a,c)=>c.threat-a.threat||Number(c.role==="tank")-Number(a.role==="tank")||a.id.localeCompare(c.id))[0];
+  const incoming=(a,mul=1)=>attack(enemy,a,enemy.attack*mul*(a.role==="tank"?.76:1)*(a.tactic==="defend"?.58:1)*(1-(ward[a.id]||0)));
+  incoming(target);
+  if(b.kind==="dungeon"&&b.round%3===0)for(const a of live().filter(a=>a!==target))incoming(a,b.heroic?.48:.30);
+ }
+ b.log.push({round:b.round,entries,casts});
+ if(!enemy.hp)b.result="win";
+ else if(live().length===0)b.result="loss";
+ else if(b.round===b.limit)b.result="timeout";
+ if(b.result)for(const a of b.actors)a.queued=null;
+ return true;
+}
+function step(b){return b.version===2?stepSkills(b):stepLegacy(b)}
 function advance(b,at=Infinity){let count=0;while(!b.result&&nextAt(b)<=at){step(b);count++}return count}
 function tactic(b,id,value){const a=b?.actors.find(a=>a.id===id);if(!a||!a.hp||b.result||!TACTICS.includes(value))throw Error("진행 중인 전투와 전술을 확인하세요.");a.tactic=value}
 function valid(b,kind,ids){
  const n=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
- if(!b||b.version!==1||b.kind!==kind||typeof b.heroic!=="boolean"||!n(b.level,30)||b.level<1||!n(b.startedAt,8e15)||!n(b.endsAt,8e15)||b.endsAt<b.startedAt||b.limit!==(kind==="hunt"?15:b.heroic?16:12)||!n(b.round,b.limit)||!n(b.rng,4294967295)||!b.rng||!Number.isFinite(b.cooperation)||b.cooperation<-.08||b.cooperation>.17||![null,"win","loss","timeout"].includes(b.result)||!Array.isArray(b.actors)||b.actors.length!==ids.length||!Array.isArray(b.log)||b.log.length!==b.round)throw Error("공통 전투 저장 오류");
- const names=new Set(ids),unit=a=>a&&typeof a.name==="string"&&a.name.length<=100&&n(a.maxHp,100000)&&a.maxHp>0&&n(a.hp,a.maxHp)&&n(a.attack,100000)&&n(a.defense,100000)&&Number.isFinite(a.crit)&&a.crit>=0&&a.crit<=.35;
+ if(!b||![1,2].includes(b.version)||b.kind!==kind||typeof b.heroic!=="boolean"||!n(b.level,30)||b.level<1||!n(b.startedAt,8e15)||!n(b.endsAt,8e15)||b.endsAt<b.startedAt||b.limit!==(kind==="hunt"?15:b.heroic?16:12)||!n(b.round,b.limit)||!n(b.rng,4294967295)||!b.rng||!Number.isFinite(b.cooperation)||b.cooperation<-.08||b.cooperation>.17||![null,"win","loss","timeout"].includes(b.result)||!Array.isArray(b.actors)||b.actors.length!==ids.length||!Array.isArray(b.log)||b.log.length!==b.round)throw Error("공통 전투 저장 오류");
+ const names=new Set(ids),unit=a=>a&&typeof a.name==="string"&&a.name.length<=100&&n(a.maxHp,100000)&&a.maxHp>0&&n(a.hp,a.maxHp)&&n(a.attack,100000)&&n(a.defense,100000)&&Number.isFinite(a.crit)&&a.crit>=0&&a.crit<=(b.version===2?.42:.35);
  if(!unit(b.enemy)||b.actors.some(a=>!unit(a)||!names.delete(a.id)||!ROLES.includes(a.role)||!n(a.level,30)||!a.level||!TACTICS.includes(a.tactic)||!n(a.heal,100000)||["threat","damage","healing","taken"].some(k=>!n(a[k],1000000))))throw Error("공통 전투 참여자 오류");
+ if(b.version===2)for(const a of b.actors){
+  C.validate(a.classId,a.level,a.talents);const k=C.get(a.classId),m=C.mods(a.classId,a.talents);
+  if(a.maxResource!==k.max+m.max||a.regen!==k.regen+m.regen||!n(a.resource,a.maxResource)||!a.cooldowns||typeof a.cooldowns!=="object"||Array.isArray(a.cooldowns)||Object.keys(a.cooldowns).some(id=>{const s=C.ability(a.classId,a.talents,id);return !s||s.level>a.level||!n(a.cooldowns[id],b.round+s.cd)})||a.queued!==null&&(!C.ability(a.classId,a.talents,a.queued)||C.ability(a.classId,a.talents,a.queued).level>a.level||b.result))throw Error("직업 전투 자원·스킬 저장 오류");
+ }
  const dead=b.actors.every(a=>!a.hp);
  if(b.result==="win"?b.enemy.hp!==0:b.result==="loss"?!dead||!b.enemy.hp:b.result==="timeout"?b.round!==b.limit||dead||!b.enemy.hp:dead||!b.enemy.hp||b.round>=b.limit)throw Error("공통 전투 결과 오류");
- for(const [i,l] of b.log.entries())if(!l||l.round!==i+1||!Array.isArray(l.entries)||l.entries.length>12||l.entries.some(e=>!e||!["enemy",...ids].includes(e.actor)||!["enemy",...ids].includes(e.target)||!["damage","heal"].includes(e.type)||!n(e.amount,100000)||typeof e.crit!=="boolean"))throw Error("공통 전투 기록 오류");
+ for(const [i,l] of b.log.entries())if(!l||l.round!==i+1||!Array.isArray(l.entries)||l.entries.length>(b.version===2?24:12)||l.entries.some(e=>!e||!["enemy",...ids].includes(e.actor)||!["enemy",...ids].includes(e.target)||!["damage","heal"].includes(e.type)||!n(e.amount,100000)||typeof e.crit!=="boolean"))throw Error("공통 전투 기록 오류");
+ if(b.version===2)for(const l of b.log){
+  if(!Array.isArray(l.casts)||l.casts.length>b.actors.length||new Set(l.casts.map(c=>c?.actor)).size!==l.casts.length)throw Error("스킬 사용 기록 오류");
+  for(const c of l.casts){const a=b.actors.find(a=>a.id===c?.actor),s=a&&C.ability(a.classId,a.talents,c.skill);if(!s||s.level>a.level||c.cost!==s.cost||!n(c.resource,a.maxResource))throw Error("스킬 사용 기록 오류")}
+  for(const e of l.entries)if(e.skill&&!l.casts.some(c=>c.actor===e.actor&&c.skill===e.skill))throw Error("스킬 피해 기록 오류");
+ }
  return b;
 }
-const api={fighter,create,advance,step,nextAt,tactic,valid,guardRound};
+const api={fighter,create,advance,step,nextAt,tactic,queue,skillReady,valid,guardRound};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostCombat=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
 
@@ -680,6 +892,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
   const STYLES=["성장 중시","던전 중시","채집·거래","친목 중시"];
   const RACES=["인간","드워프","엘프","오크","언데드"];
   const I=typeof module!=="undefined"&&module.exports?require("./items"):root.FrostItems;
+  const C=typeof module!=="undefined"&&module.exports?require("./classes"):root.FrostClasses;
   const B=typeof module!=="undefined"&&module.exports?require("./combat"):root.FrostCombat;
   const T=typeof module!=="undefined"&&module.exports?require("./clock"):root.FrostClock;
   const Q=typeof module!=="undefined"&&module.exports?require("./progression"):root.FrostProgress;
@@ -738,7 +951,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       guild:isSelf?null:(chance(s,.20)?null:GUILDS[(idx+Math.floor(idx/8))%GUILDS.length].id),party:null,
       goal:"성장",activity:"대기 중",bag:[],friends:[],history:[],clears:0,quests:0,gathered:0,sales:0,purchases:0,lastActionDay:0,energy:100};
     if(!p.online)p.activity="오프라인";
-    I.initPlayer(w,p,idx);Q.initPlayer(w,p);history(w,p,core.P[p.city].name+"에서 모험 시작");return p
+    if(isSelf)p.talents={};I.initPlayer(w,p,idx);Q.initPlayer(w,p);history(w,p,core.P[p.city].name+"에서 모험 시작");return p
   }
   function init(w,core){
     w.social={version:3,rng:hash(w.seed+"|adventurers|"+w.day),players:[],parties:[],listings:[],chat:[],partySeq:0,itemSeq:0,chatSeq:0,stats:{clears:0,failed:0,recruited:0,auctionSales:0,auctionGold:0,cityTrades:0,cityGold:0,quests:0,logins:0,logouts:0},guildStats:Object.fromEntries(GUILDS.map(g=>[g.id,{clears:0}]))};
@@ -759,6 +972,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     for(const p of s.players){
       if(!p||typeof p.id!=="string"||ids.has(p.id)||typeof p.nick!=="string"||p.nick.length>32||nicks.has(p.nick)||!CLASS[p.classId]||!RACES.includes(p.race)||!w.cities[p.city]||!w.cities[p.home]||!Number.isInteger(p.level)||p.level<1||p.level>30||!finite(p.gold)||!finite(p.xp)||!finite(p.mastery)||!finite(p.energy,100)||typeof p.online!=="boolean"||!Array.isArray(p.history)||p.history.length>18||!Array.isArray(p.bag)||p.bag.length>40||!Array.isArray(p.friends)||p.friends.length>30||p.guild&&!GUILD[p.guild]||!p.schedule||!finite(p.schedule.offset,6)||!finite(p.schedule.days,7))throw Error("모험가 프로필 데이터 오류");
 
+      if(p.talents!==undefined){if(p.id!=="self")throw Error("가상 모험가 특성 저장 오류");C.validate(p.classId,p.level,p.talents)}
       if(p.travel&&(!w.cities[p.travel.from]||!w.cities[p.travel.to]||p.city!==p.travel.from||!finite(p.travel.remaining,20)||p.travel.remaining<=0||!finite(p.travel.total,20)||p.travel.total<p.travel.remaining||!Array.isArray(p.travel.path)||p.travel.path.length>12||p.travel.path.some(id=>!w.cities[id])))throw Error("모험가 이동 데이터 오류");
       ids.add(p.id);nicks.add(p.nick);
     }
@@ -1106,7 +1320,15 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
   }
   function action(w,core,act,arg){
     const p=self(w);if(!p)throw Error("먼저 내 모험가를 생성하세요.");
+    if(act==="talentSpend"||act==="talentReset"){
+      if(T.busy(p)||core.allegiances.combat(w,p))throw Error("이동·활동·전투가 끝난 뒤 특성을 변경하세요.");
+      const build=p.talents||{};C.validate(p.classId,p.level,build);
+      if(act==="talentReset"){p.talents={};return "특성을 초기화했습니다."}
+      if(!C.canSpend(p.classId,p.level,build,arg))throw Error("특성 포인트, 선행 특성, 최대 순위를 확인하세요.");
+      p.talents={...build,[arg]:(build[arg]||0)+1};return "특성 습득 완료";
+    }
     if(w.clock){
+      if(act==="battleSkill"){B.queue(battleFor(w,p),p.id,arg);return arg?"다음 공방에 스킬 예약":"스킬 자동 선택으로 복귀"}
       if(act==="battleTactic"){B.tactic(battleFor(w,p),p.id,arg);return arg==="attack"?"공격 전술 선택":"방어 전술 선택"}
       if(act==="combatTactic"){core.allegiances.setCombatTactic(w,p,arg);return arg==="attack"?"공격 전술 선택":"방어 전술 선택"}
       if(act==="combatLeave"){const ended=core.allegiances.finishCombat(w,p,"leave");if(!ended)throw Error("진행 중인 경비병 전투가 없습니다.");recordCombatResult(w,p,core,ended);return "전투에서 이탈했습니다."}
@@ -1153,7 +1375,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     return true
   }
   function stats(w){const s=w.social,a=players(w),bots=a.filter(p=>p.id!=="self");return {total:bots.length,online:bots.filter(p=>p.online).length,travel:a.filter(p=>p.online&&p.travel).length,parties:s.parties.length,recruit:s.parties.filter(g=>g.phase==="recruit").length,run:s.parties.filter(g=>g.phase==="run").length,listings:s.listings.length,guilds:GUILDS.length,clears:s.stats.clears,auctionSales:s.stats.auctionSales,quests:s.stats.quests}}
-  const api={combat:B,battleFor,restoreBattles,nextBattleBoundary,relationships:R,initializeRealtime,completePending,combatTick,progress:Q,items:I,CLASSES,CLASS,ROLE,CAP,STYLES,RACES,SLOTS,GUILDS,GUILD,DUNGEONS,QUALITY,init,ensure,check,tick,stats,get,self,online,role,power,xpNeeded,partyOf,counts,needed,eligible,createSelf,action,send};
+  const api={combat:B,classes:C,battleFor,restoreBattles,nextBattleBoundary,relationships:R,initializeRealtime,completePending,combatTick,progress:Q,items:I,CLASSES,CLASS,ROLE,CAP,STYLES,RACES,SLOTS,GUILDS,GUILD,DUNGEONS,QUALITY,init,ensure,check,tick,stats,get,self,online,role,power,xpNeeded,partyOf,counts,needed,eligible,createSelf,action,send};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostPlayers=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
 
@@ -2052,7 +2274,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
 })(window);
 </script><script>(function(root){
   "use strict";
-  const E=root.Frost,S=E.social,I=S.items,Q=S.progress,T=E.clock,A=E.allegiances,R=S.relationships,$=id=>document.getElementById(id),NF=new Intl.NumberFormat("ko-KR",{maximumFractionDigits:1});
+  const E=root.Frost,S=E.social,I=S.items,Q=S.progress,T=E.clock,A=E.allegiances,R=S.relationships,C=S.classes,$=id=>document.getElementById(id),NF=new Intl.NumberFormat("ko-KR",{maximumFractionDigits:1});
   const num=n=>NF.format(Number.isFinite(n)?n:0),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const channels={world:"월드",city:"지역",guild:"길드",party:"파티",whisper:"귓속말",system:"시스템"};
   const phases={recruit:"모집 중",gather:"집결 중",run:"공략 중"};
@@ -2073,7 +2295,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     const timer=(w,end)=>'<span data-countdown="'+end+'">'+T.format(end-w.clock.now)+'</span>';
     const duration=(w,r)=>w.clock?timer(w,r.endsAt||r.deadlineAt):num(r.remaining)+"일";
     function updateTimers(){const w=W();if(!w.clock)return;for(const e of document.querySelectorAll("[data-countdown]"))e.textContent=T.format(Number(e.dataset.countdown)-w.clock.now);const d=A.patrol(w,S.self(w));if(!d?.combat&&d?.lastCombat&&w.clock.now-d.lastCombat.endedAt>30*T.SECOND)$("guardCombat").hidden=true}
-    function switchTab(tab){if(!["roster","relationships","party","guild","reputation","gear","craft","auction","quests","dungeons","collection","achievements"].includes(tab))return;current=tab;document.querySelectorAll("[data-social-tab]").forEach(b=>{b.classList.toggle("selected",b.dataset.socialTab===tab);b.setAttribute("aria-pressed",String(b.dataset.socialTab===tab))});for(const x of ["roster","relationships","party","guild","reputation","gear","craft","auction","quests","dungeons","collection","achievements"])$("social-"+x).hidden=x!==tab;}
+    function switchTab(tab){if(!["roster","relationships","party","guild","reputation","gear","talents","craft","auction","quests","dungeons","collection","achievements"].includes(tab))return;current=tab;document.querySelectorAll("[data-social-tab]").forEach(b=>{b.classList.toggle("selected",b.dataset.socialTab===tab);b.setAttribute("aria-pressed",String(b.dataset.socialTab===tab))});for(const x of ["roster","relationships","party","guild","reputation","gear","talents","craft","auction","quests","dungeons","collection","achievements"])$("social-"+x).hidden=x!==tab;}
     function choosePlayer(id,go=false){if(!S.get(W(),id))return;selected=id;if(go){switchTab("roster");navigate("players")}else renderProfile(W())}
     function selectCity(id){$("vpCity").value=id;page=0;selected=null;switchTab("roster");navigate("players")}
     function chatHTML(w,m){const p=m.player?S.get(w,m.player):null;return '<article class="chat-line"><div class="chat-meta"><span class="chat-channel">['+esc(channels[m.channel]||m.channel)+']</span>'+(p?playerBtn(p,"chat-author"): '<b class="chat-author">'+esc(m.name)+'</b>')+(p?'<span class="chat-tag '+(p.id==="self"?"me":"ai")+'">'+(p.id==="self"?"나":"가상")+'</span>':"")+'<time>제 '+num(m.day)+'일</time></div><p>'+esc(m.text)+'</p></article>'}
@@ -2100,7 +2322,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       const recap='<div class="hero-header"><div class="hero-emblem">'+S.CLASS[p.classId].symbol+'</div><div><h3>'+onlineMark(p)+esc(p.nick)+'</h3><p>'+esc(p.race)+' · '+esc(S.CLASS[p.classId].name)+' · Lv. '+num(p.level)+'</p></div></div>';
       $("vpDetail").innerHTML=recap+'<div class="player-meta">'+(p.id==="self"?"내 캐릭터":"가상 플레이어")+' · '+esc(p.style)+' · '+esc(guildName(p))+'</div><div class="city-stats">'+mini("전투력",num(S.power(p)))+mini("금화",num(p.gold))+mini("던전 완료",num(p.clears))+mini("개인 의뢰",num(p.quests))+'</div>'+meter("경험치",p.level===30?100:p.xp,p.level===30?100:S.xpNeeded(p),"#dcbd81")+meter("기력",p.energy,100,"#94b9d6")+
       '<p class="player-meta">현재 '+cityBtn(p.city)+(p.travel?' → '+cityBtn(p.travel.to)+' · '+duration(w,p.travel)+' 남음':"")+' · '+esc(activity(p))+'</p><p class="player-meta">목표: '+esc(p.goal)+' · 최근 접속 제 '+num(p.lastSeen)+'일</p>'+
-      patrolNotice(w,p)+' '+(g?'<div class="party-state">'+esc(g.dungeon)+' · '+phases[g.phase]+' · '+g.members.length+'/5</div>':"")+profileRelations(w,p,me)+(A.person(w,p)?'<h3>세력별 평판</h3><div class="profile-rep">'+E.FACTIONS.map(f=>'<div class="relation-peer"><span>'+esc(f.name)+'</span>'+reputationBadge(A.tier(w,p,f.id))+' <small>'+A.rep(w,p,f.id)+'</small></div>').join("")+'</div>':"")+
+      patrolNotice(w,p)+' '+(g?'<div class="party-state">'+esc(g.dungeon)+' · '+phases[g.phase]+' · '+g.members.length+'/5</div>':"")+profileRelations(w,p,me)+'<h3>직업 특성</h3><p class="player-meta">'+C.get(p.classId).branches.map(b=>esc(b.name)+' '+b.nodes.reduce((n,x)=>n+(C.buildFor(p)[x.id]||0),0)+'점').join(' · ')+'</p>'+(A.person(w,p)?'<h3>세력별 평판</h3><div class="profile-rep">'+E.FACTIONS.map(f=>'<div class="relation-peer"><span>'+esc(f.name)+'</span>'+reputationBadge(A.tier(w,p,f.id))+' <small>'+A.rep(w,p,f.id)+'</small></div>').join("")+'</div>':"")+
       '<h3>모험 진행</h3><div class="city-stats">'+mini("업적 점수",Q.points(p))+mini("수집품",Object.keys(p.progress.collection).length+"/36")+mini("퀘스트 완료",p.progress.claims)+mini("칭호",Q.ACHIEVEMENTS[p.progress.title]?.title||"없음")+'</div><h3>전문 기술</h3><p class="player-meta">'+(Object.entries(p.professions).map(([k,v])=>esc(I.PROF[k][0])+' '+v).join(' · ')||'미습득')+'</p><h3>장착 장비</h3><div class="gear">'+Object.values(p.gear).map(i=>gearRow(i)).join("")+'</div>'+
       (me&&p.id!=="self"?'<button class="friend-button '+(friend?"":"primary")+'" data-social-act="friend" data-arg="'+esc(p.id)+'">'+(friend?"친구 삭제":"친구 추가 +")+'</button>':"")+
       '<h3>행동 기록</h3><ul class="npc-history player-history">'+p.history.slice(0,8).map(h=>'<li><time>제 '+num(h.day)+'일</time><span>'+esc(h.text)+'</span></li>').join("")+'</ul>';
@@ -2125,6 +2347,29 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       $("worldRelationships").innerHTML=recent.length?recent.map(({e,m})=>'<div class="relation-feed"><div>'+playerBtn(S.get(w,e.a))+' <span class="muted">·</span> '+playerBtn(S.get(w,e.b))+'</div><small>'+esc(R.REASONS[m.reason])+(m.detail?" · "+esc(m.detail):"")+' · '+(m.delta>0?"+":"")+m.delta+' · 제 '+m.day+'일</small></div>').join(""):'<p class="muted">모험가들이 함께 활동하면 이곳에 교류 기록이 나타납니다.</p>';
     }
     function roleSlots(w,g){const c=S.counts(w,g);return ["tank","heal","damage","damage","damage"].map((r,i)=>{let pos=r==="damage"?i-2:0;return '<div class="role-slot '+r+(pos<c[r]?" filled":"")+'">'+roleShort[r]+(pos<c[r]?" ✓":" –")+'</div>'}).join("")}
+    function renderTalents(w){
+      const p=S.self(w),el=$("talentPanel");
+      if(!p){el.innerHTML='<div class="social-empty">내 모험가를 생성하면 스킬과 특성을 사용할 수 있습니다.</div>';return}
+      const k=C.get(p.classId),build=C.buildFor(p),points=C.points(p.level),used=C.spent(build),busy=T.busy(p)||!!A.combat(w,p),m=C.mods(p.classId,build);
+      el.innerHTML='<div class="panel-heading"><div><h2>'+esc(S.CLASS[p.classId].name)+' · 스킬과 특성</h2><p>Lv. '+p.level+' · '+esc(S.ROLE[S.role(p)])+'</p></div>'+actButton("talentReset","","특성 초기화",busy||!used)+'</div>'+
+        '<div class="talent-overview"><div><span>사용 가능 특성 포인트</span><strong>'+num(points-used)+' / '+num(points)+'</strong></div><div><span>전투 자원</span><strong>'+esc(k.resource)+' '+num(k.max+m.max)+'</strong></div><div><span>공방당 회복</span><strong>+'+num(k.regen+m.regen)+'</strong></div></div>'+
+        '<p class="muted">Lv. 5부터 3레벨마다 1점 · 이전 특성 2랭크부터 다음 단계 습득. '+(busy?'현재 활동이 끝나면 특성을 변경할 수 있습니다.':'초기화는 무료이며 다음 전투부터 반영됩니다.')+'</p><div class="talent-branches">'+k.branches.map(branch=>'<section class="talent-branch"><header><h3>'+esc(branch.name)+'</h3><small>'+branch.nodes.reduce((a,n)=>a+(build[n.id]||0),0)+'점 투자</small></header>'+branch.nodes.map((n,i)=>{
+          const rank=build[n.id]||0,allowed=C.canSpend(p.classId,p.level,build,n.id),locked=n.prereq&&!(build[n.prereq]>=2);
+          return '<article class="talent-node '+(rank?"learned ":"")+(locked?"locked":"")+'"><div class="talent-node-head"><strong>'+esc(n.name)+'</strong><span>'+rank+'/'+n.max+'</span></div><p>'+esc(C.effectText(n,p.classId))+' / 랭크</p><div class="talent-node-bottom"><small>'+(locked?'선행 2랭크 필요':rank===n.max?'최대 랭크':i===0?'첫 번째 특성':'선행 조건 충족')+'</small>'+actButton("talentSpend",n.id,"+1",busy||!allowed)+'</div></article>';
+        }).join("")+'</section>').join("")+'</div>'+
+        '<h3>직업 스킬</h3><p class="muted">스킬은 자동으로 사용합니다. 전투 중에는 다음 공방의 스킬을 직접 예약할 수 있습니다.</p><div class="skill-catalog">'+k.skills.map(base=>{
+          const a=C.ability(p.classId,build,base.id),locked=a.level>p.level;
+          return '<article class="skill-card '+(locked?"locked":"")+'"><div class="skill-head"><strong>'+esc(a.name)+'</strong><span class="pill">'+(locked?'Lv. '+a.level+' 해금':'습득 완료')+'</span></div><p>'+esc(C.skillText(a))+'</p><small>'+esc(k.resource)+' '+a.cost+' 소모 · 재사용 '+a.cd+'공방</small></article>';
+        }).join("")+'</div><p class="muted">전투 시작 자원 '+k.start+' · 기본 공격 명중 +'+k.onHit+' · 피해를 받으면 +'+k.onHurt+'. 전투 자원과 활동 기력은 별도입니다.</p>';
+    }
+    function battleSkillControls(b,p){
+      if(b.version!==2||!p?.hp||b.result)return "";
+      const k=C.get(p.classId);
+      return '<div class="battle-skill-controls"><small>'+(p.queued?'다음 공방 예약: '+esc(k.skills.find(s=>s.id===p.queued)?.name):'자동 스킬 선택')+'</small><div class="battle-skill-grid">'+k.skills.filter(s=>s.level<=p.level).map(s=>{
+        const a=C.ability(p.classId,p.talents,s.id),reason=S.combat.skillReady(b,p,s.id);
+        return '<div class="battle-skill">'+actButton("battleSkill",s.id,a.name,!!reason||p.queued===s.id)+'<small>'+esc(reason||k.resource+" "+a.cost+" · "+a.cd+"공방")+'</small></div>';
+      }).join("")+'</div>'+(p.queued?actButton("battleSkill","","자동으로 복귀"):"")+'</div>';
+    }
     function battleCard(w,b,me=null,active=false){
       if(!b)return "";
       const verdict={win:"승리",loss:"패배",timeout:"시간 초과"};
@@ -2133,10 +2378,10 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       const status=b.result?verdict[b.result]+(active?" · 정산 대기":""):"공방 "+b.round+"/"+b.limit;
       return '<section class="shared-battle"><div class="battle-heading"><div><strong>'+esc(b.kind==="hunt"?"필드 전투":"던전 전투")+'</strong><small>'+esc(b.enemy.name)+' · Lv. '+b.level+'</small></div><span class="pill">'+esc(status)+'</span></div>'+
         meter("적 체력",b.enemy.hp,b.enemy.maxHp,"#f1937c")+
-        b.actors.map(a=>'<div class="battle-member"><div><small>'+esc(roleShort[a.role])+' · '+esc(a.name)+(a.hp===0?" · 전투 불능":"")+'</small>'+meter("체력",a.hp,a.maxHp,"#9bc9b3")+'</div><small>피해 '+num(a.damage)+' · 치유 '+num(a.healing)+'</small></div>').join("")+
+        b.actors.map(a=>'<div class="battle-member"><div><small>'+esc(roleShort[a.role])+' · '+esc(a.name)+(a.hp===0?" · 전투 불능":"")+'</small>'+meter("체력",a.hp,a.maxHp,"#9bc9b3")+'</div>'+ (b.version===2?meter(esc(C.get(a.classId).resource),a.resource,a.maxResource,"#82aede"):"")+'<small>피해 '+num(a.damage)+' · 치유 '+num(a.healing)+'</small></div>').join("")+
         (active&&!b.result&&w.clock?'<small>다음 공방 '+timer(w,S.combat.nextAt(b))+'</small>':"")+
-        (last?'<div class="battle-round-log">'+last.entries.map(e=>'<small>'+esc(name(e.actor))+' → '+esc(name(e.target))+' · '+(e.type==="heal"?"치유 ":"피해 ")+num(e.amount)+(e.crit?" · 치명타":"")+'</small>').join("")+'</div>':'<small>전투 개시 · 첫 공방 대기 중</small>')+
-        (active&&player?.hp&&!b.result?'<div class="guard-combat-actions">'+actButton("battleTactic","attack","공격 전술",player.tactic==="attack")+actButton("battleTactic","defend","방어 전술",player.tactic==="defend")+'</div>':"")+
+        (last?'<div class="battle-round-log">'+(last.casts||[]).map(c=>{const a=b.actors.find(a=>a.id===c.actor);return '<small class="battle-cast">'+esc(name(c.actor))+' · '+esc(C.get(a.classId).skills.find(s=>s.id===c.skill).name)+' 사용 · 자원 -'+c.cost+'</small>'}).join("")+last.entries.map(e=>'<small>'+esc(name(e.actor))+' → '+esc(name(e.target))+' · '+(e.type==="heal"?"치유 ":"피해 ")+num(e.amount)+(e.crit?" · 치명타":"")+'</small>').join("")+'</div>':'<small>전투 개시 · 첫 공방 대기 중</small>')+
+        (active&&player?.hp&&!b.result?'<div class="guard-combat-actions">'+actButton("battleTactic","attack","공격 전술",player.tactic==="attack")+actButton("battleTactic","defend","방어 전술",player.tactic==="defend")+'</div>':"")+(active?battleSkillControls(b,player):"")+
         '</section>';
     }
     function renderParties(w){
@@ -2271,17 +2516,17 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       (party?'<div class="party-state">'+esc(party.dungeon)+' · '+phases[party.phase]+' '+party.members.length+'/5 · '+duration(w,party)+' 남음 <button class="text-button" data-social-act="leave">떠나기</button></div>':"")+
       patrolNotice(w,p,true)+battleCard(w,S.battleFor(w,p)||p.lastBattle,p,!!S.battleFor(w,p))+'<div class="hero-actions">'+actions.map(([a,b,d])=>'<button data-social-act="'+a+'" '+(d?"disabled":"")+'>'+b+'</button>').join("")+'</div>'+
       (p.pending?'<div class="activity-timer"><div><strong>'+esc(T.labels[p.pending.act])+' 진행 중</strong><span>'+timer(w,p.pending.endsAt)+' 남음</span></div>'+actButton("cancelActivity","","취소")+'</div>':"")+
-      '<div class="hero-actions"><button data-social-tab="relationships">인맥</button><button data-social-tab="guild">길드 공헌</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="gear">장비 · 가방 '+p.bag.length+'/40</button><button data-social-tab="craft">전문 기술 '+Object.keys(p.professions).length+'/2</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트 '+Object.keys(p.progress.active).length+'</button><button data-social-tab="collection">수집 '+Object.keys(p.progress.collection).length+'/36</button><button data-social-tab="achievements">업적 '+Q.points(p)+'점</button></div>';
+      '<div class="hero-actions"><button data-social-tab="relationships">인맥</button><button data-social-tab="guild">길드 공헌</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="talents">스킬 · 특성</button><button data-social-tab="gear">장비 · 가방 '+p.bag.length+'/40</button><button data-social-tab="craft">전문 기술 '+Object.keys(p.professions).length+'/2</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트 '+Object.keys(p.progress.active).length+'</button><button data-social-tab="collection">수집 '+Object.keys(p.progress.collection).length+'/36</button><button data-social-tab="achievements">업적 '+Q.points(p)+'점</button></div>';
       $("goHero").disabled=busy;$("heroDestination").disabled=busy;
       for(const o of $("heroDestination").options){const f=w.cities[o.value]?.owner;if(!f)continue;const k=A.localPerks(w,p,o.value);o.textContent=E.P[o.value].name+(A.hostile(w,p,o.value)?" · ⚔ 적대":k.travel?" · 이동 -"+k.travel+"분":"");}
     }
     function render(){
       const w=W();if(lastWorld!==w){lastWorld=w;selected=null;page=0;auctionPage=0}
       renderMetrics(w);switchTab(current);
-      if(current==="roster")renderRoster(w);else if(current==="relationships")renderRelationships(w);else if(current==="party")renderParties(w);else if(current==="guild")renderGuild(w);else if(current==="reputation")renderReputation(w);else if(current==="gear")renderGear(w);else if(current==="craft")renderProfessions(w);else if(current==="quests")renderQuests(w);else if(current==="dungeons")renderDungeons(w);else if(current==="collection")renderCollection(w);else if(current==="achievements")renderAchievements(w);else renderAuction(w);
+      if(current==="roster")renderRoster(w);else if(current==="relationships")renderRelationships(w);else if(current==="party")renderParties(w);else if(current==="guild")renderGuild(w);else if(current==="reputation")renderReputation(w);else if(current==="gear")renderGear(w);else if(current==="talents")renderTalents(w);else if(current==="craft")renderProfessions(w);else if(current==="quests")renderQuests(w);else if(current==="dungeons")renderDungeons(w);else if(current==="collection")renderCollection(w);else if(current==="achievements")renderAchievements(w);else renderAuction(w);
       renderProfile(w);renderHero(w);renderChat(w)
     }
-    function runAction(act,arg){if(act==="travel"&&A.hostile(W(),S.self(W()),arg)&&!confirm("적대 세력의 지역입니다. 도착 시 경비병과 전투가 시작됩니다. 계속 이동할까요?"))return;if(act==="questAbandon"&&!confirm("퀘스트를 포기하면 진행도가 초기화됩니다. 계속할까요?"))return;if(act==="salvage"&&!confirm("이 장비를 마력 가루로 분해할까요?"))return;if(act==="forget"&&!confirm("전문 기술을 포기하면 숙련도가 초기화됩니다. 계속할까요?"))return;try{sync?.();const msg=S.action(W(),act,arg);toast(msg);changed()}catch(e){toast(e.message)}}
+    function runAction(act,arg){if(act==="talentReset"&&!confirm("특성 포인트를 모두 반환하고 초기화할까요?"))return;if(act==="travel"&&A.hostile(W(),S.self(W()),arg)&&!confirm("적대 세력의 지역입니다. 도착 시 경비병과 전투가 시작됩니다. 계속 이동할까요?"))return;if(act==="questAbandon"&&!confirm("퀘스트를 포기하면 진행도가 초기화됩니다. 계속할까요?"))return;if(act==="salvage"&&!confirm("이 장비를 마력 가루로 분해할까요?"))return;if(act==="forget"&&!confirm("전문 기술을 포기하면 숙련도가 초기화됩니다. 계속할까요?"))return;try{sync?.();const msg=S.action(W(),act,arg);toast(msg);changed()}catch(e){toast(e.message)}}
     function send(){try{S.send(W(),$("chatChannel").value,$("chatInput").value);$("chatInput").value="";toast("로컬 채팅 전송 완료");changed()}catch(e){toast(e.message)}}
     option($("vpCity"),"","모든 지역");for(const p of E.CITIES){option($("vpCity"),p.id,p.name);option($("heroCity"),p.id,p.name);option($("heroDestination"),p.id,p.name)}
     for(const r of S.RACES)option($("heroRace"),r,r);
