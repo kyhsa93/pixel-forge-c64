@@ -60,12 +60,13 @@ import {
   type Motion,
 } from "./forge";
 const tabs = [
-  ["world", "월드", Trees],
-  ["reference", "기준 원화", UsersRound],
-  ["editor", "픽셀 편집", PencilRuler],
-  ["standard", "아트 표준", Palette],
-  ["review", "검수 · 출력", ClipboardCheck],
-  ["archive", "프로젝트", Archive],
+  ["heroic", "128px 아트", UsersRound],
+  ["world", "64px 월드", Trees],
+  ["reference", "64px 원화", UsersRound],
+  ["editor", "64px 편집", PencilRuler],
+  ["standard", "64px 표준", Palette],
+  ["review", "64px 검수", ClipboardCheck],
+  ["archive", "64px 프로젝트", Archive],
 ] as const;
 type Workspace = {
   api: Bridge;
@@ -898,6 +899,7 @@ export default function Home() {
     [message, setMessage] = useState(""),
     [failed, fail] = useState(false);
   const ref = useRef<HTMLIFrameElement>(null);
+  const heroicRef = useRef<HTMLIFrameElement>(null);
   const notify = useCallback((v: string) => setMessage(v), []);
   useEffect(() => {
     if (!message) return;
@@ -931,7 +933,7 @@ export default function Home() {
   }, [api]);
   const scene = useMemo(
     () =>
-      api && project && tab !== "editor"
+      api && project && tab !== "editor" && tab !== "heroic"
         ? api.ForgePipeline.describe(project, mode, dir, grid, race)
         : undefined,
     [api, project, mode, dir, grid, tab, race],
@@ -961,8 +963,8 @@ export default function Home() {
     <>
       <header>
         <div className="top">
-          <button className="logo" onClick={() => go("world")}>
-            <Box size={27} /> Pixel Forge <em>C64</em>
+          <button className="logo" onClick={() => go("heroic")}>
+            <Box size={27} /> Pixel Forge <em>128 / C64</em>
           </button>
           <nav>
             {tabs.map(([key, name, Icon]) => (
@@ -977,12 +979,21 @@ export default function Home() {
               </button>
             ))}
           </nav>
-          <button className="primary" onClick={() => go("review")}>
+          <button className="primary" onClick={() => {
+            if (tab === "heroic") heroicRef.current?.contentWindow?.postMessage({ type: "heroic-export" }, window.location.origin);
+            else go("review");
+          }}>
             <Download size={16} />
             내보내기
           </button>
         </div>
       </header>
+      <iframe
+        ref={heroicRef}
+        title="Heroic 128 아트 제작실"
+        src={base + "/heroic/index.html"}
+        className={tab === "heroic" ? "editor" : "editor hidden"}
+      />
       <iframe
         ref={ref}
         onLoad={connect}
@@ -990,7 +1001,7 @@ export default function Home() {
         src={base + "/editor/"}
         className={tab === "editor" ? "editor" : "editor hidden"}
       />
-      {tab !== "editor" && (
+      {tab !== "editor" && tab !== "heroic" && (
         <main>
           {api && project && scene ? (
             <Context.Provider value={{ api, project, scene, notify, edit }}>
