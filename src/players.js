@@ -17,6 +17,7 @@
   const STYLES=["성장 중시","던전 중시","채집·거래","친목 중시"];
   const RACES=["인간","드워프","엘프","오크","언데드"];
   const I=typeof module!=="undefined"&&module.exports?require("./items"):root.FrostItems;
+  const B=typeof module!=="undefined"&&module.exports?require("./combat"):root.FrostCombat;
   const T=typeof module!=="undefined"&&module.exports?require("./clock"):root.FrostClock;
   const Q=typeof module!=="undefined"&&module.exports?require("./progression"):root.FrostProgress;
   const R=typeof module!=="undefined"&&module.exports?require("./relationships"):root.FrostRelationships;
@@ -99,10 +100,15 @@
       ids.add(p.id);nicks.add(p.nick);
     }
     const partyIds=new Set(),members=new Set();
+    for(const p of s.players){
+      if(p.pending?.battle){if(p.pending.act!=="solo"||p.pending.battle.startedAt!==p.pending.startedAt||p.pending.battle.endsAt!==p.pending.endsAt)throw Error("사냥 전투 시간 오류");B.valid(p.pending.battle,"hunt",[p.id])}
+      if(p.lastBattle){const b=p.lastBattle;if(p.id!=="self"||!b.result||!Array.isArray(b.actors)||!b.actors.some(a=>a.id===p.id)||!["hunt","dungeon"].includes(b.kind)||b.actors.length!==(b.kind==="hunt"?1:5))throw Error("최근 전투 기록 오류");B.valid(b,b.kind,b.actors.map(a=>a.id))}
+    }
     for(const g of s.parties){
       if(typeof g.id!=="string"||partyIds.has(g.id)||!w.cities[g.city]||!ids.has(g.leader)||!["recruit","gather","run"].includes(g.phase)||!Array.isArray(g.members)||g.members.length<1||g.members.length>5||!g.members.includes(g.leader)||!finite(g.remaining,20)||!finite(g.deadline))throw Error("파티 데이터 오류");
       partyIds.add(g.id);const rc={tank:0,heal:0,damage:0};for(const id of g.members){const p=get(w,id);if(!p||p.party!==g.id||members.has(id))throw Error("파티 회원 데이터 오류");members.add(id);rc[role(p)]++}
       if(Object.keys(CAP).some(k=>rc[k]>CAP[k])||g.phase!=="recruit"&&g.members.length!==5)throw Error("파티 역할 구성 오류");
+      if(g.battle){if(g.phase!=="run"||g.battle.heroic!==(g.difficulty==="heroic")||w.clock&&g.battle.endsAt!==g.endsAt)throw Error("던전 전투 시간 오류");B.valid(g.battle,"dungeon",g.members)}
     }
     for(const p of s.players)if(p.party&&!partyIds.has(p.party)||p.friends.some(id=>!ids.has(id)||id===p.id))throw Error("소셜 연결 데이터 오류");
     I.check(w);Q.check(w);R.check(w);
@@ -189,8 +195,37 @@
     const k=chance(s,.75)?"food":"medicine",perks=core.allegiances.localPerks(w,p),unit=c.prices[k]*(1-perks.shop/100),qty=Math.min(1,c.stock[k],p.gold/unit);if(qty<.2)return false;
     const price=round(qty*unit);p.gold=round(p.gold-price);c.treasury=round(c.treasury+price);c.stock[k]=round(c.stock[k]-qty);c.consumed[k]=round(c.consumed[k]+qty);s.stats.cityTrades++;s.stats.cityGold=round(s.stats.cityGold+price);p.energy=clamp(p.energy+18,0,100);return true
   }
-  function solo(w,p,core){
+  function combatActor(w,p){
+    const bonus=(w.clock?p.buffs.elixirUntilAt>w.clock.now:p.buffs.elixirUntil>=w.day)?8:0;
+    return B.fighter(p,I.totalStats(p),role(p),bonus);
+  }
+  function huntBattle(w,p,job=null){
+    const start=job?.startedAt??w.clock?.now??w.day,end=job?.endsAt??start;
+    const enemy=["서리늑대","황야의 약탈자","길 잃은 망령"][hash(w.seed+"|"+p.city+"|"+start)%3];
+    return B.create({kind:"hunt",actors:[combatActor(w,p)],level:p.level,name:enemy,seed:w.seed+"|hunt|"+p.id+"|"+start,startedAt:start,endsAt:end});
+  }
+  function dungeonBattle(w,g,core){
+    const ps=g.members.map(id=>get(w,id)),startedAt=w.clock?(g.runStartedAt??Math.min(w.clock.now,g.endsAt-1)):w.day,endsAt=w.clock?g.endsAt:startedAt;
+    const cooperation=R.teamwork(w,ps)+ps.reduce((n,p)=>n+core.allegiances.localPerks(w,p,g.city).dungeon/100,0)/ps.length;
+    return B.create({kind:"dungeon",actors:ps.map(p=>combatActor(w,p)),level:g.level,name:Q.DUNGEONS[g.city].boss,heroic:g.difficulty==="heroic",seed:w.seed+"|"+g.id+"|"+startedAt,startedAt,endsAt,cooperation});
+  }
+  function rememberBattle(p,b){if(p.id==="self")p.lastBattle=b}
+  function battleFor(w,p){return p?(p.pending?.battle||partyOf(w,p)?.battle||null):null}
+  function restoreBattles(w,core){
+    if(!w.clock)return;
+    const me=self(w);
+    if(me?.pending?.act==="solo"&&!me.pending.battle){me.pending.battle=huntBattle(w,me,me.pending);B.advance(me.pending.battle,w.clock.now)}
+    for(const g of w.social.parties)if(g.phase==="run"&&!g.battle){g.battle=dungeonBattle(w,g,core);B.advance(g.battle,w.clock.now)}
+  }
+  function nextBattleBoundary(w){
+    if(!w.clock)return Infinity;
+    const p=self(w),b=battleFor(w,p);
+    return b&&!b.result?Math.max(w.clock.now+1,B.nextAt(b)):Infinity;
+  }
+  function solo(w,p,core,battle=null){
     const s=w.social,c=w.cities[p.city];p.activity="필드 사냥";p.goal="레벨 성장";p.energy=clamp(p.energy-17,0,100);
+    battle=battle||huntBattle(w,p);B.advance(battle);rememberBattle(p,battle);
+    if(battle.result!=="win"){p.activity="필드 사냥 실패";history(w,p,"필드 사냥 실패 · 경험치/전리품 없음");return false}
     const reward=8+Math.round(p.level*.65),experience=Math.round((20+rand(s,24))*(1+core.allegiances.localPerks(w,p).hunt/100));
     xp(w,p,experience);p.gold=round(p.gold+reward);p.quests++;s.stats.quests++;Q.event(w,p,"hunt");
     I.adventure(w,p);
@@ -200,6 +235,7 @@
   }
   function finish(w,g,success,core){
     const s=w.social,ps=g.members.map(id=>get(w,id)).filter(Boolean);
+    if(g.battle?.result&&(!w.clock||w.clock.now>=g.endsAt))for(const p of ps)rememberBattle(p,g.battle);
     if(success){s.stats.clears++;for(const p of ps){
       p.clears++;p.energy=clamp(p.energy-23,0,100);p.gold=round(p.gold+Math.round(14+p.level*.95));xp(w,p,58+rand(s,25));const unique=Q.clear(w,p,g.city,g.difficulty,I);I.adventure(w,p,true);if(unique&&p.id==="self")chat(w,p,"system",unique.label+" 획득! 수집 도감에 등록되었습니다.");p.activity="던전 완료";history(w,p,g.dungeon+" 공략 성공");
       if(p.guild)s.guildStats[p.guild].clears++;
@@ -241,6 +277,13 @@
       const turn=A.advanceCombat(w,p);if(!turn)continue;
       changed+=turn.rounds+(turn.result?1:0);if(turn.result)recordCombatResult(w,p,core,turn.result)
     }
+    const me=self(w);
+    if(me?.pending?.act==="solo"){
+      const job=me.pending;job.battle??=huntBattle(w,me,job);changed+=B.advance(job.battle,w.clock.now);
+    }
+    for(const g of w.social.parties)if(g.phase==="run"){
+      g.battle??=dungeonBattle(w,g,core);changed+=B.advance(g.battle,w.clock.now);
+    }
     return changed
   }
   function partyTick(w,core){
@@ -259,11 +302,10 @@
         if(w.clock?w.clock.now>=g.deadlineAt:w.day>g.deadline){finish(w,g,false,core);continue}
         const ps=g.members.map(id=>get(w,id));
         for(const p of ps)if(!p.travel&&p.city!==g.city){const route=path(w,p.city,g.city,core);if(route&&route.length)beginTrip(w,p,route,core)}
-        if(ps.every(p=>!p.travel&&p.city===g.city)){g.phase="run";g.remaining=w.clock?(g.difficulty==="heroic"?9+rand(s,7):5+rand(s,6)):2+rand(s,2);if(w.clock){g.endsAt=w.clock.now+g.remaining*T.MINUTE;g.deadlineAt=g.endsAt;}for(const p of ps)p.activity=g.dungeon+" 공략 중";chat(w,leader,"party","모두 집결 완료! "+g.dungeon+" 입장합니다.",{party:g.id})}
+        if(ps.every(p=>!p.travel&&p.city===g.city)){g.phase="run";g.remaining=w.clock?(g.difficulty==="heroic"?9+rand(s,7):5+rand(s,6)):2+rand(s,2);if(w.clock){g.endsAt=w.clock.now+g.remaining*T.MINUTE;g.deadlineAt=g.endsAt;g.runStartedAt=w.clock.now;g.battle=dungeonBattle(w,g,core);}for(const p of ps)p.activity=g.dungeon+" 공략 중";chat(w,leader,"party","모두 집결 완료! "+g.dungeon+" 입장합니다.",{party:g.id})}
       }else{
         if(w.clock)g.remaining=Math.max(0,Math.ceil((g.endsAt-w.clock.now)/T.MINUTE));else g.remaining--;if(g.remaining<=0){
-          const ps=g.members.map(id=>get(w,id)),avg=ps.reduce((n,p)=>n+I.combat(p,w),0)/ps.length;
-          const heroic=g.difficulty==="heroic",diff=10+g.level*2.3+(heroic?58:0),success=chance(s,clamp(.64+(avg-diff)/110+R.teamwork(w,ps)+ps.reduce((n,p)=>n+core.allegiances.localPerks(w,p,g.city).dungeon/100,0)/ps.length,heroic?.25:.52,.96));finish(w,g,success,core)
+          g.battle??=dungeonBattle(w,g,core);B.advance(g.battle);finish(w,g,g.battle.result==="win",core)
         }
       }
     }
@@ -291,12 +333,12 @@
       if(p.buffs.elixirUntil>=w.day)p.buffs.elixirUntilAt=w.clock.now+30*T.MINUTE;
       schedule(w,p)
     }
-    for(const g of w.social.parties){g.createdAt=w.clock.now;g.deadlineAt=w.clock.now+(g.phase==="recruit"?5:12)*T.MINUTE;if(g.phase==="run"){g.remaining=g.difficulty==="heroic"?10:6;g.endsAt=w.clock.now+g.remaining*T.MINUTE;g.deadlineAt=g.endsAt}}
+    for(const g of w.social.parties){g.createdAt=w.clock.now;g.deadlineAt=w.clock.now+(g.phase==="recruit"?5:12)*T.MINUTE;if(g.phase==="run"){g.remaining=g.difficulty==="heroic"?10:6;g.endsAt=w.clock.now+g.remaining*T.MINUTE;g.deadlineAt=g.endsAt;g.runStartedAt=w.clock.now;delete g.battle}}
   }
   function completePending(w,core){
     const p=self(w);if(!p?.pending||p.pending.endsAt>w.clock.now)return false;
-    const job=p.pending;p.pending=null;
-    try{const msg=actionInternal(w,core,job.act,job.arg);history(w,p,msg);chat(w,p,"system",msg);Q.update(w,p,a=>chat(w,p,"system","업적 달성: "+a.name));}
+    const job=p.pending;if(job.act==="solo"){job.battle??=huntBattle(w,p,job);B.advance(job.battle,w.clock.now)}p.pending=null;
+    try{const msg=actionInternal(w,core,job.act,job.arg,job.battle);history(w,p,msg);chat(w,p,"system",msg);Q.update(w,p,a=>chat(w,p,"system","업적 달성: "+a.name));}
     catch(e){p.activity="활동 중단";history(w,p,e.message);chat(w,p,"system",e.message)}
     return true
   }
@@ -351,7 +393,7 @@
     if(!RACES.includes(race)||!CLASS[classId]||!core.P[city])throw Error("캐릭터 설정 오류");
     const p=profile(w,core.P[city],96,classId,core,true,nick,race);players(w).push(p);R.register(w,p);core.allegiances.register(w,p);core.allegiances.markSafe(w,p);chat(w,p,"system",p.nick+"님이 세계에 접속했습니다.");return p
   }
-  function actionInternal(w,core,act,arg){
+  function actionInternal(w,core,act,arg,battle=null){
     const p=self(w);
     if(!p)throw Error("먼저 내 모험가를 생성하세요.");
     if(act==="friend"){
@@ -394,7 +436,7 @@
     if(act==="party"){if(!createParty(w,p,core,arg||"normal"))throw Error("현재 파티를 모집할 수 없습니다.");return "모집을 시작했습니다. 가상 모험가들이 참여합니다."}
     if(act==="travel"){if(!core.P[arg]||p.city===arg)throw Error("다른 거점을 선택하세요.");let steps=path(w,p.city,arg,core);if(!steps?.length)throw Error("현재 이동 가능한 교역로가 없습니다.");const ended=core.allegiances.finishCombat(w,p,"leave");if(ended)recordCombatResult(w,p,core,ended);beginTrip(w,p,steps,core);return core.P[arg].name+"으로 이동을 시작합니다."}
     if(!w.clock&&p.lastActionDay===w.day)throw Error("오늘의 개인 활동을 마쳤습니다. 시간을 진행하세요.");
-    if(act==="solo"){if(p.energy<20)throw Error("기력이 부족합니다. 여관에서 휴식하세요.");solo(w,p,core);p.lastActionDay=w.day;return "필드 사냥 완료"}
+    if(act==="solo"){if(p.energy<20)throw Error("기력이 부족합니다. 여관에서 휴식하세요.");const won=solo(w,p,core,battle);p.lastActionDay=w.day;return won?"필드 사냥 완료":"필드 사냥 실패 · 보상 없음"}
     if(act==="gather"){cityTrade(w,p,core,true);xp(w,p,9);p.lastActionDay=w.day;return "채집 활동 완료"}
     if(act==="rest"){cityTrade(w,p,core,false);p.energy=clamp(p.energy+32+core.allegiances.localPerks(w,p).rest,0,100);p.activity="여관에서 휴식";p.lastActionDay=w.day;return "휴식 완료"}
     throw Error("지원하지 않는 행동입니다.")
@@ -402,6 +444,7 @@
   function action(w,core,act,arg){
     const p=self(w);if(!p)throw Error("먼저 내 모험가를 생성하세요.");
     if(w.clock){
+      if(act==="battleTactic"){B.tactic(battleFor(w,p),p.id,arg);return arg==="attack"?"공격 전술 선택":"방어 전술 선택"}
       if(act==="combatTactic"){core.allegiances.setCombatTactic(w,p,arg);return arg==="attack"?"공격 전술 선택":"방어 전술 선택"}
       if(act==="combatLeave"){const ended=core.allegiances.finishCombat(w,p,"leave");if(!ended)throw Error("진행 중인 경비병 전투가 없습니다.");recordCombatResult(w,p,core,ended);return "전투에서 이탈했습니다."}
       if(act==="retreat"){const msg=retreat(w,p,core);history(w,p,msg);return msg}
@@ -415,7 +458,7 @@
         if(act==="gatherProf"&&(!I.PROF[arg]?.[1]||!p.professions[arg]))throw Error("채집 기술이 필요합니다.");
         if(act==="craft"&&!I.canCraft(p,I.REC[arg]))throw Error("숙련도·재료·가방을 확인하세요.");
         const duration=act==="craft"?T.durations.craft+Math.min(90,I.REC[arg].skill)*T.SECOND:T.durations[act];
-        p.pending={act,arg:arg??null,startedAt:w.clock.now,endsAt:w.clock.now+duration};p.activity=T.labels[act]+" 진행 중";return p.activity+" · "+T.format(duration);
+        p.pending={act,arg:arg??null,startedAt:w.clock.now,endsAt:w.clock.now+duration};if(act==="solo")p.pending.battle=huntBattle(w,p,p.pending);p.activity=T.labels[act]+" 진행 중";return p.activity+" · "+T.format(duration);
       }
     }
     const result=actionInternal(w,core,act,arg);Q.update(w,p,a=>chat(w,p,"system","업적 달성: "+a.name+" · 칭호 "+a.title));return result
@@ -447,6 +490,6 @@
     return true
   }
   function stats(w){const s=w.social,a=players(w),bots=a.filter(p=>p.id!=="self");return {total:bots.length,online:bots.filter(p=>p.online).length,travel:a.filter(p=>p.online&&p.travel).length,parties:s.parties.length,recruit:s.parties.filter(g=>g.phase==="recruit").length,run:s.parties.filter(g=>g.phase==="run").length,listings:s.listings.length,guilds:GUILDS.length,clears:s.stats.clears,auctionSales:s.stats.auctionSales,quests:s.stats.quests}}
-  const api={relationships:R,initializeRealtime,completePending,combatTick,progress:Q,items:I,CLASSES,CLASS,ROLE,CAP,STYLES,RACES,SLOTS,GUILDS,GUILD,DUNGEONS,QUALITY,init,ensure,check,tick,stats,get,self,online,role,power,xpNeeded,partyOf,counts,needed,eligible,createSelf,action,send};
+  const api={combat:B,battleFor,restoreBattles,nextBattleBoundary,relationships:R,initializeRealtime,completePending,combatTick,progress:Q,items:I,CLASSES,CLASS,ROLE,CAP,STYLES,RACES,SLOTS,GUILDS,GUILD,DUNGEONS,QUALITY,init,ensure,check,tick,stats,get,self,online,role,power,xpNeeded,partyOf,counts,needed,eligible,createSelf,action,send};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostPlayers=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

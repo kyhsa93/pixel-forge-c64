@@ -3,6 +3,7 @@
 "use strict";
 const T=typeof module!=="undefined"&&module.exports?require("./clock"):root.FrostClock;
 const I=typeof module!=="undefined"&&module.exports?require("./items"):root.FrostItems;
+const B=typeof module!=="undefined"&&module.exports?require("./combat"):root.FrostCombat;
 const FACTIONS=["silver","ember","vale","grave"],GUILDS=["g1","g2","g3","g4","g5","g6"];
 const GUILD_LEVELS=[0,120,360,750,1400],REP_MIN=-1000,REP_MAX=1000,REP_LEVELS=[REP_MIN,-39,40,550];
 const REP_NAMES=["적대적","중립","우호","동맹"];
@@ -147,8 +148,7 @@ function advanceCombat(w,p){
  if(p.city!==b.city||w.cities[b.city].owner!==b.faction||!hostile(w,p,b.city))return {rounds:0,result:finishCombat(w,p,"truce")};
  let rounds=0,result=null;
  while(b.nextRoundAt<=w.clock.now&&!result){
-  const defend=b.tactic==="defend",taken=Math.min(b.playerHp,defend?COMBAT.guardBlocked:COMBAT.guardHit);b.playerHp-=taken;
-  const hit=b.playerHp===0?0:Math.min(b.guardHp,defend?Math.ceil(b.strike*.65):b.strike);b.guardHp-=hit;
+  const turn=B.guardRound(b.playerHp,b.guardHp,b.strike,b.tactic==="defend",COMBAT.guardHit,COMBAT.guardBlocked),{taken,hit}=turn;b.playerHp=turn.playerHp;b.guardHp=turn.enemyHp;
   b.round++;rounds++;b.log.push({round:b.round,tactic:b.tactic,hit,taken});b.nextRoundAt+=COMBAT.interval;
   if(b.guardHp===0)result=finishCombat(w,p,"win");
   else if(b.playerHp===0)result=finishCombat(w,p,"loss");
@@ -189,7 +189,7 @@ function ensure(w){
    if(b===null)return true;
    if(!b||!w.cities[b.city]||!FACTIONS.includes(b.faction)||b.guardId!==null&&(typeof b.guardId!=="string"||!/^n[0-9]+$/.test(b.guardId))||typeof b.attacker!=="string"||b.attacker.length>100||!int(b.startedAt,at)||!int(b.nextRoundAt,at+COMBAT.interval)||b.nextRoundAt!==b.startedAt+(b.round+1)*COMBAT.interval||!int(b.round,COMBAT.maxRounds)||!int(b.playerHp,COMBAT.playerHp)||!int(b.guardHp,COMBAT.guardHp)||!int(b.strike,30)||b.strike<10||!["attack","defend"].includes(b.tactic)||!Array.isArray(b.log)||b.log.length!==b.round)return false;
    let hp=COMBAT.playerHp,enemy=COMBAT.guardHp;
-   for(const [i,l] of b.log.entries()){if(!l||l.round!==i+1||!["attack","defend"].includes(l.tactic)||hp<=0||enemy<=0)return false;const taken=Math.min(hp,l.tactic==="defend"?COMBAT.guardBlocked:COMBAT.guardHit);if(l.taken!==taken)return false;hp-=taken;const expected=hp===0?0:Math.min(enemy,l.tactic==="defend"?Math.ceil(b.strike*.65):b.strike);if(l.hit!==expected)return false;enemy-=expected}
+   for(const [i,l] of b.log.entries()){if(!l||l.round!==i+1||!["attack","defend"].includes(l.tactic)||hp<=0||enemy<=0)return false;const turn=B.guardRound(hp,enemy,b.strike,l.tactic==="defend",COMBAT.guardHit,COMBAT.guardBlocked);if(l.taken!==turn.taken||l.hit!==turn.hit)return false;hp=turn.playerHp;enemy=turn.enemyHp}
    if(hp!==b.playerHp||enemy!==b.guardHp)return false;
    return finished?Object.hasOwn(COMBAT_RESULTS,b.result)&&int(b.endedAt,at)&&b.endedAt>=b.startedAt&&(b.result==="win"?enemy===0:b.result==="loss"?hp===0:b.result==="draw"?b.round===COMBAT.maxRounds&&hp>0&&enemy>0:hp>0&&enemy>0):b.round<COMBAT.maxRounds&&hp>0&&enemy>0
   };

@@ -44,7 +44,7 @@ test("targeted exchanges require region, seals, clear counts and are limited to 
 test("heroic recruitment is gated by level and power; a real 5-person group can clear",()=>{
  const w=E.createWorld("heroic-real"),p=hero(w);
  assert.throws(()=>S.action(w,"party","heroic"));p.level=30;assert.throws(()=>S.action(w,"party","heroic"));
- for(const q of w.social.players){q.level=30;for(const i of Object.values(q.gear))i.power=65}S.action(w,"party","heroic");assert.equal(S.partyOf(w,p).difficulty,"heroic");
+ for(const q of w.social.players){q.level=30;for(const slot of Object.keys(q.gear))q.gear[slot]=I.make(w,q,slot,30,4,"테스트 장비",{power:65})}S.action(w,"party","heroic");assert.equal(S.partyOf(w,p).difficulty,"heroic");
  for(let i=0;i<70&&!p.progress.dungeons.frostgate?.heroic;i++){E.tick(w);if(!p.party&&!p.travel)S.action(w,"party","heroic")}
  assert.ok(p.progress.dungeons.frostgate?.heroic>0);assert.ok(p.progress.seals>=2);assert.ok(p.progress.achievements["heroic-1"]);S.check(w)
 });

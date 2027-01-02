@@ -70,4 +70,8 @@ test('standalone HTML starts, advances, persists and renders all 7 views and sim
  now+=6000;interval();assert.match(ids.guardCombat.innerHTML,/받은 피해 8/);assert.match(ids.guardCombat.innerHTML,/92\/100/);
  click(synthetic({socialAct:'combatLeave'}));assert.match(ids.guardCombat.innerHTML,/전투 이탈/);
  const saved=JSON.parse(storage.get('frostmarch.local.world.v1'));assert.equal(saved.allegiances.players.self.patrol.combat,null);assert.equal(saved.allegiances.players.self.patrol.lastCombat.result,'leave');
+ click(nav[4]);click(synthetic({socialAct:"solo"}));assert.match(ids.heroBody.innerHTML,/필드 전투/);assert.match(ids.heroBody.innerHTML,/적 체력/);
+ click(synthetic({socialAct:"battleTactic",arg:"defend"}));now+=6000;interval();assert.match(ids.heroBody.innerHTML,/공방 1\/15/);assert.match(ids.heroBody.innerHTML,/피해/);
+ click(synthetic({socialAct:"cancelActivity"}));assert.doesNotMatch(ids.heroBody.innerHTML,/공방 1\/15/);
+
 });

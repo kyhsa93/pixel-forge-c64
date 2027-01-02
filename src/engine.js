@@ -384,7 +384,7 @@
       while(c.now<end){
         const p=Social.self(w),due=p?.pending?.endsAt||Infinity;
         let nextAuction=Infinity;for(const l of w.social.listings)if(l.expiresAt>c.now)nextAuction=Math.min(nextAuction,l.expiresAt);
-        const next=Math.min(end,c.nextPulse,due>c.now?due:Infinity,nextAuction,W.nextBoundary(w),A.nextCombatBoundary(w));
+        const next=Math.min(end,c.nextPulse,due>c.now?due:Infinity,nextAuction,W.nextBoundary(w),A.nextCombatBoundary(w),Social.nextBattleBoundary(w));
         calendar(w,next);
         const count=w.social.listings.length;Social.items.expire(w);expired+=Math.max(0,count-w.social.listings.length);
         if(Social.completePending(w,core))completed++;
@@ -440,7 +440,7 @@
       for(const g of w.social.parties)if(!epoch(g.createdAt)||!epoch(g.deadlineAt)||g.phase==="run"&&!epoch(g.endsAt))throw Error("파티 시간 데이터 오류");
       for(const l of w.social.listings)if(!epoch(l.expiresAt)||l.expiresAt<=c.now)throw Error("경매 시간 데이터 오류");
     }
-    Social.ensure(w,socialCore());A.ensure(w);W.ensure(w,socialCore());
+    Social.ensure(w,socialCore());A.ensure(w);W.ensure(w,socialCore());Social.restoreBattles(w,socialCore());
     return w
   }
   function serialize(w){return JSON.stringify(w)}

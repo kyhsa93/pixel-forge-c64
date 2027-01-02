@@ -73,12 +73,26 @@
       $("worldRelationships").innerHTML=recent.length?recent.map(({e,m})=>'<div class="relation-feed"><div>'+playerBtn(S.get(w,e.a))+' <span class="muted">·</span> '+playerBtn(S.get(w,e.b))+'</div><small>'+esc(R.REASONS[m.reason])+(m.detail?" · "+esc(m.detail):"")+' · '+(m.delta>0?"+":"")+m.delta+' · 제 '+m.day+'일</small></div>').join(""):'<p class="muted">모험가들이 함께 활동하면 이곳에 교류 기록이 나타납니다.</p>';
     }
     function roleSlots(w,g){const c=S.counts(w,g);return ["tank","heal","damage","damage","damage"].map((r,i)=>{let pos=r==="damage"?i-2:0;return '<div class="role-slot '+r+(pos<c[r]?" filled":"")+'">'+roleShort[r]+(pos<c[r]?" ✓":" –")+'</div>'}).join("")}
+    function battleCard(w,b,me=null,active=false){
+      if(!b)return "";
+      const verdict={win:"승리",loss:"패배",timeout:"시간 초과"};
+      const name=id=>id==="enemy"?b.enemy.name:b.actors.find(a=>a.id===id)?.name||id;
+      const player=me&&b.actors.find(a=>a.id===me.id),last=b.log.at(-1);
+      const status=b.result?verdict[b.result]+(active?" · 정산 대기":""):"공방 "+b.round+"/"+b.limit;
+      return '<section class="shared-battle"><div class="battle-heading"><div><strong>'+esc(b.kind==="hunt"?"필드 전투":"던전 전투")+'</strong><small>'+esc(b.enemy.name)+' · Lv. '+b.level+'</small></div><span class="pill">'+esc(status)+'</span></div>'+
+        meter("적 체력",b.enemy.hp,b.enemy.maxHp,"#f1937c")+
+        b.actors.map(a=>'<div class="battle-member"><div><small>'+esc(roleShort[a.role])+' · '+esc(a.name)+(a.hp===0?" · 전투 불능":"")+'</small>'+meter("체력",a.hp,a.maxHp,"#9bc9b3")+'</div><small>피해 '+num(a.damage)+' · 치유 '+num(a.healing)+'</small></div>').join("")+
+        (active&&!b.result&&w.clock?'<small>다음 공방 '+timer(w,S.combat.nextAt(b))+'</small>':"")+
+        (last?'<div class="battle-round-log">'+last.entries.map(e=>'<small>'+esc(name(e.actor))+' → '+esc(name(e.target))+' · '+(e.type==="heal"?"치유 ":"피해 ")+num(e.amount)+(e.crit?" · 치명타":"")+'</small>').join("")+'</div>':'<small>전투 개시 · 첫 공방 대기 중</small>')+
+        (active&&player?.hp&&!b.result?'<div class="guard-combat-actions">'+actButton("battleTactic","attack","공격 전술",player.tactic==="attack")+actButton("battleTactic","defend","방어 전술",player.tactic==="defend")+'</div>':"")+
+        '</section>';
+    }
     function renderParties(w){
       const me=S.self(w),groups=[...w.social.parties].sort((a,b)=>Number(b.members.includes("self"))-Number(a.members.includes("self"))||Number(b.phase==="recruit")-Number(a.phase==="recruit")||b.created-a.created);
       $("partyList").innerHTML=groups.length?groups.map(g=>{
         const can=!!me&&S.eligible(w,me,g),mine=g.members.includes("self"),leader=S.get(w,g.leader);
         return '<article class="party-card"><div class="party-head"><h3>'+esc(g.dungeon)+' <small class="difficulty-tag '+g.difficulty+'">'+esc(Q.MODES[g.difficulty])+'</small></h3><span class="pill party-stage '+g.phase+'">'+phases[g.phase]+'</span></div><div class="party-sub">'+esc(E.P[g.city].name)+' · Lv. '+num(g.level)+' 기준 · '+g.members.length+'/5'+(g.phase==="run"?" · "+duration(w,g)+" 남음":"")+'</div><div class="party-members">'+roleSlots(w,g)+'</div><div class="member-names">'+g.members.map(id=>{const p=S.get(w,id);return p?playerBtn(p):""}).join("")+'</div><div class="muted">'+(g.phase==="recruit"?esc(S.needed(w,g)):"파티장 "+esc(leader?.nick))+'</div>'+
-        (mine?'<button data-social-act="leave">파티 떠나기</button>':g.phase==="recruit"?'<button data-social-act="join" data-arg="'+esc(g.id)+'" class="'+(can?"primary":"")+'" '+(!can?"disabled":"")+'>'+(!me?"캐릭터 생성 후 참여":can?"파티 신청":"참가 조건 불일치")+'</button>':'<button disabled>진행 중</button>')+'</article>'
+        (g.battle?battleCard(w,g.battle,null,true):"")+(mine?'<button data-social-act="leave">파티 떠나기</button>':g.phase==="recruit"?'<button data-social-act="join" data-arg="'+esc(g.id)+'" class="'+(can?"primary":"")+'" '+(!can?"disabled":"")+'>'+(!me?"캐릭터 생성 후 참여":can?"파티 신청":"참가 조건 불일치")+'</button>':'<button disabled>진행 중</button>')+'</article>'
       }).join(""):'<div class="social-empty">모집 중인 파티가 없습니다. 시간을 진행하거나 직접 모집하세요.</div>';
     }
     function progressionBar(value,goal){return '<div class="allegiance-track" role="progressbar" aria-valuenow="'+Math.min(value,goal)+'" aria-valuemax="'+goal+'" aria-valuemin="0"><i style="width:'+Math.min(100,value/goal*100)+'%"></i></div>'}
@@ -95,7 +109,7 @@
       return '<div class="rep-scale rep-rank-'+t+'" role="meter" aria-label="세력 평판" aria-valuemin="'+A.REP_MIN+'" aria-valuemax="'+A.REP_MAX+'" aria-valuenow="'+value+'"><i style="left:'+Math.min(50,position)+'%;width:'+Math.abs(position-50)+'%"></i><b class="rep-center"></b><b class="rep-marker" style="left:'+position+'%"></b></div><div class="rep-scale-labels"><span>-1000</span><span>0</span><span>+1000</span></div>'
     }
     function perkList(t){
-      const k=A.PERKS[t];return '<ul class="territory-perks"><li>교역로 이동 '+k.travel+'분 단축 (최소 1분)</li><li>식량·약품 '+k.shop+'% 할인</li><li>여관 기력 회복 +'+k.rest+'</li><li>필드 사냥 경험치 +'+k.hunt+'%</li><li>던전 성공 확률 개인 기여 +'+k.dungeon+'%p</li><li>월드 이벤트 지원 +'+k.eventGold+'금</li><li>축제 상품 '+k.festival+'금 할인</li></ul>'
+      const k=A.PERKS[t];return '<ul class="territory-perks"><li>교역로 이동 '+k.travel+'분 단축 (최소 1분)</li><li>식량·약품 '+k.shop+'% 할인</li><li>여관 기력 회복 +'+k.rest+'</li><li>필드 사냥 경험치 +'+k.hunt+'%</li><li>던전 공격·치유 효율 (파티 평균) +'+k.dungeon+'%</li><li>월드 이벤트 지원 +'+k.eventGold+'금</li><li>축제 상품 '+k.festival+'금 할인</li></ul>'
     }
     function renderCombat(w){
       const p=S.self(w),d=A.patrol(w,p),active=d?.combat,b=active||d?.lastCombat,el=$("guardCombat");
@@ -203,7 +217,7 @@
       meter("경험치",p.level===30?100:p.xp,p.level===30?100:S.xpNeeded(p),"#dcbd81")+meter("기력",p.energy,100,"#94b9d6")+
       '<div class="player-meta">'+cityBtn(p.city)+(p.travel?' → '+cityBtn(p.travel.to)+' ('+duration(w,p.travel)+' 남음)':"")+' · '+esc(p.activity)+'</div>'+
       (party?'<div class="party-state">'+esc(party.dungeon)+' · '+phases[party.phase]+' '+party.members.length+'/5 · '+duration(w,party)+' 남음 <button class="text-button" data-social-act="leave">떠나기</button></div>':"")+
-      patrolNotice(w,p,true)+'<div class="hero-actions">'+actions.map(([a,b,d])=>'<button data-social-act="'+a+'" '+(d?"disabled":"")+'>'+b+'</button>').join("")+'</div>'+
+      patrolNotice(w,p,true)+battleCard(w,S.battleFor(w,p)||p.lastBattle,p,!!S.battleFor(w,p))+'<div class="hero-actions">'+actions.map(([a,b,d])=>'<button data-social-act="'+a+'" '+(d?"disabled":"")+'>'+b+'</button>').join("")+'</div>'+
       (p.pending?'<div class="activity-timer"><div><strong>'+esc(T.labels[p.pending.act])+' 진행 중</strong><span>'+timer(w,p.pending.endsAt)+' 남음</span></div>'+actButton("cancelActivity","","취소")+'</div>':"")+
       '<div class="hero-actions"><button data-social-tab="relationships">인맥</button><button data-social-tab="guild">길드 공헌</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="gear">장비 · 가방 '+p.bag.length+'/40</button><button data-social-tab="craft">전문 기술 '+Object.keys(p.professions).length+'/2</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트 '+Object.keys(p.progress.active).length+'</button><button data-social-tab="collection">수집 '+Object.keys(p.progress.collection).length+'/36</button><button data-social-tab="achievements">업적 '+Q.points(p)+'점</button></div>';
       $("goHero").disabled=busy;$("heroDestination").disabled=busy;
