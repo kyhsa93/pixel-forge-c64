@@ -3,6 +3,7 @@
   "use strict";
   const T=typeof module!=="undefined"&&module.exports?require("./clock"):root.FrostClock;
   const Social=typeof module!=="undefined"&&module.exports?require("./players.js"):root.FrostPlayers;
+  const A=typeof module!=="undefined"&&module.exports?require("./allegiances"):root.FrostAllegiances;
   const W=typeof module!=="undefined"&&module.exports?require("./world-events"):root.FrostWorldEvents;
   const GOODS = {
     food: { name: "식량", icon: "🌾", base: 2, color: "#d9bb79" },
@@ -68,7 +69,7 @@
     w.events.unshift({id:++w.eventSeq,day:w.day,type,title,detail,city,faction});
     if(w.events.length>300)w.events.pop();
   }
-  function socialCore(){return {P,F,CITIES,GOODS,routeId,relation,event,worldEvents:W,reprice:(w,id)=>priceCity(w,w.cities[id],population(w,id))}}
+  function socialCore(){return {P,F,CITIES,GOODS,routeId,relation,event,worldEvents:W,allegiances:A,guildNames:Object.fromEntries(Social.GUILDS.map(g=>[g.id,g.name])),reprice:(w,id)=>priceCity(w,w.cities[id],population(w,id))}}
   function logNpc(w,n,text){n.history.unshift({day:w.day,text});if(n.history.length>12)n.history.pop()}
   function relation(w,a,b){if(a===b)return 100;const d=w.diplomacy[routeId(a,b)];return d?.status==="war"?Math.min(-45,d.score):d?.score??0}
   function relationStatus(score){return score<=-45?"war":score>=60?"alliance":score<=-15?"tension":"peace"}
@@ -345,7 +346,7 @@
     for(let i=0;i<days;i++)worldStep(w);return w
   }
   function enableRealtime(w,now=Date.now()){
-    if(w.clock){W.init(w,socialCore());return w;}
+    if(w.clock){A.init(w);W.init(w,socialCore());return w;}
     if(!Number.isSafeInteger(Math.floor(now))||now<0||now>8e15)throw Error("시간 값 오류");
     w.clock=T.clockState(now);
     const Q=Social.progress;
@@ -353,11 +354,11 @@
       for(const records of [p.progress.active,p.progress.completed])for(const [id,a] of Object.entries(records)){const q=Q.QUESTS[id];if(q.kind!=="region")a.period=Q.period(w,q)}
     }
     for(const l of w.social.listings)l.expiresAt=w.clock.now+Math.max(1,l.expires-w.day)*T.DAY;
-    Social.initializeRealtime(w,socialCore());W.init(w,socialCore());return w
+    Social.initializeRealtime(w,socialCore());A.init(w);W.init(w,socialCore());return w
   }
   function calendar(w,target,simulate=true){
     const c=w.clock,day=T.dayKey(target),daily=T.resetKey(target),weekly=T.weekKey(target);
-    c.now=target;
+    c.now=target;A.rollover(w);
     const delta=Math.max(0,day-c.dayKey);c.dayKey=day;
     if(delta){if(simulate)for(let i=0;i<delta;i++)worldStep(w,false);else w.day+=delta;}
     if(c.dailyKey!==daily||c.weekKey!==weekly){c.dailyKey=daily;c.weekKey=weekly;for(const p of w.social.players)Social.progress.reset(w,p)}
@@ -439,12 +440,12 @@
       for(const g of w.social.parties)if(!epoch(g.createdAt)||!epoch(g.deadlineAt)||g.phase==="run"&&!epoch(g.endsAt))throw Error("파티 시간 데이터 오류");
       for(const l of w.social.listings)if(!epoch(l.expiresAt)||l.expiresAt<=c.now)throw Error("경매 시간 데이터 오류");
     }
-    Social.ensure(w,socialCore());W.ensure(w,socialCore());
+    Social.ensure(w,socialCore());A.ensure(w);W.ensure(w,socialCore());
     return w
   }
   function serialize(w){return JSON.stringify(w)}
   function restore(json){return validate(typeof json==="string"?JSON.parse(json):JSON.parse(JSON.stringify(json)))}
   const social={...Social,createSelf:(w,...args)=>Social.createSelf(w,socialCore(),...args),action:(w,...args)=>Social.action(w,socialCore(),...args),send:(w,...args)=>Social.send(w,socialCore(),...args),eligible:(w,p,g)=>Social.eligible(w,p,g,socialCore())};
-  const API={worldEvents:{...W,spawn:(w,kind,city)=>W.spawn(w,socialCore(),kind,city)},clock:T,enableRealtime,advanceTo,social,GOODS,KEYS,FACTIONS,CITIES,LINKS,JOBS,JOB,P,F,routeId,relation,relationStatus,season,createWorld,tick,stats,cityStats,factionStats,serialize,restore,validate};
+  const API={allegiances:A,worldEvents:{...W,spawn:(w,kind,city)=>W.spawn(w,socialCore(),kind,city)},clock:T,enableRealtime,advanceTo,social,GOODS,KEYS,FACTIONS,CITIES,LINKS,JOBS,JOB,P,F,routeId,relation,relationStatus,season,createWorld,tick,stats,cityStats,factionStats,serialize,restore,validate};
   if(typeof module!=="undefined"&&module.exports)module.exports=API;else root.Frost=API
 })(typeof globalThis!=="undefined"?globalThis:this);

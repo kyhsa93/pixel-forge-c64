@@ -1,0 +1,111 @@
+/* Local guild progression and faction reputation; event-time attribution prevents guild-switch exploits. */
+(function(root){
+"use strict";
+const T=typeof module!=="undefined"&&module.exports?require("./clock"):root.FrostClock;
+const I=typeof module!=="undefined"&&module.exports?require("./items"):root.FrostItems;
+const FACTIONS=["silver","ember","vale","grave"],GUILDS=["g1","g2","g3","g4","g5","g6"];
+const GUILD_LEVELS=[0,120,360,750,1400],REP_LEVELS=[0,40,120,280,550],REP_MAX=1000;
+const REP_NAMES=["중립","친근","우호","존경","확고한 동맹"];
+const WEEK={points:100,successes:1,personal:16,reward:6};
+const GUILD_REWARDS=[
+ {id:"oath",name:"서약의 인장",level:2,personal:16,cost:8,slot:"ring1",rank:3},
+ {id:"vanguard",name:"선봉 휘장",level:4,personal:48,cost:22,slot:"charm",rank:4}
+];
+const REP_REWARDS=[
+ {id:"badge",name:"수호자의 증표",tier:1,cost:20,slot:"ring1",rank:2},
+ {id:"signet",name:"명예의 인장",tier:2,cost:45,slot:"neck",rank:3},
+ {id:"charm",name:"동맹의 유산",tier:4,cost:90,slot:"charm",rank:4}
+];
+const FOCUS={g1:["invasion","boss","conflict"],g2:["ruins","boss","collapse"],g3:["festival","plague","ruins"],g4:["boss","ruins","invasion"],g5:["collapse","festival","conflict"],g6:["ruins","plague","festival"]};
+const sum=a=>Object.values(a||{}).reduce((n,x)=>n+x,0);
+const round=n=>Math.round(n*100)/100;
+const mapOf=(keys,fn)=>Object.fromEntries(keys.map(k=>[k,fn(k)]));
+const freshGuild=()=>({points:0,events:0,wins:0,weeklyPoints:0,weeklyWins:0});
+const freshMember=()=>({points:0,seals:0,weeklyPoints:0,rewards:[]});
+const freshPerson=()=>({reputation:mapOf(FACTIONS,()=>0),guilds:mapOf(GUILDS,freshMember),rewards:mapOf(FACTIONS,()=>[]),claimedWeek:null});
+const state=w=>w.allegiances;
+const person=(w,p)=>state(w)?.players[p?.id]||null;
+const member=(w,p,g=p?.guild)=>person(w,p)?.guilds[g]||null;
+const guild=(w,g)=>state(w)?.guilds[g]||null;
+const rep=(w,p,f)=>person(w,p)?.reputation[f]||0;
+const tier=(w,p,f)=>Math.max(0,REP_LEVELS.findLastIndex(x=>rep(w,p,f)>=x));
+const level=(w,g)=>Math.max(1,GUILD_LEVELS.findLastIndex(x=>(guild(w,g)?.points||0)>=x)+1);
+const guildTotal=(e,g)=>sum(e.guildContributions?.[g]);
+function init(w){if(!w.clock||state(w))return;w.allegiances={version:1,week:T.weekKey(w.clock.now),guilds:mapOf(GUILDS,freshGuild),players:Object.fromEntries(w.social.players.map(p=>[p.id,freshPerson()]))}}
+function register(w,p){if(w.clock){init(w);if(!state(w).players[p.id])state(w).players[p.id]=freshPerson()}}
+function rollover(w){if(!w.clock||!state(w))return;const key=T.weekKey(w.clock.now),s=state(w);if(key<=s.week)return;s.week=key;for(const g of Object.values(s.guilds)){g.weeklyPoints=0;g.weeklyWins=0}for(const p of Object.values(s.players))for(const g of Object.values(p.guilds))g.weeklyPoints=0}
+function gainRep(w,p,f,amount){const r=person(w,p);if(!r||!FACTIONS.includes(f))return 0;const n=Math.min(REP_MAX-r.reputation[f],amount);r.reputation[f]+=n;return n}
+function teamwork(w,p,e){if(!p?.guild||!e?.guildContributions?.[p.guild])return 0;const ids=Object.keys(e.guildContributions[p.guild]);return w.social.players.some(q=>q.id!==p.id&&ids.includes(q.id)&&q.guild===p.guild&&q.online&&!q.travel&&!q.party&&q.city===e.city)?(p.id==="self"?2:1):0}
+function record(w,p,e,n){
+ if(!state(w)||!n)return {rep:0,guild:0,seals:0};
+ rollover(w);register(w,p);
+ e.credited[p.id]=(e.credited[p.id]||0)+n;
+ const reputation=gainRep(w,p,e.sponsor,n*2);
+ const g=guild(w,p.guild),m=member(w,p);
+ if(!g||!m)return {rep:reputation,guild:0,seals:0};
+ e.guildContributions[p.guild]??={};
+ const ledger=e.guildContributions[p.guild];ledger[p.id]=(ledger[p.id]||0)+n;
+ g.points+=n;g.weeklyPoints+=n;m.points+=n;m.weeklyPoints+=n;
+ const seals=Math.ceil(n/4);m.seals+=seals;
+ return {rep:reputation,guild:n,seals}
+}
+function resolve(w,e,success){
+ const results={guilds:{},repEarned:0};
+ if(!state(w))return results;
+ rollover(w);
+ if(success)for(const p of w.social.players){if((e.credited[p.id]||0)>=8){const n=gainRep(w,p,e.sponsor,12);if(p.id==="self")results.repEarned=n}}
+ for(const [id,ledger] of Object.entries(e.guildContributions)){
+  const g=guild(w,id),total=sum(ledger),members=Object.keys(ledger).length;if(!g||total<=0)continue;
+  g.events++;const coordinated=!!success&&total>=16&&members>=2;if(coordinated){g.wins++;g.weeklyWins++;g.points+=20;
+   for(const p of w.social.players){if((ledger[p.id]||0)<8)continue;const m=member(w,p,id);if(m)m.seals+=2}
+  }
+  results.guilds[id]={points:total,members,coordinated};
+ }
+ return results
+}
+function rally(w,g){
+ if(!GUILDS.includes(g))return null;const active=w.worldEvents?.active||[];
+ const members=w.social.players.filter(p=>p.guild===g&&p.online);
+ const score=e=>guildTotal(e,g)*.6+members.filter(p=>p.city===e.city&&!p.travel||p.travel?.to===e.city).length*5+(FOCUS[g]?.includes(e.kind)?7:0);
+ return [...active].sort((a,b)=>score(b)-score(a)||a.endsAt-b.endsAt||a.id.localeCompare(b.id))[0]||null
+}
+function weeklyReady(w,p){const g=guild(w,p?.guild),m=member(w,p),r=person(w,p);return !!(g&&m&&r&&g.weeklyPoints>=WEEK.points&&g.weeklyWins>=WEEK.successes&&m.weeklyPoints>=WEEK.personal&&r.claimedWeek!==state(w).week)}
+function claimWeek(w,p){
+ if(!p||T.busy(p)||!weeklyReady(w,p))throw Error("길드 주간 목표와 내 기여 조건을 확인하세요. 주당 한 번만 수령할 수 있습니다.");
+ const r=person(w,p),m=member(w,p);r.claimedWeek=state(w).week;m.seals+=WEEK.reward;return "길드 주간 보상 · 공헌 인장 "+WEEK.reward+"개"
+}
+function guildCanBuy(w,p,id){
+ const offer=GUILD_REWARDS.find(x=>x.id===id),m=member(w,p);
+ return !!(p&&offer&&m&&!T.busy(p)&&level(w,p.guild)>=offer.level&&m.points>=offer.personal&&m.seals>=offer.cost&&!m.rewards.includes(id)&&I.canReceive(w,p))
+}
+function guildBuy(w,p,id,core){
+ if(!guildCanBuy(w,p,id))throw Error("길드 등급, 내 공헌, 인장 및 가방 공간을 확인하세요.");
+ const offer=GUILD_REWARDS.find(x=>x.id===id),m=member(w,p),name=core.guildNames[p.guild]+" "+offer.name;
+ const item=I.make(w,p,offer.slot,p.level,offer.rank,"길드 공헌",{label:name,type:"공용",level:p.level});
+ if(!I.receive(w,p,item))throw Error("장비 보관 공간 부족");m.seals-=offer.cost;m.rewards.push(id);return name+" 획득"
+}
+function repCanBuy(w,p,f,id){
+ const offer=REP_REWARDS.find(x=>x.id===id),r=person(w,p);
+ return !!(p&&r&&FACTIONS.includes(f)&&offer&&!T.busy(p)&&w.cities[p.city].owner===f&&tier(w,p,f)>=offer.tier&&p.gold>=offer.cost&&!r.rewards[f].includes(id)&&I.canReceive(w,p))
+}
+function repBuy(w,p,arg,core){
+ const [f,id]=String(arg).split(":");if(!repCanBuy(w,p,f,id))throw Error("해당 세력의 도시, 평판, 금화 및 가방 공간을 확인하세요.");
+ const offer=REP_REWARDS.find(x=>x.id===id),r=person(w,p),c=w.cities[p.city],name=core.F[f].name+" "+offer.name;
+ const item=I.make(w,p,offer.slot,p.level,offer.rank,"세력 평판",{label:name,type:"공용",level:p.level});
+ if(!I.receive(w,p,item))throw Error("장비 보관 공간 부족");p.gold=round(p.gold-offer.cost);c.treasury=round(c.treasury+offer.cost);r.rewards[f].push(id);return name+" 획득"
+}
+const festivalPrice=(w,p,city)=>12-tier(w,p,w.cities[city].owner);
+function ensure(w){
+ if(!w.clock){if(state(w))throw Error("세력 평판 시간 데이터 오류");return}if(!state(w)){init(w);return}
+ const s=state(w),int=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max,keys=(o,ids)=>!!o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===ids.length&&ids.every(k=>Object.hasOwn(o,k)),list=(a,defs)=>Array.isArray(a)&&a.length<=defs.length&&new Set(a).size===a.length&&a.every(id=>defs.some(d=>d.id===id));
+ if(s.version!==1||!Number.isSafeInteger(s.week)||s.week!==T.weekKey(w.clock.now)||!keys(s.guilds,GUILDS)||!keys(s.players,w.social.players.map(p=>p.id)))throw Error("길드·평판 저장 오류");
+ for(const g of Object.values(s.guilds)){for(const k of ["points","events","wins","weeklyPoints","weeklyWins"])if(!int(g[k]))throw Error("길드 성장 데이터 오류");if(g.wins>g.events||g.weeklyWins>g.wins||g.weeklyPoints>g.points)throw Error("길드 주간 기록 오류")}
+ for(const p of Object.values(s.players)){
+  if(!keys(p.reputation,FACTIONS)||!keys(p.guilds,GUILDS)||!keys(p.rewards,FACTIONS)||p.claimedWeek!==null&&(!Number.isSafeInteger(p.claimedWeek)||p.claimedWeek>s.week))throw Error("개인 평판 데이터 오류");
+  for(const f of FACTIONS)if(!int(p.reputation[f],REP_MAX)||!list(p.rewards[f],REP_REWARDS))throw Error("세력 평판 보상 데이터 오류");
+  for(const g of Object.values(p.guilds))if(!int(g.points)||!int(g.seals)||!int(g.weeklyPoints,g.points)||!list(g.rewards,GUILD_REWARDS))throw Error("개인 길드 공헌 데이터 오류");
+ }
+}
+const api={FACTIONS,GUILDS,GUILD_LEVELS,REP_LEVELS,REP_NAMES,REP_MAX,WEEK,GUILD_REWARDS,REP_REWARDS,init,ensure,register,rollover,person,member,guild,rep,tier,level,guildTotal,teamwork,record,resolve,rally,weeklyReady,claimWeek,guildCanBuy,guildBuy,repCanBuy,repBuy,festivalPrice};
+if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostAllegiances=api;
+})(typeof globalThis!=="undefined"?globalThis:this);

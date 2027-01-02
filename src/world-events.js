@@ -41,7 +41,7 @@ function initialImpact(w,e){const c=w.cities[e.city];switch(e.kind){
 }}
 function spawn(w,core,kind,city){
  const s=w.worldEvents,d=DEFS[kind];if(!d||!w.cities[city]||active(w).length>=3||atCity(w,city)||active(w).some(e=>e.kind===kind)||s.cooldown[city]>stamp(w))return null;
- const e={id:"we"+(++s.seq),kind,city,startedAt:stamp(w),endsAt:stamp(w)+d.hours*T.HOUR,nextWork:stamp(w)+15*T.MINUTE,progress:0,target:d.target,npc:0,bots:0,contributions:{},stock:kind==="festival"?12:0};
+ const e={id:"we"+(++s.seq),kind,city,startedAt:stamp(w),endsAt:stamp(w)+d.hours*T.HOUR,nextWork:stamp(w)+15*T.MINUTE,progress:0,target:d.target,npc:0,bots:0,contributions:{},sponsor:w.cities[city].owner,credited:{},guildContributions:{},stock:kind==="festival"?12:0};
  const c=w.cities[city],oldPrice=c.prices[d.demand];
  s.active.push(e);s.stats.started++;initialImpact(w,e);core.reprice(w,city);
  // Immediate scarcity/demand shock, then the existing smoothed market model takes over.
@@ -52,7 +52,7 @@ function select(w,core,preferred){
  let a=candidates(w,core,preferred);if(!a.length&&preferred)a=candidates(w,core);
  if(!a.length)return null;let roll=rng(w)*a.reduce((n,x)=>n+x.weight,0);let x=a.find(x=>(roll-=x.weight)<=0)||a.at(-1);return spawn(w,core,x.kind,x.city)
 }
-function init(w,core){if(!w.clock||w.worldEvents)return;w.worldEvents={version:1,rng:(w.rng^0xa341316c)>>>0||1,seq:0,active:[],history:[],cooldown:{},nextSpawn:stamp(w)+2*T.HOUR,stats:{started:0,success:0,failed:0,help:0,selfWins:0,purchases:0}};select(w,core,w.social.players.find(p=>p.id==="self")?.city||"frostgate")}
+function init(w,core){if(!w.clock||w.worldEvents)return;w.worldEvents={version:2,rng:(w.rng^0xa341316c)>>>0||1,seq:0,active:[],history:[],cooldown:{},nextSpawn:stamp(w)+2*T.HOUR,stats:{started:0,success:0,failed:0,help:0,selfWins:0,purchases:0}};select(w,core,w.social.players.find(p=>p.id==="self")?.city||"frostgate")}
 function demand(w,city,k){const e=atCity(w,city);return e&&DEFS[e.kind].demand===k?(e.kind==="collapse"?1.35:1.22):1}
 function production(w,city,k){const e=atCity(w,city);return e?.kind==="collapse"&&k==="ore"?.45:1}
 function tradeRisk(w,from,to){return [from,to].some(id=>["invasion","boss","conflict"].includes(atCity(w,id)?.kind))?.12:0}
@@ -71,19 +71,21 @@ function finish(w,core,e,success){
  }else{if(e.kind==="collapse")take(c,"ore",8);if(e.kind==="invasion"||e.kind==="boss"){shift(c,"security",-6);take(c,"food",8)}if(e.kind==="conflict")shift(c,"army",-5);if(e.kind==="plague")shift(c,"morale",-4)}
  let selfReward="",own=e.contributions.self||0;
  if(success)for(const p of w.social.players){if((e.contributions[p.id]||0)<8)continue;I.add(p,d.material,2);const gold=pay(w,p,c,10);let reward=gold+"금 · "+d.reward+" 2개";if(d.loot&&I.canReceive(w,p)){const it=I.make(w,p,"charm",p.level,3,"월드 이벤트",{label:d.loot,type:"공용",level:Math.max(1,p.level-2)});if(I.receive(w,p,it))reward+=" · "+it.label}p.history.unshift({day:w.day,text:d.title+" 성공 보상: "+reward});p.history=p.history.slice(0,18);if(p.id==="self"){selfReward=reward;s.stats.selfWins++}}
- const record={id:e.id,kind:e.kind,city:e.city,success,startedAt:e.startedAt,endedAt:stamp(w),progress:e.progress,target:e.target,npc:e.npc,bots:e.bots,own,selfReward};s.history.unshift(record);s.history=s.history.slice(0,60);
- core.reprice(w,e.city);core.event(w,"incident",core.P[e.city].name+" · "+d.title+(success?" 해결":" 종료"),(success?"공동 목표 달성.":"시간 만료 · 목표 미달.")+" 주민 "+e.npc+" · 가상 모험가 "+e.bots+" · 내 기여 "+own+(selfReward?" · 보상 "+selfReward:""),e.city,c.owner)
+ const allegiance=core.allegiances.resolve(w,e,success),winningGuilds=Object.entries(allegiance.guilds).filter(([,g])=>g.coordinated).map(([id])=>core.guildNames[id]);
+ const record={sponsor:e.sponsor,guilds:allegiance.guilds,repEarned:allegiance.repEarned,id:e.id,kind:e.kind,city:e.city,success,startedAt:e.startedAt,endedAt:stamp(w),progress:e.progress,target:e.target,npc:e.npc,bots:e.bots,own,selfReward};s.history.unshift(record);s.history=s.history.slice(0,60);
+ core.reprice(w,e.city);core.event(w,"incident",core.P[e.city].name+" · "+d.title+(success?" 해결":" 종료"),(success?"공동 목표 달성.":"시간 만료 · 목표 미달.")+" 주민 "+e.npc+" · 가상 모험가 "+e.bots+" · 내 기여 "+own+(selfReward?" · 보상 "+selfReward:"")+(winningGuilds.length?" · 길드 "+winningGuilds.join(", ")+" 공동 대응":"") ,e.city,c.owner)
 }
 function help(w,core,p,e,xp){
  if(!eligible(w,p,e))throw Error("진행 중인 사건이 아니거나 현지 참여 조건을 충족하지 않습니다.");
- const n=addProgress(e,p.id==="self"?8:3+Math.floor(rng(w)*3));if(!n)throw Error("이미 해결된 사건입니다.");
- e.contributions[p.id]=(e.contributions[p.id]||0)+n;if(p.id!=="self")e.bots+=n;else w.worldEvents.stats.help++;
+ const teamwork=core.allegiances.teamwork(w,p,e);
+ const n=addProgress(e,(p.id==="self"?8:3+Math.floor(rng(w)*3))+teamwork);if(!n)throw Error("이미 해결된 사건입니다.");
+ e.contributions[p.id]=(e.contributions[p.id]||0)+n;const credit=core.allegiances.record(w,p,e,n);if(p.id!=="self")e.bots+=n;else w.worldEvents.stats.help++;
  p.energy=clamp(p.energy-12,0,100);p.activity=DEFS[e.kind].action+" 완료";p.goal="지역 사건 해결";const gold=pay(w,p,w.cities[e.city],3);xp(p.id==="self"?12:7);
  if(e.progress>=e.target)finish(w,core,e,true);
- return DEFS[e.kind].action+" · 기여 "+n+" · "+gold+"금"
+ return DEFS[e.kind].action+" · 기여 "+n+" · "+gold+"금 · 평판 +"+credit.rep+(credit.guild?" · 길드 +"+credit.guild+" / 인장 +"+credit.seals:"")
 }
-function bot(w,core,p,xp){const e=atCity(w,p.city);if(!eligible(w,p,e)||rng(w)>(p.style==="친목 중시"?.48:.30))return false;const msg=help(w,core,p,e,xp);p.history.unshift({day:w.day,text:msg});p.history=p.history.slice(0,18);return true}
-function buy(w,core,p,id){const e=find(w,id),c=e&&w.cities[e.city];if(!e||e.kind!=="festival"||e.stock<=0||p.city!==e.city||p.travel||p.party||p.pending||p.gold<12||stamp(w)>=e.endsAt)throw Error("현지 축제, 남은 수량, 소지금과 활동 상태를 확인하세요.");p.gold=round(p.gold-12);c.treasury=round(c.treasury+12);I.add(p,"crystal",1);e.stock--;w.worldEvents.stats.purchases++;return "축제 한정 서리 수정 1개 구입 · 12금"}
+function bot(w,core,p,xp){const e=atCity(w,p.city);const rally=p.guild?core.allegiances.rally(w,p.guild):null;if(!eligible(w,p,e)||rng(w)>(e.id===rally?.id ? .43 : p.style==="친목 중시"?.38:.25))return false;const msg=help(w,core,p,e,xp);p.history.unshift({day:w.day,text:msg});p.history=p.history.slice(0,18);return true}
+function buy(w,core,p,id){const e=find(w,id),c=e&&w.cities[e.city],price=c?core.allegiances.festivalPrice(w,p,e.city):12;if(!e||e.kind!=="festival"||e.stock<=0||p.city!==e.city||p.travel||p.party||p.pending||p.gold<price||stamp(w)>=e.endsAt)throw Error("현지 축제, 남은 수량, 소지금과 활동 상태를 확인하세요.");p.gold=round(p.gold-price);c.treasury=round(c.treasury+price);I.add(p,"crystal",1);e.stock--;w.worldEvents.stats.purchases++;return "축제 한정 서리 수정 1개 구입 · "+price+"금"}
 function work(w,core,e){
  const c=w.cities[e.city],d=DEFS[e.kind],locals=w.npcs.filter(n=>n.alive&&!n.travel&&n.location===e.city);
  const workers=locals.filter(n=>d.job.includes(n.job)&&n.health>=30);
@@ -102,14 +104,23 @@ function step(w,core,skip=false){if(!w.clock)return;init(w,core);const s=w.world
  if(skip){s.nextSpawn=now+T.MINUTE;return}if(now>=s.nextSpawn){select(w,core);s.nextSpawn=now+(90+Math.floor(rng(w)*91))*T.MINUTE}
 }
 function nextBoundary(w){if(!w.worldEvents)return Infinity;return Math.min(w.worldEvents.nextSpawn,...active(w).flatMap(e=>[e.endsAt,e.nextWork]))}
-function ensure(w,core){if(!w.clock){if(w.worldEvents)throw Error("월드 이벤트 시간 데이터 오류");return}if(!w.worldEvents){init(w,core);return}const s=w.worldEvents,now=stamp(w),int=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max,epoch=n=>int(n,8e15),obj=x=>x&&typeof x==="object"&&!Array.isArray(x),validId=x=>typeof x==="string"&&/^we[1-9]\d*$/.test(x)&&Number(x.slice(2))<=s.seq;
- if(s.version!==1||!int(s.rng,4294967295)||!s.rng||!int(s.seq)||!epoch(s.nextSpawn)||s.nextSpawn<=now||s.nextSpawn-now>4*T.HOUR||!Array.isArray(s.active)||s.active.length>3||!Array.isArray(s.history)||s.history.length>60||!obj(s.cooldown)||!obj(s.stats))throw Error("월드 이벤트 저장 오류");
+function ensure(w,core){if(!w.clock){if(w.worldEvents)throw Error("월드 이벤트 시간 데이터 오류");return}if(!w.worldEvents){init(w,core);return}const s=w.worldEvents,now=stamp(w);
+ if(s.version===1){s.version=2;for(const e of s.active){e.sponsor=w.cities[e.city]?.owner;e.credited={};e.guildContributions={}}for(const e of s.history){e.sponsor=null;e.guilds={};e.repEarned=0}}
+ const int=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max,epoch=n=>int(n,8e15),obj=x=>x&&typeof x==="object"&&!Array.isArray(x),validId=x=>typeof x==="string"&&/^we[1-9]\d*$/.test(x)&&Number(x.slice(2))<=s.seq;
+ if(s.version!==2||!int(s.rng,4294967295)||!s.rng||!int(s.seq)||!epoch(s.nextSpawn)||s.nextSpawn<=now||s.nextSpawn-now>4*T.HOUR||!Array.isArray(s.active)||s.active.length>3||!Array.isArray(s.history)||s.history.length>60||!obj(s.cooldown)||!obj(s.stats))throw Error("월드 이벤트 저장 오류");
  for(const [id,v] of Object.entries(s.cooldown))if(!core.P[id]||!epoch(v)||v>now+8*T.HOUR)throw Error("사건 재발 대기 시간 오류");
  for(const k of ["started","success","failed","help","selfWins","purchases"])if(!int(s.stats[k]))throw Error("사건 통계 오류");
  const ids=new Set(),cities=new Set(),kinds=new Set(),players=new Set(w.social.players.map(p=>p.id));
  for(const e of s.active){const d=DEFS[e.kind];if(!validId(e.id)||ids.has(e.id)||cities.has(e.city)||kinds.has(e.kind)||!d||!core.P[e.city]||!epoch(e.startedAt)||e.startedAt>now||e.endsAt!==e.startedAt+d.hours*T.HOUR||e.endsAt<=now||!epoch(e.nextWork)||e.nextWork<=now||e.nextWork-now>15*T.MINUTE||e.target!==d.target||!int(e.progress,d.target-1)||!int(e.npc,e.progress)||!int(e.bots,e.progress)||!int(e.stock,e.kind==="festival"?12:0)||!obj(e.contributions))throw Error("진행 중 사건 데이터 오류");
- let total=0,bots=0;for(const [id,n] of Object.entries(e.contributions)){if(!players.has(id)||!int(n,e.target)||!n)throw Error("사건 기여 데이터 오류");total+=n;if(id!=="self")bots+=n}if(bots!==e.bots||total+e.npc!==e.progress)throw Error("사건 진행 수치 오류");ids.add(e.id);cities.add(e.city);kinds.add(e.kind)}
- for(const e of s.history){const d=DEFS[e.kind];if(!validId(e.id)||ids.has(e.id)||!d||!core.P[e.city]||typeof e.success!=="boolean"||!epoch(e.startedAt)||!epoch(e.endedAt)||e.endedAt<e.startedAt||e.endedAt>now||e.target!==d.target||!int(e.progress,e.target)||!int(e.npc,e.progress)||!int(e.bots,e.progress)||!int(e.own,e.progress)||e.progress!==e.npc+e.bots+e.own||e.success!==(e.progress===e.target)||typeof e.selfReward!=="string"||e.selfReward.length>160)throw Error("사건 이력 오류");ids.add(e.id)}
+ let total=0,bots=0;for(const [id,n] of Object.entries(e.contributions)){if(!players.has(id)||!int(n,e.target)||!n)throw Error("사건 기여 데이터 오류");total+=n;if(id!=="self")bots+=n}if(bots!==e.bots||total+e.npc!==e.progress)throw Error("사건 진행 수치 오류");
+ if(!core.F[e.sponsor]||!obj(e.credited)||!obj(e.guildContributions))throw Error("사건 세력·길드 기여 오류");
+ const credited={};for(const [id,n] of Object.entries(e.credited)){if(!players.has(id)||!int(n,e.contributions[id]||0)||!n)throw Error("사건 평판 기여 오류");credited[id]=0}
+ for(const [g,ledger] of Object.entries(e.guildContributions)){if(!core.guildNames[g]||!obj(ledger))throw Error("사건 길드 데이터 오류");for(const [id,n] of Object.entries(ledger)){if(!Object.hasOwn(credited,id)||!int(n,e.credited[id])||!n)throw Error("사건 길드 기여 오류");credited[id]+=n;if(credited[id]>e.credited[id])throw Error("사건 길드 중복 기여 오류")}}
+ ids.add(e.id);cities.add(e.city);kinds.add(e.kind)}
+ for(const e of s.history){const d=DEFS[e.kind];if(!validId(e.id)||ids.has(e.id)||!d||!core.P[e.city]||typeof e.success!=="boolean"||!epoch(e.startedAt)||!epoch(e.endedAt)||e.endedAt<e.startedAt||e.endedAt>now||e.target!==d.target||!int(e.progress,e.target)||!int(e.npc,e.progress)||!int(e.bots,e.progress)||!int(e.own,e.progress)||e.progress!==e.npc+e.bots+e.own||e.success!==(e.progress===e.target)||typeof e.selfReward!=="string"||e.selfReward.length>160)throw Error("사건 이력 오류");
+ if(e.sponsor!==null&&!core.F[e.sponsor]||!obj(e.guilds)||!int(e.repEarned,12)||e.repEarned&&!e.success)throw Error("완료 사건 평판 데이터 오류");
+ let guildPoints=0;for(const [id,g] of Object.entries(e.guilds)){if(!core.guildNames[id]||!obj(g)||!int(g.points,e.progress)||!int(g.members,97)||!g.members||g.members>g.points||typeof g.coordinated!=="boolean"||g.coordinated!==!!(e.success&&g.points>=16&&g.members>=2))throw Error("완료 사건 길드 데이터 오류");guildPoints+=g.points}
+ if(guildPoints>e.bots+e.own)throw Error("완료 사건 길드 수치 오류");ids.add(e.id)}
 }
 const api={DEFS,active,atCity,find,spawn,init,ensure,step,nextBoundary,eligible,help,bot,buy,demand,production,tradeRisk};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostWorldEvents=api;

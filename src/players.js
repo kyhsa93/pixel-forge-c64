@@ -280,10 +280,12 @@
       if(w.clock){p.nextActionAt=w.clock.now+(8+rand(s,13))*T.MINUTE;acted.add(p.id)}
       p.lastActionDay=w.day;
       if(p.energy<38){p.activity="여관에서 휴식";p.goal="회복";cityTrade(w,p,core,false);p.energy=clamp(p.energy+25,0,100);continue}
+      if(w.clock&&p.guild&&core.allegiances.weeklyReady(w,p)){const msg=core.allegiances.claimWeek(w,p);history(w,p,msg);}
       if(w.clock&&core.worldEvents.bot(w,core,p,n=>xp(w,p,n)))continue;
-      if(w.clock&&chance(s,.07)){
-        const incident=core.worldEvents.active(w).filter(e=>e.city!==p.city&&e.endsAt-w.clock.now>25*T.MINUTE).map(e=>({e,steps:path(w,p.city,e.city,core)})).filter(x=>x.steps?.length&&x.steps.length<=2).sort((a,b)=>a.steps.length-b.steps.length)[0];
-        if(incident){beginTrip(w,p,incident.steps,core);p.goal=core.worldEvents.DEFS[incident.e.kind].title+" 지원";continue}
+      const rally=w.clock&&p.guild?core.allegiances.rally(w,p.guild):null;
+      if(w.clock&&chance(s,(rally&&rally.city!==p.city&&rally.endsAt-w.clock.now>25*T.MINUTE)?0.10:0.07)){
+        const incident=core.worldEvents.active(w).filter(e=>e.city!==p.city&&e.endsAt-w.clock.now>25*T.MINUTE).map(e=>({e,steps:path(w,p.city,e.city,core)})).filter(x=>x.steps?.length&&x.steps.length<=2).sort((a,b)=>Number(b.e.id===rally?.id)-Number(a.e.id===rally?.id)||a.steps.length-b.steps.length)[0];
+        if(incident){beginTrip(w,p,incident.steps,core);p.goal=(incident.e.id===rally?.id?"길드 집결 · ":"")+core.worldEvents.DEFS[incident.e.kind].title+" 지원";continue}
       }
       if(chance(s,.10))cityTrade(w,p,core,false);
       let open=s.parties.filter(g=>eligible(w,p,g,core)).sort((a,b)=>Number(b.difficulty==="heroic")-Number(a.difficulty==="heroic"))[0];if(open&&chance(s,p.style==="던전 중시"?.65:.20)){join(w,p,open,core);continue}
@@ -307,7 +309,7 @@
     if(self(w))throw Error("이미 내 모험가가 있습니다.");
     nick=String(nick).trim().slice(0,24);if(!nick||players(w).some(p=>p.nick===nick))throw Error("사용 가능한 고유 닉네임을 입력하세요.");
     if(!RACES.includes(race)||!CLASS[classId]||!core.P[city])throw Error("캐릭터 설정 오류");
-    const p=profile(w,core.P[city],96,classId,core,true,nick,race);players(w).push(p);chat(w,p,"system",p.nick+"님이 세계에 접속했습니다.");return p
+    const p=profile(w,core.P[city],96,classId,core,true,nick,race);players(w).push(p);core.allegiances.register(w,p);chat(w,p,"system",p.nick+"님이 세계에 접속했습니다.");return p
   }
   function actionInternal(w,core,act,arg){
     const p=self(w);
@@ -328,6 +330,9 @@
     if(act==="questClaim"){Q.claim(w,p,arg,n=>xp(w,p,n));return "퀘스트 보상 수령 완료"}
     if(act==="exchange"){const it=Q.exchange(w,p,arg,I);return it.label+" 교환 완료"}
     if(act==="title"){Q.setTitle(p,arg||"");return "칭호 변경 완료"}
+    if(act==="guildWeekly")return core.allegiances.claimWeek(w,p);
+    if(act==="guildReward")return core.allegiances.guildBuy(w,p,arg,core);
+    if(act==="repReward")return core.allegiances.repBuy(w,p,arg,core);
     if(act==="eventHelp")return core.worldEvents.help(w,core,p,core.worldEvents.find(w,arg),n=>xp(w,p,n));
     if(act==="eventBuy")return core.worldEvents.buy(w,core,p,arg);
     const itemResult=I.action(w,p,act,arg);if(itemResult!==null)return itemResult;

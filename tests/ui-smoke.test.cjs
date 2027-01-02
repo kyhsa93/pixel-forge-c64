@@ -35,12 +35,10 @@ test('standalone HTML starts, advances, persists and renders all 7 views and sim
  ids.heroName.value='테스트모험가';ids.heroRace.value='인간';ids.heroClass.value='guardian';ids.heroCity.value='frostgate';ids.createHero.click();assert.match(ids.heroBody.innerHTML,/테스트모험가/);
  ids.chatChannel.value='world';ids.chatInput.value='안녕하세요';ids.sendChat.click();assert.match(ids.chatMessages.innerHTML,/안녕하세요/);assert.match(ids.chatMessages.innerHTML,/반갑습니다/);
  const synthetic=(dataset)=>Object.assign(new Element('button'),{dataset});
- click(nav[6]);assert.match(ids.incidentCards.innerHTML,/공동 대응/);assert.match(ids.incidentPlayer.innerHTML,/테스트모험가/);
- const ws=JSON.parse(storage.get('frostmarch.local.world.v1'));const incident=ws.worldEvents.active.find(e=>e.city==='frostgate');assert.ok(incident);
- click(synthetic({socialAct:'eventHelp',arg:incident.id}));assert.match(ids.incidentPlayer.innerHTML,/월드 이벤트 대응/);
- click(synthetic({socialAct:'cancelActivity'}));assert.doesNotMatch(ids.incidentPlayer.innerHTML,/월드 이벤트 대응/);click(nav[4]);
+ click(nav[6]);assert.match(ids.incidentCards.innerHTML,/공동 대응|새 사건/);assert.match(ids.incidentPlayer.innerHTML,/테스트모험가/);click(nav[4]);
  click(synthetic({socialTab:'party'}));assert.match(ids.partyList.innerHTML,/party-card|모집 중인 파티가 없습니다/);
- click(synthetic({socialTab:'guild'}));assert.match(ids.guildList.innerHTML,/서리의 등불/);
+ click(synthetic({socialTab:'guild'}));assert.match(ids.guildList.innerHTML,/서리의 등불/);click(synthetic({socialAct:'guild',arg:'g1'}));assert.match(ids.guildMission.innerHTML,/주간 공동 목표/);assert.match(ids.guildMission.innerHTML,/공헌 인장/);
+ click(synthetic({socialTab:'reputation'}));assert.match(ids.reputationPanel.innerHTML,/은빛 맹약/);assert.match(ids.reputationPanel.innerHTML,/세력 평판 및 보상/);
  click(synthetic({socialTab:'gear'}));assert.match(ids.gearPanel.innerHTML,/주무기/);assert.match(ids.gearPanel.innerHTML,/장비 가방/);
  click(synthetic({socialTab:'quests'}));assert.match(ids.questPanel.innerHTML,/지역 의뢰/);click(synthetic({socialAct:'questAccept',arg:'daily:gather'}));assert.match(ids.questPanel.innerHTML,/진행 중/);
  click(synthetic({socialTab:'craft'}));assert.match(ids.professionPanel.innerHTML,/채광/);click(synthetic({socialAct:'learn',arg:'mining'}));assert.match(ids.professionPanel.innerHTML,/숙련도/);click(synthetic({socialAct:'gatherProf',arg:'mining'}));assert.match(ids.heroBody.innerHTML,/전문 채집 진행 중/);now+=30000;interval();assert.match(ids.professionPanel.innerHTML,/광석|원석/);
@@ -53,4 +51,8 @@ test('standalone HTML starts, advances, persists and renders all 7 views and sim
  click(layers[2]);assert.match(ids.mapLegend.innerHTML,/위기/);ids.zoomIn.click();assert.notEqual(ids.mapInner.style.width,'100%');
  click(speeds[1]);now+=1000;interval();assert.equal(ids.worldDate.textContent,"2027.01.02 20:00:40");click(speeds[2]);now+=1000;interval();assert.equal(ids.worldDate.textContent,"2027.01.02 20:02:20");click(speeds[0]);assert.equal(ids.worldDate.textContent,"2027.01.02 20:00:32");
  ids.newWorldBtn.click();ids.newSeed.value='smoke-new';ids.confirmNew.click();assert.equal(ids.worldDate.textContent,'2027.01.02 20:00:32');assert.equal(ids.seedText.textContent,'smoke-new');
+ click(nav[4]);ids.heroName.value='새모험가';ids.heroRace.value='인간';ids.heroClass.value='guardian';ids.heroCity.value='frostgate';ids.createHero.click();
+ click(nav[6]);const ws=JSON.parse(storage.get('frostmarch.local.world.v1'));const incident=ws.worldEvents.active.find(e=>e.city==='frostgate');assert.ok(incident);assert.match(ids.incidentCards.innerHTML,/길드별 기여/);
+ click(synthetic({socialAct:'eventHelp',arg:incident.id}));assert.match(ids.incidentPlayer.innerHTML,/월드 이벤트 대응/);
+ click(synthetic({socialAct:'cancelActivity'}));assert.doesNotMatch(ids.incidentPlayer.innerHTML,/월드 이벤트 대응/);
 });
