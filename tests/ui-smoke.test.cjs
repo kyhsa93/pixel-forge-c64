@@ -8,7 +8,7 @@ class Element{
  constructor(tag='div'){this.tagName=tag;this.dataset={};this.children=[];this.style={setProperty:(k,v)=>this.style[k]=v};this.classList=new ClassList();this.attributes={};this.value='';this.hidden=false;this.checked=true;this.clientWidth=800;this.clientHeight=520;this.scrollLeft=0;this.scrollTop=0;this.width=640;this.height=245;this.innerHTML='';this.textContent='';this.open=false}
  append(...nodes){this.children.push(...nodes);if(this.tagName==='select'&&!this.value&&this.children.length)this.value=this.children[0].value}
  appendChild(n){this.append(n);return n}insertBefore(n,r){this.children.unshift(n);if(this.tagName==='select')this.value=n.value;return n}
- replaceChildren(){this.children=[]}get firstChild(){return this.children[0]||null}
+ replaceChildren(){this.children=[]}get options(){return this.children}get firstChild(){return this.children[0]||null}
  setAttribute(k,v){this.attributes[k]=String(v)}addEventListener(k,v){this['on'+k]=v}
  getContext(){return this.context||(this.context=ctx())}getBoundingClientRect(){return {width:800*parseFloat(this.style.width||'100')/100,height:520}}
  click(){this.onclick?.({target:this})}closest(){return this}focus(){}showModal(){this.open=true}close(){this.open=false}
@@ -42,7 +42,7 @@ test('standalone HTML starts, advances, persists and renders all 7 views and sim
  ids.relationshipFilter.value='';ids.relationshipFilter.onchange();
  click(synthetic({socialTab:'party'}));assert.match(ids.partyList.innerHTML,/party-card|모집 중인 파티가 없습니다/);
  click(synthetic({socialTab:'guild'}));assert.match(ids.guildList.innerHTML,/서리의 등불/);click(synthetic({socialAct:'guild',arg:'g1'}));assert.match(ids.guildMission.innerHTML,/주간 공동 목표/);assert.match(ids.guildMission.innerHTML,/공헌 인장/);
- click(synthetic({socialTab:'reputation'}));assert.match(ids.reputationPanel.innerHTML,/은빛 맹약/);assert.match(ids.reputationPanel.innerHTML,/세력 평판 및 보상/);for(const rank of ["적대적","중립","우호","동맹"])assert.ok(ids.reputationPanel.innerHTML.includes(rank));assert.doesNotMatch(ids.reputationPanel.innerHTML,/확고한 동맹|친근|존경/);
+ click(synthetic({socialTab:'reputation'}));assert.match(ids.reputationPanel.innerHTML,/은빛 맹약/);assert.match(ids.reputationPanel.innerHTML,/세력 평판 및 보상/);assert.match(ids.reputationPanel.innerHTML,/우호 혜택/);assert.match(ids.reputationPanel.innerHTML,/동맹 혜택/);for(const rank of ["적대적","중립","우호","동맹"])assert.ok(ids.reputationPanel.innerHTML.includes(rank));assert.doesNotMatch(ids.reputationPanel.innerHTML,/확고한 동맹|친근|존경/);
  click(synthetic({socialTab:'gear'}));assert.match(ids.gearPanel.innerHTML,/주무기/);assert.match(ids.gearPanel.innerHTML,/장비 가방/);
  click(synthetic({socialTab:'quests'}));assert.match(ids.questPanel.innerHTML,/지역 의뢰/);click(synthetic({socialAct:'questAccept',arg:'daily:gather'}));assert.match(ids.questPanel.innerHTML,/진행 중/);
  click(synthetic({socialTab:'craft'}));assert.match(ids.professionPanel.innerHTML,/채광/);click(synthetic({socialAct:'learn',arg:'mining'}));assert.match(ids.professionPanel.innerHTML,/숙련도/);click(synthetic({socialAct:'gatherProf',arg:'mining'}));assert.match(ids.heroBody.innerHTML,/전문 채집 진행 중/);now+=30000;interval();assert.match(ids.professionPanel.innerHTML,/광석|원석/);

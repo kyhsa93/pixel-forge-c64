@@ -71,14 +71,14 @@
   }
   function legend(){
     const l=layer==="political"?E.FACTIONS.map(f=>[f.color,f.name]):layer==="economy"?[["#6ec291","안정"],["#deac5b","부족"],["#d86853","위기"]]:[["#bed2cf","지형"],["#dce0d3","교역로"]];
-    l.push(["#efa477","월드 이벤트"],["#ffdb8b","교역단"],["#efefef","이동 NPC"],["#bfa8f2","가상 모험가"],["#a6dfaf","내 모험가"],["#e68c75","분쟁 교역로"]);
+    l.push(["#efa477","월드 이벤트"],["#ffdb8b","교역단"],["#efefef","이동 NPC"],["#bfa8f2","가상 모험가"],["#a6dfaf","내 모험가"],["#e68c75","분쟁 교역로"],["#f17e70","내 모험가 적대 지역"]);
     $("mapLegend").innerHTML=l.map(([c,name])=>'<span class="legend-item"><i class="dot" style="--dot:'+c+'"></i>'+esc(name)+'</span>').join("")
   }
   function renderWorld(){
     $("worldMap").dataset.light=T.phase(w.clock.now);if(!atlas)atlas=new window.Atlas($("worldMap"));atlas.draw(w,layer,selectedCity,$("showTravel").checked,$("showPlayers").checked);
     for(const btn of document.querySelectorAll("[data-marker]")){
       const id=btn.dataset.marker,c=w.cities[id],f=E.F[c.owner];btn.style.setProperty("--faction",f.color);btn.firstChild.textContent=f.symbol;
-      btn.classList.toggle("selected",id===selectedCity);btn.classList.toggle("warning",c.shortage===2);btn.classList.toggle("incident-marker",!!W.atCity(w,id));btn.setAttribute("aria-pressed",String(id===selectedCity));btn.title=E.P[id].name+" · "+f.name+" · 거주 "+E.cityStats(w,id).population+"명"+(W.atCity(w,id)?" · "+W.DEFS[W.atCity(w,id).kind].title:"");
+      btn.classList.toggle("selected",id===selectedCity);btn.classList.toggle("hostile-marker",A.hostile(w,E.social.self(w),id));btn.classList.toggle("warning",c.shortage===2);btn.classList.toggle("incident-marker",!!W.atCity(w,id));btn.setAttribute("aria-pressed",String(id===selectedCity));btn.title=E.P[id].name+" · "+f.name+" · 거주 "+E.cityStats(w,id).population+"명"+(W.atCity(w,id)?" · "+W.DEFS[W.atCity(w,id).kind].title:"");
     }
     renderCity();feed($("worldFeed"),w.events,7);
     $("factionPreview").innerHTML=E.FACTIONS.map(f=>{const s=E.factionStats(w,f.id);return '<div class="faction-slot" style="--faction:'+f.color+'"><div class="sigil">'+f.symbol+'</div><div><b>'+f.name+'</b><small>'+num(s.cities)+'개 거점 · '+num(s.army)+' 전력</small></div><span class="count-box">'+num(s.population)+'명</span></div>'}).join("");
@@ -88,7 +88,7 @@
     const id=selectedCity,c=w.cities[id],p=E.P[id],f=E.F[c.owner],s=E.cityStats(w,id);
     const near=Object.values(w.routes).filter(r=>r.a===id||r.b===id);
     const war=near.some(r=>E.relation(w,c.owner,w.cities[r.a===id?r.b:r.a].owner)<=-45);
-    let notices=[];
+    let notices=[];const me=E.social.self(w);if(A.hostile(w,me,id))notices.push("⚔ 내 모험가에게 적대적인 지역 · 도착 시 경비병 공격 및 현지 활동 제한");else if(me&&A.tier(w,me,c.owner)>=2)notices.push(A.REP_NAMES[A.tier(w,me,c.owner)]+" 지역 · 이동·상점·휴식·사냥·던전·사건 혜택 적용");
     if(c.shortage)notices.push(c.shortage===2?"식량 위기: 주민의 건강과 이주에 영향":"식량 부족: 비축량 4일분 미만");
     if(c.shock)notices.push(c.shock+" 발생 · 제 "+c.shockUntil+"일까지");
     if(war)notices.push("인접 국경이 전쟁 중입니다.");

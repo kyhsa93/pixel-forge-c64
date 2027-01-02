@@ -48,7 +48,7 @@
       const recap='<div class="hero-header"><div class="hero-emblem">'+S.CLASS[p.classId].symbol+'</div><div><h3>'+onlineMark(p)+esc(p.nick)+'</h3><p>'+esc(p.race)+' · '+esc(S.CLASS[p.classId].name)+' · Lv. '+num(p.level)+'</p></div></div>';
       $("vpDetail").innerHTML=recap+'<div class="player-meta">'+(p.id==="self"?"내 캐릭터":"가상 플레이어")+' · '+esc(p.style)+' · '+esc(guildName(p))+'</div><div class="city-stats">'+mini("전투력",num(S.power(p)))+mini("금화",num(p.gold))+mini("던전 완료",num(p.clears))+mini("개인 의뢰",num(p.quests))+'</div>'+meter("경험치",p.level===30?100:p.xp,p.level===30?100:S.xpNeeded(p),"#dcbd81")+meter("기력",p.energy,100,"#94b9d6")+
       '<p class="player-meta">현재 '+cityBtn(p.city)+(p.travel?' → '+cityBtn(p.travel.to)+' · '+duration(w,p.travel)+' 남음':"")+' · '+esc(activity(p))+'</p><p class="player-meta">목표: '+esc(p.goal)+' · 최근 접속 제 '+num(p.lastSeen)+'일</p>'+
-      (g?'<div class="party-state">'+esc(g.dungeon)+' · '+phases[g.phase]+' · '+g.members.length+'/5</div>':"")+profileRelations(w,p,me)+(A.person(w,p)?'<h3>세력별 평판</h3><div class="profile-rep">'+E.FACTIONS.map(f=>'<div class="relation-peer"><span>'+esc(f.name)+'</span>'+reputationBadge(A.tier(w,p,f.id))+' <small>'+A.rep(w,p,f.id)+'</small></div>').join("")+'</div>':"")+
+      patrolNotice(w,p)+' '+(g?'<div class="party-state">'+esc(g.dungeon)+' · '+phases[g.phase]+' · '+g.members.length+'/5</div>':"")+profileRelations(w,p,me)+(A.person(w,p)?'<h3>세력별 평판</h3><div class="profile-rep">'+E.FACTIONS.map(f=>'<div class="relation-peer"><span>'+esc(f.name)+'</span>'+reputationBadge(A.tier(w,p,f.id))+' <small>'+A.rep(w,p,f.id)+'</small></div>').join("")+'</div>':"")+
       '<h3>모험 진행</h3><div class="city-stats">'+mini("업적 점수",Q.points(p))+mini("수집품",Object.keys(p.progress.collection).length+"/36")+mini("퀘스트 완료",p.progress.claims)+mini("칭호",Q.ACHIEVEMENTS[p.progress.title]?.title||"없음")+'</div><h3>전문 기술</h3><p class="player-meta">'+(Object.entries(p.professions).map(([k,v])=>esc(I.PROF[k][0])+' '+v).join(' · ')||'미습득')+'</p><h3>장착 장비</h3><div class="gear">'+Object.values(p.gear).map(i=>gearRow(i)).join("")+'</div>'+
       (me&&p.id!=="self"?'<button class="friend-button '+(friend?"":"primary")+'" data-social-act="friend" data-arg="'+esc(p.id)+'">'+(friend?"친구 삭제":"친구 추가 +")+'</button>':"")+
       '<h3>행동 기록</h3><ul class="npc-history player-history">'+p.history.slice(0,8).map(h=>'<li><time>제 '+num(h.day)+'일</time><span>'+esc(h.text)+'</span></li>').join("")+'</ul>';
@@ -94,13 +94,25 @@
       const position=(value-A.REP_MIN)/(A.REP_MAX-A.REP_MIN)*100;
       return '<div class="rep-scale rep-rank-'+t+'" role="meter" aria-label="세력 평판" aria-valuemin="'+A.REP_MIN+'" aria-valuemax="'+A.REP_MAX+'" aria-valuenow="'+value+'"><i style="left:'+Math.min(50,position)+'%;width:'+Math.abs(position-50)+'%"></i><b class="rep-center"></b><b class="rep-marker" style="left:'+position+'%"></b></div><div class="rep-scale-labels"><span>-1000</span><span>0</span><span>+1000</span></div>'
     }
+    function perkList(t){
+      const k=A.PERKS[t];return '<ul class="territory-perks"><li>교역로 이동 '+k.travel+'분 단축 (최소 1분)</li><li>식량·약품 '+k.shop+'% 할인</li><li>여관 기력 회복 +'+k.rest+'</li><li>필드 사냥 경험치 +'+k.hunt+'%</li><li>던전 성공 확률 개인 기여 +'+k.dungeon+'%p</li><li>월드 이벤트 지원 +'+k.eventGold+'금</li><li>축제 상품 '+k.festival+'금 할인</li></ul>'
+    }
+    function patrolNotice(w,p,controls=false){
+      const d=A.patrol(w,p);if(!d)return "";
+      const danger=!p.travel&&A.hostile(w,p),f=w.cities[p.city].owner,hit=d.lastAttack;
+      if(!danger&&!hit)return "";
+      return '<div class="territory-notice '+(danger?'hostile':'')+'">'+
+        (danger?'<strong>⚔ 적대 지역 · '+esc(E.F[f].name)+'</strong><p>현지 활동 제한 · 경비병이 1분마다 공격합니다. 기력 15 이하가 되면 자동 퇴각합니다.</p>': '<strong>최근 지역 경비 기록</strong>')+
+        (hit?'<p>'+esc(E.P[hit.city].name)+' · '+esc(hit.attacker)+' · 기력 -'+num(hit.damage)+' · '+esc(T.localTime(hit.at))+'</p><p>누적 공격 '+d.attacks+'회 / 퇴각 '+d.retreats+'회</p>':"")+
+        (danger&&controls?'<div class="territory-actions">'+actButton("retreat","","긴급 퇴각",!A.retreatTarget(w,p)&&d.nextAttackAt>w.clock.now+T.MINUTE)+actButton("amnesty",f,A.amnestyReady(w,p,f)?"휴전 교섭 (+최대 100)":"휴전 대기",!A.amnestyReady(w,p,f))+'</div>':"")+'</div>'
+    }
     function renderReputation(w){
       const me=S.self(w);if(!me){$("reputationPanel").innerHTML=noHero;return}
       const r=A.person(w,me);
-      $("reputationPanel").innerHTML='<div class="panel-heading"><div><h2>세력 평판 및 보상</h2><p>공동 사건 기여당 +2 · 성공 시 기여 8 이상 추가 +12</p></div></div><div class="rep-legend">'+A.REP_NAMES.map((name,t)=>'<div>'+reputationBadge(t)+'<small>'+A.REP_LEVELS[t]+' ~ '+(t===3?A.REP_MAX:A.REP_LEVELS[t+1]-1)+'</small></div>').join("")+'</div><div class="rep-grid">'+E.FACTIONS.map(f=>{
+      $("reputationPanel").innerHTML='<div class="panel-heading"><div><h2>세력 평판 및 보상</h2><p>공동 사건 기여당 +2 · 성공 시 기여 8 이상 추가 +12</p></div></div><div class="rep-legend">'+A.REP_NAMES.map((name,t)=>'<div>'+reputationBadge(t)+'<small>'+A.REP_LEVELS[t]+' ~ '+(t===3?A.REP_MAX:A.REP_LEVELS[t+1]-1)+'</small></div>').join("")+'</div><div class="territory-benefits"><div><h3>우호 혜택</h3>'+perkList(2)+'</div><div><h3>동맹 혜택</h3>'+perkList(3)+'</div></div><p class="muted">현재 지배 세력 기준 · 이동 혜택은 도착지 기준 · 던전은 파티 평균 보너스 · 지원금은 도시 국고 범위</p><div class="rep-grid">'+E.FACTIONS.map(f=>{
         const t=A.tier(w,me,f.id),value=A.rep(w,me,f.id),next=A.REP_LEVELS[t+1],local=w.cities[me.city].owner===f.id&&!me.travel,discount=A.discount(w,me,f.id),offers=A.REP_REWARDS.map(o=>'<article class="allegiance-offer"><div><strong class="gear-quality-'+o.rank+'">'+esc(f.name)+' '+esc(o.name)+'</strong><small>'+esc(A.REP_NAMES[o.tier])+' · '+o.points+'점 이상 · '+I.QUALITY[o.rank]+' · '+I.SLOTS[o.slot]+'</small></div>'+actButton("repReward",f.id+":"+o.id,r.rewards[f.id].includes(o.id)?"구매 완료":o.cost+"금",!A.repCanBuy(w,me,f.id,o.id))+'</article>').join("");
-        return '<article class="rep-card" style="--faction:'+f.color+'"><div class="rep-title"><span>'+f.symbol+'</span><div><h3>'+esc(f.name)+'</h3><small>'+(t===0?"적대적 상태 · 전용 상점 이용 불가":local?"현지 상점 이용 가능":"해당 세력 거점에서 구매")+'</small></div>'+reputationBadge(t)+'</div><div class="weekly-row"><span>현재 평판</span><b>'+(value>0?"+":"")+value+'</b></div>'+repScale(value,t)+'<p class="rep-perk">'+(next!==undefined?'다음 등급 '+esc(A.REP_NAMES[t+1])+'까지 '+(next-value)+'점':'최고 등급 동맹')+' · '+(t===0?"축제 상품 거래 불가":discount?"축제 상품 "+discount+"금 할인":"축제 상품 일반 가격")+'</p><div class="allegiance-offers">'+offers+'</div></article>'
-      }).join("")+'</div><p class="muted">국경 전쟁 위기 대응 시 후원 세력은 기여당 +2, 사건 발생 당시 전쟁 상대 세력은 기여당 -1. 적대적 상태에서도 해당 세력의 사건에 참여해 평판을 회복할 수 있습니다. 기존 구매 장비는 유지됩니다.</p>'
+        return '<article class="rep-card" style="--faction:'+f.color+'"><div class="rep-title"><span>'+f.symbol+'</span><div><h3>'+esc(f.name)+'</h3><small>'+(t===0?"적대적 상태 · 경비병 공격":local?"현지 상점 이용 가능":"해당 세력 거점에서 구매")+'</small></div>'+reputationBadge(t)+'</div><div class="weekly-row"><span>현재 평판</span><b>'+(value>0?"+":"")+value+'</b></div>'+repScale(value,t)+'<p class="rep-perk">'+(next!==undefined?'다음 등급 '+esc(A.REP_NAMES[t+1])+'까지 '+(next-value)+'점':'최고 등급 동맹')+' · '+(t===0?"축제 상품 거래 불가":discount?"축제 상품 "+discount+"금 할인":"축제 상품 일반 가격")+ '</p>'+(t===0?'<div class="territory-notice hostile"><p>지역 진입 시 공격 · 현지 활동 및 상점 제한</p>'+actButton("amnesty",f.id,A.amnestyReady(w,me,f.id)?"휴전 교섭 (+최대 100)":r.patrol.amnesty[f.id]>w.clock.now?"휴전 교섭 대기":"활동 종료 후 교섭",!A.amnestyReady(w,me,f.id))+(r.patrol.amnesty[f.id]>w.clock.now?'<small>남은 시간 '+timer(w,r.patrol.amnesty[f.id])+'</small>':"")+'</div>':t>=2?perkList(t):"")+'<div class="allegiance-offers">'+offers+'</div></article>'
+      }).join("")+'</div><p class="muted">국경 전쟁 위기 대응 시 후원 세력은 기여당 +2, 사건 발생 당시 전쟁 상대 세력은 기여당 -1. 적대적 상태에서는 현지 사건 참여가 제한됩니다. 어느 도시에서나 세력별 1시간마다 무료 휴전 교섭으로 최대 100점씩 중립(-39)까지 회복할 수 있습니다. 기존 구매 장비는 유지됩니다.</p>'
     }
     const actButton=(act,arg,label,disabled=false)=>'<button data-social-act="'+act+'" data-arg="'+esc(arg)+'" '+(disabled?"disabled":"")+'>'+esc(label)+'</button>';
     const itemMeta=i=>esc(I.SLOTS[i.slot])+" · "+esc(i.type)+" · Lv. "+i.level+" 필요 · 아이템 Lv. "+i.ilvl;
@@ -171,7 +183,7 @@
     function renderHero(w){
       const p=S.self(w);$("heroCreate").hidden=!!p;$("heroBody").hidden=!p;$("heroTravel").hidden=!p;
       if(!p)return;
-      const party=S.partyOf(w,p),busy=T.busy(p),used=T.used(w,p);
+      const party=S.partyOf(w,p),busy=T.busy(p),used=T.used(w,p),danger=A.hostile(w,p)&&!p.travel;
       let actions=[
         ["solo","필드 사냥 · 90초",busy||used||p.energy<20],["gather","채집·판매 · 45초",busy||used],["rest","여관 휴식 · 60초",busy||used],["party","파티 만들기",busy]
       ];
@@ -179,10 +191,11 @@
       meter("경험치",p.level===30?100:p.xp,p.level===30?100:S.xpNeeded(p),"#dcbd81")+meter("기력",p.energy,100,"#94b9d6")+
       '<div class="player-meta">'+cityBtn(p.city)+(p.travel?' → '+cityBtn(p.travel.to)+' ('+duration(w,p.travel)+' 남음)':"")+' · '+esc(p.activity)+'</div>'+
       (party?'<div class="party-state">'+esc(party.dungeon)+' · '+phases[party.phase]+' '+party.members.length+'/5 · '+duration(w,party)+' 남음 <button class="text-button" data-social-act="leave">떠나기</button></div>':"")+
-      '<div class="hero-actions">'+actions.map(([a,b,d])=>'<button data-social-act="'+a+'" '+(d?"disabled":"")+'>'+b+'</button>').join("")+'</div>'+
+      patrolNotice(w,p,true)+'<div class="hero-actions">'+actions.map(([a,b,d])=>'<button data-social-act="'+a+'" '+(d||danger?"disabled":"")+'>'+b+'</button>').join("")+'</div>'+
       (p.pending?'<div class="activity-timer"><div><strong>'+esc(T.labels[p.pending.act])+' 진행 중</strong><span>'+timer(w,p.pending.endsAt)+' 남음</span></div>'+actButton("cancelActivity","","취소")+'</div>':"")+
       '<div class="hero-actions"><button data-social-tab="relationships">인맥</button><button data-social-tab="guild">길드 공헌</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="gear">장비 · 가방 '+p.bag.length+'/40</button><button data-social-tab="craft">전문 기술 '+Object.keys(p.professions).length+'/2</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트 '+Object.keys(p.progress.active).length+'</button><button data-social-tab="collection">수집 '+Object.keys(p.progress.collection).length+'/36</button><button data-social-tab="achievements">업적 '+Q.points(p)+'점</button></div>';
       $("goHero").disabled=busy;$("heroDestination").disabled=busy;
+      for(const o of $("heroDestination").options){const f=w.cities[o.value]?.owner;if(!f)continue;const k=A.localPerks(w,p,o.value);o.textContent=E.P[o.value].name+(A.hostile(w,p,o.value)?" · ⚔ 적대":k.travel?" · 이동 -"+k.travel+"분":"");}
     }
     function render(){
       const w=W();if(lastWorld!==w){lastWorld=w;selected=null;page=0;auctionPage=0}
@@ -190,7 +203,7 @@
       if(current==="roster")renderRoster(w);else if(current==="relationships")renderRelationships(w);else if(current==="party")renderParties(w);else if(current==="guild")renderGuild(w);else if(current==="reputation")renderReputation(w);else if(current==="gear")renderGear(w);else if(current==="craft")renderProfessions(w);else if(current==="quests")renderQuests(w);else if(current==="dungeons")renderDungeons(w);else if(current==="collection")renderCollection(w);else if(current==="achievements")renderAchievements(w);else renderAuction(w);
       renderProfile(w);renderHero(w);renderChat(w)
     }
-    function runAction(act,arg){if(act==="questAbandon"&&!confirm("퀘스트를 포기하면 진행도가 초기화됩니다. 계속할까요?"))return;if(act==="salvage"&&!confirm("이 장비를 마력 가루로 분해할까요?"))return;if(act==="forget"&&!confirm("전문 기술을 포기하면 숙련도가 초기화됩니다. 계속할까요?"))return;try{sync?.();const msg=S.action(W(),act,arg);toast(msg);changed()}catch(e){toast(e.message)}}
+    function runAction(act,arg){if(act==="travel"&&A.hostile(W(),S.self(W()),arg)&&!confirm("적대 세력의 지역입니다. 도착 시 경비병에게 공격받습니다. 계속 이동할까요?"))return;if(act==="questAbandon"&&!confirm("퀘스트를 포기하면 진행도가 초기화됩니다. 계속할까요?"))return;if(act==="salvage"&&!confirm("이 장비를 마력 가루로 분해할까요?"))return;if(act==="forget"&&!confirm("전문 기술을 포기하면 숙련도가 초기화됩니다. 계속할까요?"))return;try{sync?.();const msg=S.action(W(),act,arg);toast(msg);changed()}catch(e){toast(e.message)}}
     function send(){try{S.send(W(),$("chatChannel").value,$("chatInput").value);$("chatInput").value="";toast("로컬 채팅 전송 완료");changed()}catch(e){toast(e.message)}}
     option($("vpCity"),"","모든 지역");for(const p of E.CITIES){option($("vpCity"),p.id,p.name);option($("heroCity"),p.id,p.name);option($("heroDestination"),p.id,p.name)}
     for(const r of S.RACES)option($("heroRace"),r,r);

@@ -71,10 +71,10 @@ test("military event support penalizes only the snapshotted opposing factions af
  const restored=E.restore(E.serialize(w));assert.equal(A.rep(restored,S.self(restored),"grave"),-43);assert.deepEqual(W.find(restored,e.id).repLoss,{grave:8});
  e.npc=e.target-e.progress-1;e.progress=e.target-1;act(w,e);assert.equal(w.worldEvents.history[0].repLoss.grave,9);assert.equal(A.rep(w,p,"grave"),-44);assert.equal(A.rep(w,p,"silver"),30);E.validate(w)
 });
-test("hostile faction remains available for recovery, but blocks faction-specific festival purchases until neutral",()=>{
+test("hostile faction blocks activity and purchases until amnesty restores neutral access",()=>{
  const w=world(),p=hero(w),r=A.person(w,p),c=w.cities.frostgate;const e=W.spawn(w,"festival","frostgate");p.gold=100;r.reputation.silver=-45;
  assert.equal(A.festivalAllowed(w,p,e.city),false);assert.throws(()=>S.action(w,"eventBuy",e.id),/적대적/);assert.equal(e.stock,12);assert.equal(p.gold,100);
- act(w,e);assert.equal(A.rep(w,p,"silver"),-29);assert.equal(A.tier(w,p,"silver"),1);assert.equal(A.festivalAllowed(w,p,e.city),true);const g=p.gold,treasury=c.treasury;S.action(w,"eventBuy",e.id);assert.equal(p.gold,g-12);assert.equal(c.treasury,treasury+12);
+ assert.throws(()=>S.action(w,"eventHelp",e.id),/적대적/);S.action(w,"amnesty","silver");assert.equal(A.rep(w,p,"silver"),-39);assert.throws(()=>S.action(w,"amnesty","silver"));act(w,e);assert.equal(A.rep(w,p,"silver"),-23);assert.equal(A.tier(w,p,"silver"),1);assert.equal(A.festivalAllowed(w,p,e.city),true);const g=p.gold,treasury=c.treasury;S.action(w,"eventBuy",e.id);assert.equal(p.gold,g-12);assert.equal(c.treasury,treasury+12);
 });
 test("positive and negative caps use actual deltas; nonmilitary assistance never harms rivals",()=>{
  const w=world(),p=hero(w),r=A.person(w,p);r.reputation.silver=999;r.reputation.grave=-998;const d=w.diplomacy[E.routeId("silver","grave")];d.status="war";d.score=-55;
@@ -88,4 +88,54 @@ test("v0.8 positive scores, old purchases and active incident progress migrate w
  act(copy,active);assert.equal(A.rep(copy,q,"grave"),-8);assert.equal(active.repLoss.grave,8);E.validate(copy);
  const bad=JSON.parse(E.serialize(copy));bad.allegiances.players.self.reputation.grave=-1001;assert.throws(()=>E.restore(bad),/평판/);
  const badHistory=JSON.parse(E.serialize(copy));badHistory.worldEvents.active[0].repLoss.ember=1;assert.throws(()=>E.restore(badHistory),/기여/);
+});
+
+
+test("hostile arrival causes real guard attack, interrupts route and logs actual NPC; manual retreat returns to last safe city",()=>{
+ const w=world(),p=hero(w),r=A.person(w,p);r.reputation.vale=-60;
+ for(const d of Object.values(w.diplomacy)){d.score=20;d.status="peace"}
+ // The shortest route to Larkvale passes through hostile Greenbough.
+ S.action(w,"travel","larkvale");assert.equal(p.travel.to,"greenbough");const end=p.travel.endsAt;
+ E.advanceTo(w,end);const patrol=A.patrol(w,p);assert.equal(p.city,"greenbough");assert.equal(p.travel,null);assert.equal(patrol.attacks,1);assert.ok(p.energy<100);assert.equal(patrol.lastAttack.city,p.city);assert.equal(p.energy,100-patrol.lastAttack.damage);
+ const guard=w.npcs.find(n=>n.alive&&!n.travel&&n.location===p.city&&n.faction===w.cities[p.city].owner&&n.job==="guard");
+ assert.ok(guard);assert.match(patrol.lastAttack.attacker,new RegExp(guard.name));assert.ok(guard.history.some(h=>h.text.includes(p.nick)));
+ assert.throws(()=>S.action(w,"solo"),/적대적/);assert.throws(()=>S.action(w,"party"),/적대적/);
+ E.advanceTo(w,end+T.MINUTE);assert.equal(patrol.attacks,2);assert.ok(p.energy<100-patrol.lastAttack.damage);
+ S.action(w,"retreat");assert.equal(p.city,"frostgate");assert.equal(patrol.retreats,1);assert.equal(A.hostile(w,p),false);E.validate(w);
+ const copy=E.restore(E.serialize(w));assert.deepEqual(A.patrol(copy,S.self(copy)),patrol)
+});
+test("occupation changes interrupt active task without loot; low energy triggers automatic evacuation",()=>{
+ const w=world(),p=hero(w);const r=A.person(w,p);r.reputation.ember=-100;
+ p.energy=25;const gold=p.gold,quests=p.quests;S.action(w,"solo");w.cities[p.city].owner="ember";
+ E.advanceTo(w,now+T.MINUTE);assert.equal(p.pending,null);assert.equal(p.gold,gold);assert.equal(p.quests,quests);assert.equal(A.patrol(w,p).attacks,1);assert.equal(A.patrol(w,p).retreats,1);assert.notEqual(p.city,"frostgate");assert.equal(A.hostile(w,p),false);E.validate(w)
+});
+test("all-hostile exile has a cooldown and free hourly amnesty cannot exceed neutral",()=>{
+ const w=world(),p=hero(w),r=A.person(w,p);for(const f of A.FACTIONS)r.reputation[f]=-150;
+ p.energy=10;E.advanceTo(w,now+T.MINUTE);assert.equal(p.city,"frostgate");assert.equal(p.activity,"성문 밖 피신");assert.equal(r.patrol.retreats,1);
+ assert.throws(()=>S.action(w,"retreat"),/피신/);E.advanceTo(w,now+3*T.MINUTE);assert.equal(r.patrol.attacks,1);
+ S.action(w,"amnesty","silver");assert.equal(A.rep(w,p,"silver"),-50);assert.throws(()=>S.action(w,"amnesty","silver"),/1시간/);
+ E.advanceTo(w,now+64*T.MINUTE);S.action(w,"amnesty","silver");assert.equal(A.rep(w,p,"silver"),-39);assert.equal(A.hostile(w,p),false);assert.throws(()=>S.action(w,"amnesty","silver"));E.validate(w)
+});
+test("online virtual adventurers are attacked and withdraw when a city becomes hostile",()=>{
+ const w=world(),b=w.social.players.find(p=>p.city==="frostgate"&&p.online);assert.ok(b);A.person(w,b).reputation.silver=-100;
+ E.advanceTo(w,now+T.MINUTE);assert.equal(A.patrol(w,b).attacks,1);assert.equal(A.patrol(w,b).retreats,1);assert.notEqual(b.city,"frostgate");assert.ok(b.energy<100);E.validate(w)
+});
+test("friendly and allied benefits reduce travel time, paid rest prices, and increase recovery and field XP",()=>{
+ const start=world(),p=hero(start);for(const d of Object.values(start.diplomacy)){d.score=20;d.status="peace"}
+ const copies=[0,40,550].map(n=>{const w=E.restore(E.serialize(start)),q=S.self(w);A.person(w,q).reputation.silver=n;return [w,q]});
+ const travel=copies.map(([w,q])=>{S.action(w,"travel","whiteharbor");return q.travel.total});assert.deepEqual(travel,[3,2,1]);
+ const rest=[0,40,550].map(n=>{const w=E.restore(E.serialize(start)),q=S.self(w);A.person(w,q).reputation.silver=n;q.energy=20;const g=q.gold,c=w.cities[q.city],t=c.treasury;S.action(w,"rest");E.advanceTo(w,now+T.MINUTE);assert.ok(Math.abs((g-q.gold)-(c.treasury-t))<.011);return [g-q.gold,q.energy]});
+ assert.ok(rest[0][0]>rest[1][0]&&rest[1][0]>rest[2][0]);assert.deepEqual(rest.map(x=>x[1]),[71,79,87]);
+ const hunt=[0,40,550].map(n=>{const w=E.restore(E.serialize(start)),q=S.self(w);A.person(w,q).reputation.silver=n;S.action(w,"solo");E.advanceTo(w,now+90*T.SECOND);return q.xp});assert.equal(hunt[1],Math.round(hunt[0]*1.1));assert.equal(hunt[2],Math.round(hunt[0]*1.2));
+});
+test("local event support increases actual reward by reputation without creating extra gold",()=>{
+ const start=world();hero(start);
+ const result=[0,40,550].map(n=>{const w=E.restore(E.serialize(start)),p=S.self(w),c=w.cities[p.city],e=W.spawn(w,"plague",p.city);A.person(w,p).reputation.silver=n;const gold=p.gold,t=c.treasury;act(w,e);assert.equal(p.gold-gold,Math.round((t-c.treasury)*100)/100);return p.gold-gold});
+ assert.deepEqual(result,[3,4,5]);
+ assert.deepEqual([1,2,3].map(t=>A.PERKS[t].dungeon),[0,3,7])
+});
+test("v0.9 signed reputation migration preserves records and initializes patrol safely",()=>{
+ const w=world(),p=hero(w);A.person(w,p).reputation.grave=-50;A.person(w,p).reputation.silver=550;const old=JSON.parse(E.serialize(w));old.allegiances.version=2;for(const r of Object.values(old.allegiances.players))delete r.patrol;
+ const copy=E.restore(old),q=S.self(copy);assert.equal(copy.allegiances.version,3);assert.equal(A.rep(copy,q,"grave"),-50);assert.equal(A.rep(copy,q,"silver"),550);assert.equal(A.patrol(copy,q).attacks,0);E.validate(copy);
+ const bad=JSON.parse(E.serialize(copy));bad.allegiances.players.self.patrol.nextAttackAt=now+T.DAY;assert.throws(()=>E.restore(bad),/경비/)
 });

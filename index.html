@@ -65,6 +65,9 @@
 .rep-scale i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--rep-color)}.rep-scale .rep-center{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#c5d1d677}.rep-scale .rep-marker{position:absolute;top:-2px;bottom:-2px;width:3px;transform:translateX(-50%);border-radius:3px;background:var(--rep-color)}
 .rep-scale-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin:4px 0 8px}.rep-warning{color:var(--red)!important}.profile-rep .relation-peer{gap:5px;flex-wrap:wrap}.profile-rep .relation-peer>span:first-child{flex:1}
 @media(max-width:600px){.rep-legend{grid-template-columns:repeat(2,minmax(0,1fr))}.rep-title{flex-wrap:wrap}}
+
+/* Personal territory status is independent of the political map layer. */
+.territory-benefits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.territory-benefits>div{border:1px solid var(--line);background:#1b3035;border-radius:8px;padding:10px}.territory-benefits>div:last-child{background:#302e29}.territory-benefits h3{margin:0 0 6px;font-size:14px;color:#b5d8b8}.territory-benefits>div:last-child h3{color:#e5c38d}.territory-perks{margin:8px 0;padding-left:17px;line-height:1.55;font-size:12px;color:#bad5bf}.territory-notice{border:1px solid #536d70;background:#20333b;border-radius:8px;padding:10px;margin:9px 0;font-size:12px;overflow-wrap:anywhere}.territory-notice.hostile{border-color:#b76e63;background:#40282b;color:#ffc4b3}.territory-notice p{margin:5px 0;line-height:1.5}.territory-notice small{display:block;margin-top:6px}.territory-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.city-marker.hostile-marker .marker-label{box-shadow:inset 0 0 0 1px #e87b69;color:#ffc0a7;background:#432629ed}.city-marker.hostile-marker .marker-icon{border-color:#f17e70;box-shadow:0 0 8px #f17e7090}.city-marker.hostile-marker.selected .marker-label{background:#853f39;color:#fff0db}
 </style></head>
 <body>
 <header class="topbar">
@@ -172,7 +175,7 @@
     <div class="section-head"><div><h1>세계 연대기</h1><p>실제 경제 활동, 이주, 재해, 교전의 기록입니다. 최근 300개 사건을 보관합니다.</p></div><div class="npc-filters"><select id="eventType" aria-label="사건 유형"><option value="">모든 사건</option><option value="world">세계</option><option value="incident">월드 이벤트</option><option value="economy">경제</option><option value="trade">교역</option><option value="faction">세력</option><option value="npc">NPC</option><option value="player">모험가</option></select><input id="eventSearch" placeholder="사건 검색" aria-label="사건 검색"></div></div>
     <section class="panel padded"><div id="chronicle" class="feed chronicle-feed"></div></section>
   </section>
-  <footer><span>FROSTMARCH · v0.9</span><span>로컬 시뮬레이션 · 현실 시간 경과 복원 · 테스트 모드는 별도 복사본</span></footer>
+  <footer><span>FROSTMARCH · v0.10</span><span>로컬 시뮬레이션 · 현실 시간 경과 복원 · 테스트 모드는 별도 복사본</span></footer>
 </main>
 <dialog id="newDialog"><form method="dialog" id="newForm"><h2>새로운 세계 시작</h2><p>현재 세계를 교체합니다. 필요한 경우 먼저 내보내기로 저장하세요. 같은 시드는 같은 초기 NPC와 세계 상태를 생성합니다.</p><label>세계 시드<input id="newSeed" maxlength="80" required></label><div class="dialog-actions"><button value="cancel">취소</button><button type="button" id="randomSeed">무작위 시드</button><button type="button" id="confirmNew" class="primary">세계 생성</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
@@ -683,14 +686,14 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     return s;
   }
   function ensure(w,core){if(!w.social)return init(w,core);if(w.social.version===1)I.migrate(w);if(w.social.version===2)Q.migrate(w);R.ensure(w);return check(w)}
-  function path(w,from,to,core){
+  function path(w,from,to,core,avoid=null){
     if(from===to)return [];
     const seen=new Set([from]),q=[[from,[]]];
     while(q.length){
       const [id,steps]=q.shift();
       for(const r of Object.values(w.routes)){
         if(id!==r.a&&id!==r.b)continue;const n=r.a===id?r.b:r.a;
-        if(seen.has(n)||core.relation(w,w.cities[id].owner,w.cities[n].owner)<=-45)continue;
+        if(seen.has(n)||avoid&&core.allegiances.hostile(w,avoid,n)||core.relation(w,w.cities[id].owner,w.cities[n].owner)<=-45)continue;
         if(n===to)return [...steps,n];seen.add(n);q.push([n,[...steps,n]])
       }
     }
@@ -700,7 +703,8 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     if(!steps?.length)return;
     const to=steps[0],r=w.routes[core.routeId(p.city,to)];
     if(!r)throw Error("지도에 없는 경로");
-    const units=w.clock?clamp(r.days,1,5):r.days;
+    core.allegiances.markSafe(w,p);
+    const units=w.clock?Math.max(1,clamp(r.days,1,5)-core.allegiances.localPerks(w,p,to).travel):r.days;
     p.travel={from:p.city,to,total:units,remaining:units,path:steps.slice(1),...(w.clock?{endsAt:w.clock.now+units*T.MINUTE}:{})};
     p.activity=core.P[to].name+" 이동 중";history(w,p,core.P[p.city].name+" → "+core.P[to].name+" 이동");
   }
@@ -709,6 +713,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     if(w.clock)p.travel.remaining=Math.max(0,Math.ceil((p.travel.endsAt-w.clock.now)/T.MINUTE));else p.travel.remaining--;p.activity=core.P[p.travel.to].name+" 이동 중";
     if(p.travel.remaining<=0){
       const t=p.travel;p.city=t.to;p.travel=null;Q.visit(w,p,p.city);history(w,p,core.P[p.city].name+" 도착");
+      if(enforceTerritory(w,p,core,true))return true;
       if(t.path.length){
         const next=t.path[0];
         if(core.relation(w,w.cities[p.city].owner,w.cities[next].owner)>-45)beginTrip(w,p,t.path,core);
@@ -720,20 +725,20 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
   function counts(w,g){const c={tank:0,heal:0,damage:0};for(const id of g.members){const p=get(w,id);if(p)c[role(p)]++}return c}
   function needed(w,g){const c=counts(w,g);return Object.keys(CAP).filter(k=>c[k]<CAP[k]).map(k=>ROLE[k]+" "+(CAP[k]-c[k])).join(" · ")}
   function createParty(w,p,core,difficulty="normal"){
-    if(!p||T.busy(p)||!p.online||w.social.parties.length>=24||!Q.MODES[difficulty]||difficulty==="heroic"&&!Q.canHeroic(p,I))return null;
+    if(!p||T.busy(p)||!p.online||core.allegiances.hostile(w,p)||w.social.parties.length>=24||!Q.MODES[difficulty]||difficulty==="heroic"&&!Q.canHeroic(p,I))return null;
     const g={id:"party"+(++w.social.partySeq),city:p.city,dungeon:DUNGEONS[p.city],difficulty,leader:p.id,members:[p.id],phase:"recruit",created:w.day,deadline:w.day+7,remaining:0,level:p.level,...(w.clock?{createdAt:w.clock.now,deadlineAt:w.clock.now+5*T.MINUTE}:{})};
     w.social.parties.push(g);p.party=g.id;p.activity="파티 모집";p.goal="던전 공략";p.lastActionDay=w.day;
     chat(w,p,"world",g.dungeon+" ["+Q.MODES[g.difficulty]+"] 파티 모집합니다. "+needed(w,g)+" 구해요.",{city:g.city,party:g.id});history(w,p,g.dungeon+" 파티 개설");return g
   }
   function eligible(w,p,g,core){
-    if(!p||!p.online||T.busy(p)||g.phase!=="recruit"||p.energy<25||g.difficulty==="heroic"&&!Q.canHeroic(p,I))return false;
+    if(!p||!p.online||T.busy(p)||core.allegiances.hostile(w,p)||core.allegiances.hostile(w,p,g.city)||g.phase!=="recruit"||p.energy<25||g.difficulty==="heroic"&&!Q.canHeroic(p,I))return false;
     if((Math.abs(p.level-g.level)>13&&p.id!=="self"&&g.leader!=="self")||counts(w,g)[role(p)]>=CAP[role(p)])return false;
-    const steps=path(w,p.city,g.city,core);
+    const steps=path(w,p.city,g.city,core,p);
     return !!steps&&steps.length<=2
   }
   function join(w,p,g,core){
     if(!eligible(w,p,g,core))return false;
-    const steps=path(w,p.city,g.city,core);p.party=g.id;p.goal="던전 공략";p.activity="파티 참가";p.lastActionDay=w.day;g.members.push(p.id);w.social.stats.recruited++;
+    const steps=path(w,p.city,g.city,core,p);p.party=g.id;p.goal="던전 공략";p.activity="파티 참가";p.lastActionDay=w.day;g.members.push(p.id);w.social.stats.recruited++;
     history(w,p,g.dungeon+" 파티 참가");
     if(steps.length)beginTrip(w,p,steps,core);
     if(g.members.length===5){g.phase="gather";g.deadline=w.day+12;if(w.clock)g.deadlineAt=w.clock.now+12*T.MINUTE;chat(w,get(w,g.leader),"party","파티원 5명 모였습니다! "+core.P[g.city].name+"에서 집결해요.",{party:g.id})}
@@ -754,12 +759,12 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
         const price=round(qty*c.prices[k]*.60);c.stock[k]=round(c.stock[k]+qty);c.produced[k]=round(c.produced[k]+qty);c.treasury=round(c.treasury-price);p.gold=round(p.gold+price);p.gathered+=qty;s.stats.cityTrades++;s.stats.cityGold=round(s.stats.cityGold+price);history(w,p,core.GOODS[k].name+" "+qty+"개 채집·납품 · "+price+"금");p.activity=core.GOODS[k].name+" 채집";return true;
       }p.activity="채집 물품 판매 대기";return false;
     }
-    const k=chance(s,.75)?"food":"medicine",qty=Math.min(1,c.stock[k],p.gold/c.prices[k]);if(qty<.2)return false;
-    const price=round(qty*c.prices[k]);p.gold=round(p.gold-price);c.treasury=round(c.treasury+price);c.stock[k]=round(c.stock[k]-qty);c.consumed[k]=round(c.consumed[k]+qty);s.stats.cityTrades++;s.stats.cityGold=round(s.stats.cityGold+price);p.energy=clamp(p.energy+18,0,100);return true
+    const k=chance(s,.75)?"food":"medicine",perks=core.allegiances.localPerks(w,p),unit=c.prices[k]*(1-perks.shop/100),qty=Math.min(1,c.stock[k],p.gold/unit);if(qty<.2)return false;
+    const price=round(qty*unit);p.gold=round(p.gold-price);c.treasury=round(c.treasury+price);c.stock[k]=round(c.stock[k]-qty);c.consumed[k]=round(c.consumed[k]+qty);s.stats.cityTrades++;s.stats.cityGold=round(s.stats.cityGold+price);p.energy=clamp(p.energy+18,0,100);return true
   }
   function solo(w,p,core){
     const s=w.social,c=w.cities[p.city];p.activity="필드 사냥";p.goal="레벨 성장";p.energy=clamp(p.energy-17,0,100);
-    const reward=8+Math.round(p.level*.65),experience=20+rand(s,24);
+    const reward=8+Math.round(p.level*.65),experience=Math.round((20+rand(s,24))*(1+core.allegiances.localPerks(w,p).hunt/100));
     xp(w,p,experience);p.gold=round(p.gold+reward);p.quests++;s.stats.quests++;Q.event(w,p,"hunt");
     I.adventure(w,p);
     if(c.security<55){c.security=clamp(c.security+.36,0,100);p.activity="지역 위협 토벌"}
@@ -780,11 +785,39 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     for(const p of ps)p.party=null;
     s.parties=s.parties.filter(x=>x.id!==g.id);
   }
+  function interruptLocal(w,p,core){
+    if(p.pending){p.pending=null;history(w,p,"경비병 공격으로 진행 중인 활동 중단")}
+    const g=partyOf(w,p);if(g)finish(w,g,false,core)
+  }
+  function retreat(w,p,core){
+    const A=core.allegiances,d=A.patrol(w,p);
+    if(!A.hostile(w,p)||p.travel)throw Error("적대 지역에 체류할 때 긴급 퇴각할 수 있습니다.");
+    interruptLocal(w,p,core);const origin=p.city,to=A.retreatTarget(w,p);
+    d.retreats++;p.travel=null;
+    if(to){p.city=to;A.markSafe(w,p);p.activity="적대 지역에서 퇴각";history(w,p,core.P[origin].name+" → "+core.P[to].name+" 긴급 퇴각");return core.P[to].name+"으로 긴급 퇴각했습니다."}
+    d.nextAttackAt=w.clock.now+5*T.MINUTE;p.activity="성문 밖 피신";history(w,p,"안전한 도시 없음 · 성문 밖으로 피신 (5분)");return "안전한 도시가 없어 성문 밖으로 피신했습니다. 휴전 교섭으로 평판을 회복하세요."
+  }
+  function enforceTerritory(w,p,core,arrival=false){
+    const A=core.allegiances;
+    if(p.travel||!p.online)return false;
+    if(!A.hostile(w,p)){A.markSafe(w,p);return false}
+    const hit=A.guardAttack(w,p,arrival);
+    if(hit){interruptLocal(w,p,core);p.activity="경비병에게 공격받음";
+      const msg=core.P[hit.city].name+" · "+hit.attacker+"의 공격 · 기력 -"+hit.damage;
+      history(w,p,msg);
+      if(p.id==="self"){chat(w,p,"system",msg);if(arrival)core.event(w,"player","적대 지역 침입",p.nick+" · "+msg,hit.city,w.cities[hit.city].owner)}
+      if(p.id!=="self"||p.energy<=15){
+        if(p.id!=="self"&&!A.retreatTarget(w,p)&&A.amnestyReady(w,p,w.cities[p.city].owner)){A.amnesty(w,p,w.cities[p.city].owner);if(!A.hostile(w,p))return true}
+        const msg=retreat(w,p,core);if(p.id==="self")chat(w,p,"system",msg)
+      }
+    }
+    return true
+  }
   function partyTick(w,core){
     const s=w.social;
     for(const g of [...s.parties]){
       const leader=get(w,g.leader);
-      if(!leader){finish(w,g,false,core);continue}
+      if(!leader||g.members.some(id=>core.allegiances.hostile(w,get(w,id),g.city))){finish(w,g,false,core);continue}
       if(g.phase==="recruit"){
         if(w.clock?w.clock.now>=g.deadlineAt:w.day>g.deadline){finish(w,g,false,core);continue}
         const candidates=players(w).filter(p=>p.id!=="self"&&eligible(w,p,g,core));
@@ -795,12 +828,12 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       }else if(g.phase==="gather"){
         if(w.clock?w.clock.now>=g.deadlineAt:w.day>g.deadline){finish(w,g,false,core);continue}
         const ps=g.members.map(id=>get(w,id));
-        for(const p of ps)if(!p.travel&&p.city!==g.city){const route=path(w,p.city,g.city,core);if(route&&route.length)beginTrip(w,p,route,core)}
+        for(const p of ps)if(!p.travel&&p.city!==g.city){const route=path(w,p.city,g.city,core,p);if(route&&route.length)beginTrip(w,p,route,core)}
         if(ps.every(p=>!p.travel&&p.city===g.city)){g.phase="run";g.remaining=w.clock?(g.difficulty==="heroic"?9+rand(s,7):5+rand(s,6)):2+rand(s,2);if(w.clock){g.endsAt=w.clock.now+g.remaining*T.MINUTE;g.deadlineAt=g.endsAt;}for(const p of ps)p.activity=g.dungeon+" 공략 중";chat(w,leader,"party","모두 집결 완료! "+g.dungeon+" 입장합니다.",{party:g.id})}
       }else{
         if(w.clock)g.remaining=Math.max(0,Math.ceil((g.endsAt-w.clock.now)/T.MINUTE));else g.remaining--;if(g.remaining<=0){
           const ps=g.members.map(id=>get(w,id)),avg=ps.reduce((n,p)=>n+I.combat(p,w),0)/ps.length;
-          const heroic=g.difficulty==="heroic",diff=10+g.level*2.3+(heroic?58:0),success=chance(s,clamp(.64+(avg-diff)/110+R.teamwork(w,ps),heroic?.25:.52,.96));finish(w,g,success,core)
+          const heroic=g.difficulty==="heroic",diff=10+g.level*2.3+(heroic?58:0),success=chance(s,clamp(.64+(avg-diff)/110+R.teamwork(w,ps)+ps.reduce((n,p)=>n+core.allegiances.localPerks(w,p,g.city).dungeon/100,0)/ps.length,heroic?.25:.52,.96));finish(w,g,success,core)
         }
       }
     }
@@ -833,6 +866,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
   function completePending(w,core){
     const p=self(w);if(!p?.pending||p.pending.endsAt>w.clock.now)return false;
     const job=p.pending;p.pending=null;
+    if(core.allegiances.hostile(w,p)){history(w,p,"적대 지역 경비로 활동 중단 · 보상 없음");enforceTerritory(w,p,core);return true}
     try{const msg=actionInternal(w,core,job.act,job.arg);history(w,p,msg);chat(w,p,"system",msg);Q.update(w,p,a=>chat(w,p,"system","업적 달성: "+a.name));}
     catch(e){p.activity="활동 중단";history(w,p,e.message);chat(w,p,"system",e.message)}
     return true
@@ -840,22 +874,22 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
   function tick(w,core){
     const s=w.social;if(!s)return;I.expire(w);
     const bots=players(w).filter(p=>p.id!=="self");
-    for(const p of players(w)){if(!w.clock)Q.reset(w,p);schedule(w,p);if(p.online){if(!T.busy(p))p.energy=clamp(p.energy+(w.clock?1:13),0,100);travelTick(w,p,core)}else p.energy=clamp(p.energy+(w.clock?2:18),0,100)}
-    for(const p of bots)if(p.online&&due(w,p)){Q.bot(w,p,n=>xp(w,p,n));if(!p.party&&!p.travel&&p.level===30&&chance(s,.07))Q.botExchange(w,p,I)}
+    for(const p of players(w)){if(!w.clock)Q.reset(w,p);schedule(w,p);if(p.online){if(p.travel){travelTick(w,p,core)}else if(!enforceTerritory(w,p,core)&&!T.busy(p))p.energy=clamp(p.energy+(w.clock?1:13),0,100)}else p.energy=clamp(p.energy+(w.clock?2:18),0,100)}
+    for(const p of bots)if(p.online&&!core.allegiances.hostile(w,p)&&due(w,p)){Q.bot(w,p,n=>xp(w,p,n));if(!p.party&&!p.travel&&p.level===30&&chance(s,.07))Q.botExchange(w,p,I)}
     // Let registered groups reserve positions before individual decisions.
     partyTick(w,core);
     const acted=new Set();const sorted=[...bots].sort((a,b)=>a.id.localeCompare(b.id));const offset=(w.clock?Math.floor(w.clock.now/T.MINUTE):w.day)%sorted.length;
     for(let i=0;i<sorted.length;i++){
       const p=sorted[(i+offset)%sorted.length];
-      if(!p.online||T.busy(p)||(w.clock?!due(w,p):p.lastActionDay===w.day))continue;
+      if(!p.online||core.allegiances.hostile(w,p)||T.busy(p)||(w.clock?!due(w,p):p.lastActionDay===w.day))continue;
       if(w.clock){p.nextActionAt=w.clock.now+(8+rand(s,13))*T.MINUTE;acted.add(p.id)}
       p.lastActionDay=w.day;
-      if(p.energy<38){p.activity="여관에서 휴식";p.goal="회복";cityTrade(w,p,core,false);p.energy=clamp(p.energy+25,0,100);continue}
+      if(p.energy<38){p.activity="여관에서 휴식";p.goal="회복";cityTrade(w,p,core,false);p.energy=clamp(p.energy+25+core.allegiances.localPerks(w,p).rest,0,100);continue}
       if(w.clock&&p.guild&&core.allegiances.weeklyReady(w,p)){const msg=core.allegiances.claimWeek(w,p);history(w,p,msg);}
       if(w.clock&&core.worldEvents.bot(w,core,p,n=>xp(w,p,n)))continue;
       const rally=w.clock&&p.guild?core.allegiances.rally(w,p.guild):null,trait=R.type(p);
       if(w.clock&&chance(s,((rally&&rally.city!==p.city&&rally.endsAt-w.clock.now>25*T.MINUTE)?0.10+p.guildLoyalty/500:0.07)*(trait?.event||1))){
-        const incident=core.worldEvents.active(w).filter(e=>e.city!==p.city&&e.endsAt-w.clock.now>25*T.MINUTE).map(e=>({e,steps:path(w,p.city,e.city,core)})).filter(x=>x.steps?.length&&x.steps.length<=2).sort((a,b)=>Number(b.e.id===rally?.id)-Number(a.e.id===rally?.id)||R.eventBias(w,p,b.e)-R.eventBias(w,p,a.e)||a.steps.length-b.steps.length)[0];
+        const incident=core.worldEvents.active(w).filter(e=>e.city!==p.city&&e.endsAt-w.clock.now>25*T.MINUTE).map(e=>({e,steps:path(w,p.city,e.city,core,p)})).filter(x=>x.steps?.length&&x.steps.length<=2).sort((a,b)=>Number(b.e.id===rally?.id)-Number(a.e.id===rally?.id)||R.eventBias(w,p,b.e)-R.eventBias(w,p,a.e)||a.steps.length-b.steps.length)[0];
         if(incident){beginTrip(w,p,incident.steps,core);p.goal=(incident.e.id===rally?.id?"길드 집결 · ":"")+core.worldEvents.DEFS[incident.e.kind].title+" 지원";continue}
       }
       if(chance(s,.10))cityTrade(w,p,core,false);
@@ -870,23 +904,23 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
         else {
           const alternative=R.betterGuild(w,p,GUILDS);
           if(alternative){R.guildChange(p,alternative.id);history(w,p,alternative.name+" 길드로 이동 · 친한 동료 합류");chat(w,p,"guild","친한 동료들과 함께하려고 가입했습니다.");continue}
-          const partner=online(w).filter(q=>q.id!==p.id&&q.id!=="self"&&q.city===p.city&&!T.busy(q)&&R.talkReady(w,p,q)).sort((a,b)=>R.score(w,p,b)-R.score(w,p,a)||a.id.localeCompare(b.id))[0];
+          const partner=online(w).filter(q=>q.id!==p.id&&q.id!=="self"&&q.city===p.city&&!core.allegiances.hostile(w,q)&&!T.busy(q)&&R.talkReady(w,p,q)).sort((a,b)=>R.score(w,p,b)-R.score(w,p,a)||a.id.localeCompare(b.id))[0];
           if(partner){const familiar=R.score(w,p,partner)>=12;chat(w,p,"city",partner.nick+"님, "+(familiar?"또 만났네요! ":"반갑습니다! ")+R.tone(p,"greet"));chat(w,partner,"city",p.nick+"님 반갑습니다. "+R.tone(partner,"greet"));R.remember(w,p,partner,"talk",core.P[p.city].name)}
           else if(p.guild&&chance(s,.25))chat(w,p,"guild",core.P[p.city].name+" 쪽에 계신 분 있나요?");
           else if(chance(s,.25))chat(w,p,"city","오늘 "+(w.cities[p.city].shortage?"식량이 부족하네요.":"마을이 평화롭네요."));
         }continue
       }
-      if(chance(s,.085*(p.temperament==="explorer"?1.65:1))){const r=Object.values(w.routes).filter(r=>(r.a===p.city||r.b===p.city)&&core.relation(w,w.cities[r.a].owner,w.cities[r.b].owner)>-45);if(r.length){const choices=r.map(q=>q.a===p.city?q.b:q.a);const fresh=choices.filter(c=>!p.progress.visited[c]||!p.progress.dungeons[c]?.heroic&&Q.canHeroic(p,I));const destination=pick(s,fresh.length?fresh:choices);beginTrip(w,p,[destination],core);p.goal=Q.canHeroic(p,I)?Q.goal(p):"새 지역 탐험";continue}}
+      if(chance(s,.085*(p.temperament==="explorer"?1.65:1))){const r=Object.values(w.routes).filter(r=>(r.a===p.city||r.b===p.city)&&core.relation(w,w.cities[r.a].owner,w.cities[r.b].owner)>-45);if(r.length){const choices=r.map(q=>q.a===p.city?q.b:q.a).filter(c=>!core.allegiances.hostile(w,p,c));if(!choices.length)continue;const fresh=choices.filter(c=>!p.progress.visited[c]||!p.progress.dungeons[c]?.heroic&&Q.canHeroic(p,I));const destination=pick(s,fresh.length?fresh:choices);beginTrip(w,p,[destination],core);p.goal=Q.canHeroic(p,I)?Q.goal(p):"새 지역 탐험";continue}}
       solo(w,p,core)
     }
-    for(const p of players(w)){if(p.id!=="self"&&p.online&&(!w.clock||acted.has(p.id)))Q.bot(w,p,n=>xp(w,p,n));Q.update(w,p,a=>{if(p.id==="self")chat(w,p,"system","업적 달성: "+a.name+" · 칭호 "+a.title)})}
+    for(const p of players(w)){if(p.id!=="self"&&p.online&&!core.allegiances.hostile(w,p)&&(!w.clock||acted.has(p.id)))Q.bot(w,p,n=>xp(w,p,n));Q.update(w,p,a=>{if(p.id==="self")chat(w,p,"system","업적 달성: "+a.name+" · 칭호 "+a.title)})}
     if(w.clock?Math.floor(w.clock.now/T.MINUTE)%15===0:w.day%3===0){const a=online(w).filter(p=>p.id!=="self"&&!p.party&&!p.travel);if(a.length){const p=pick(s,a);chat(w,p,"world",p.level<30?"오늘도 레벨 올리는 중입니다. 현재 "+p.level+"레벨!":"오늘 목표는 "+Q.goal(p)+"! "+core.P[p.city].name+" 근처입니다.")}}
   }
   function createSelf(w,core,nick,race,classId,city){
     if(self(w))throw Error("이미 내 모험가가 있습니다.");
     nick=String(nick).trim().slice(0,24);if(!nick||players(w).some(p=>p.nick===nick))throw Error("사용 가능한 고유 닉네임을 입력하세요.");
     if(!RACES.includes(race)||!CLASS[classId]||!core.P[city])throw Error("캐릭터 설정 오류");
-    const p=profile(w,core.P[city],96,classId,core,true,nick,race);players(w).push(p);R.register(w,p);core.allegiances.register(w,p);chat(w,p,"system",p.nick+"님이 세계에 접속했습니다.");return p
+    const p=profile(w,core.P[city],96,classId,core,true,nick,race);players(w).push(p);R.register(w,p);core.allegiances.register(w,p);core.allegiances.markSafe(w,p);chat(w,p,"system",p.nick+"님이 세계에 접속했습니다.");return p
   }
   function actionInternal(w,core,act,arg){
     const p=self(w);
@@ -933,12 +967,16 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     if(!w.clock&&p.lastActionDay===w.day)throw Error("오늘의 개인 활동을 마쳤습니다. 시간을 진행하세요.");
     if(act==="solo"){if(p.energy<20)throw Error("기력이 부족합니다. 여관에서 휴식하세요.");solo(w,p,core);p.lastActionDay=w.day;return "필드 사냥 완료"}
     if(act==="gather"){cityTrade(w,p,core,true);xp(w,p,9);p.lastActionDay=w.day;return "채집 활동 완료"}
-    if(act==="rest"){cityTrade(w,p,core,false);p.energy=clamp(p.energy+32,0,100);p.activity="여관에서 휴식";p.lastActionDay=w.day;return "휴식 완료"}
+    if(act==="rest"){cityTrade(w,p,core,false);p.energy=clamp(p.energy+32+core.allegiances.localPerks(w,p).rest,0,100);p.activity="여관에서 휴식";p.lastActionDay=w.day;return "휴식 완료"}
     throw Error("지원하지 않는 행동입니다.")
   }
+  const remoteActions=new Set(["travel","friend","greet","guild","unguild","title","leave","cancelActivity","equip","use","questAbandon"]);
   function action(w,core,act,arg){
     const p=self(w);if(!p)throw Error("먼저 내 모험가를 생성하세요.");
     if(w.clock){
+      if(act==="retreat"){if(core.allegiances.patrol(w,p)?.nextAttackAt>w.clock.now+T.MINUTE&&!core.allegiances.retreatTarget(w,p))throw Error("이미 성문 밖 피신 중입니다. 휴전 교섭을 이용하세요.");const msg=retreat(w,p,core);history(w,p,msg);return msg}
+      if(act==="amnesty"){const n=core.allegiances.amnesty(w,p,arg),msg=core.F[arg].name+" 휴전 교섭 · 평판 +"+n;history(w,p,msg);return msg}
+      if(core.allegiances.hostile(w,p)&&!remoteActions.has(act))throw Error("적대적 지역에서는 경비병에게 공격받으므로 현지 활동이 불가합니다. 퇴각 또는 휴전 교섭을 이용하세요.");
       if(act==="cancelActivity"){if(!p.pending)throw Error("진행 중인 활동이 없습니다.");p.pending=null;p.activity="대기 중";return "활동을 취소했습니다."}
       if(p.pending)throw Error("진행 중인 활동을 마치거나 취소하세요.");
       if(T.durations[act]){
@@ -1008,7 +1046,8 @@ const round=n=>Math.round(n*100)/100;
 const mapOf=(keys,fn)=>Object.fromEntries(keys.map(k=>[k,fn(k)]));
 const freshGuild=()=>({points:0,events:0,wins:0,weeklyPoints:0,weeklyWins:0});
 const freshMember=()=>({points:0,seals:0,weeklyPoints:0,rewards:[]});
-const freshPerson=()=>({reputation:mapOf(FACTIONS,()=>0),guilds:mapOf(GUILDS,freshMember),rewards:mapOf(FACTIONS,()=>[]),claimedWeek:null});
+const freshPatrol=()=>({lastSafe:null,nextAttackAt:0,attacks:0,retreats:0,lastAttack:null,amnesty:mapOf(FACTIONS,()=>0)});
+const freshPerson=()=>({patrol:freshPatrol(),reputation:mapOf(FACTIONS,()=>0),guilds:mapOf(GUILDS,freshMember),rewards:mapOf(FACTIONS,()=>[]),claimedWeek:null});
 const state=w=>w.allegiances;
 const person=(w,p)=>state(w)?.players[p?.id]||null;
 const member=(w,p,g=p?.guild)=>person(w,p)?.guilds[g]||null;
@@ -1017,7 +1056,7 @@ const rep=(w,p,f)=>person(w,p)?.reputation[f]||0;
 const tier=(w,p,f)=>Math.max(0,REP_LEVELS.findLastIndex(x=>rep(w,p,f)>=x));
 const level=(w,g)=>Math.max(1,GUILD_LEVELS.findLastIndex(x=>(guild(w,g)?.points||0)>=x)+1);
 const guildTotal=(e,g)=>sum(e.guildContributions?.[g]);
-function init(w){if(!w.clock||state(w))return;w.allegiances={version:2,week:T.weekKey(w.clock.now),guilds:mapOf(GUILDS,freshGuild),players:Object.fromEntries(w.social.players.map(p=>[p.id,freshPerson()]))}}
+function init(w){if(!w.clock||state(w))return;w.allegiances={version:3,week:T.weekKey(w.clock.now),guilds:mapOf(GUILDS,freshGuild),players:Object.fromEntries(w.social.players.map(p=>[p.id,freshPerson()]))}}
 function register(w,p){if(w.clock){init(w);if(!state(w).players[p.id])state(w).players[p.id]=freshPerson()}}
 function rollover(w){if(!w.clock||!state(w))return;const key=T.weekKey(w.clock.now),s=state(w);if(key<=s.week)return;s.week=key;for(const g of Object.values(s.guilds)){g.weeklyPoints=0;g.weeklyWins=0}for(const p of Object.values(s.players))for(const g of Object.values(p.guilds))g.weeklyPoints=0}
 function gainRep(w,p,f,amount){const r=person(w,p);if(!r||!FACTIONS.includes(f))return 0;const old=r.reputation[f],next=Math.max(REP_MIN,Math.min(REP_MAX,old+amount));r.reputation[f]=next;return next-old}
@@ -1083,22 +1122,62 @@ function repBuy(w,p,arg,core){
  const item=I.make(w,p,offer.slot,p.level,offer.rank,"세력 평판",{label:name,type:"공용",level:p.level});
  if(!I.receive(w,p,item))throw Error("장비 보관 공간 부족");p.gold=round(p.gold-offer.cost);c.treasury=round(c.treasury+offer.cost);r.rewards[f].push(id);return name+" 획득"
 }
-const discount=(w,p,f)=>[0,0,2,4][tier(w,p,f)];
+// Travel support applies to the destination; all other benefits apply to the current owner.
+const PERKS=Object.freeze([
+ Object.freeze({travel:0,shop:0,rest:0,hunt:0,dungeon:0,eventGold:0,festival:0}),
+ Object.freeze({travel:0,shop:0,rest:0,hunt:0,dungeon:0,eventGold:0,festival:0}),
+ Object.freeze({travel:1,shop:10,rest:8,hunt:10,dungeon:3,eventGold:1,festival:2}),
+ Object.freeze({travel:2,shop:20,rest:16,hunt:20,dungeon:7,eventGold:2,festival:4})
+]);
+const perks=(w,p,f)=>PERKS[tier(w,p,f)];
+const localPerks=(w,p,city=p?.city)=>perks(w,p,w.cities[city]?.owner);
+const hostile=(w,p,city=p?.city)=>!!(w.clock&&p&&w.cities[city]&&tier(w,p,w.cities[city].owner)===0);
+const patrol=(w,p)=>person(w,p)?.patrol;
+const discount=(w,p,f)=>perks(w,p,f).festival;
+function markSafe(w,p){const d=patrol(w,p);if(d&&!p.travel&&!hostile(w,p))d.lastSafe=p.city}
+function guardAttack(w,p,force=false){
+ const d=patrol(w,p);if(!d||!hostile(w,p)||p.travel||!p.online||(!force&&d.nextAttackAt>w.clock.now))return null;
+ const c=w.cities[p.city],guard=w.npcs.find(n=>n.alive&&!n.travel&&n.location===p.city&&n.faction===c.owner&&n.job==="guard");
+ const damage=Math.min(p.energy,Math.max(8,Math.min(25,16+Math.floor(c.army/8)-Math.floor(I.totalStats(p).defense/50))));
+ p.energy=round(p.energy-damage);d.attacks++;d.nextAttackAt=w.clock.now+T.MINUTE;
+ const attack={city:p.city,at:w.clock.now,damage,attacker:guard?guard.name+" 경비병":"지역 경비대"};
+ d.lastAttack=attack;
+ if(guard){guard.history.unshift({day:w.day,text:p.nick+"의 적대 지역 침입을 저지함"});guard.history=guard.history.slice(0,12)}
+ return attack
+}
+// Emergency evacuation is an abstraction, not ordinary travel: it cannot visit intermediate
+// cities or deliver travel rewards. Prefer the last safe city, then the nearest nonhostile city.
+function retreatTarget(w,p){
+ const d=patrol(w,p);if(d?.lastSafe&&d.lastSafe!==p.city&&!hostile(w,p,d.lastSafe))return d.lastSafe;
+ const seen=new Set([p.city]),q=[p.city];while(q.length){const city=q.shift();for(const r of Object.values(w.routes)){
+  const n=r.a===city?r.b:r.b===city?r.a:null;if(!n||seen.has(n))continue;seen.add(n);if(!hostile(w,p,n))return n;q.push(n)
+ }}return null
+}
+function amnestyReady(w,p,f){return !!(w.clock&&p&&!T.busy(p)&&FACTIONS.includes(f)&&tier(w,p,f)===0&&patrol(w,p)?.amnesty[f]<=w.clock.now)}
+function amnesty(w,p,f){
+ if(!amnestyReady(w,p,f))throw Error("적대 세력만 휴전 교섭 가능 · 세력별 현실 1시간 대기 · 이동 및 활동 중에는 불가");
+ const n=gainRep(w,p,f,Math.min(100,-39-rep(w,p,f)));patrol(w,p).amnesty[f]=w.clock.now+T.HOUR;
+ if(!hostile(w,p)){markSafe(w,p);if(!p.travel)p.activity="휴전 교섭 완료"}
+ return n
+}
 const festivalAllowed=(w,p,city)=>!!p&&tier(w,p,w.cities[city].owner)>0;
 const festivalPrice=(w,p,city)=>12-discount(w,p,w.cities[city].owner);
 function ensure(w){
  if(!w.clock){if(state(w))throw Error("세력 평판 시간 데이터 오류");return}if(!state(w)){init(w);return}
  const s=state(w),int=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max,keys=(o,ids)=>!!o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===ids.length&&ids.every(k=>Object.hasOwn(o,k)),list=(a,defs)=>Array.isArray(a)&&a.length<=defs.length&&new Set(a).size===a.length&&a.every(id=>defs.some(d=>d.id===id));
- if(![1,2].includes(s.version)||!Number.isSafeInteger(s.week)||s.week!==T.weekKey(w.clock.now)||!keys(s.guilds,GUILDS)||!keys(s.players,w.social.players.map(p=>p.id)))throw Error("길드·평판 저장 오류");
+ if(![1,2,3].includes(s.version)||!Number.isSafeInteger(s.week)||s.week!==T.weekKey(w.clock.now)||!keys(s.guilds,GUILDS)||!keys(s.players,w.social.players.map(p=>p.id)))throw Error("길드·평판 저장 오류");
  for(const g of Object.values(s.guilds)){for(const k of ["points","events","wins","weeklyPoints","weeklyWins"])if(!int(g[k]))throw Error("길드 성장 데이터 오류");if(g.wins>g.events||g.weeklyWins>g.wins||g.weeklyPoints>g.points)throw Error("길드 주간 기록 오류")}
  for(const p of Object.values(s.players)){
   if(!keys(p.reputation,FACTIONS)||!keys(p.guilds,GUILDS)||!keys(p.rewards,FACTIONS)||p.claimedWeek!==null&&(!Number.isSafeInteger(p.claimedWeek)||p.claimedWeek>s.week))throw Error("개인 평판 데이터 오류");
   for(const f of FACTIONS)if(!Number.isSafeInteger(p.reputation[f])||p.reputation[f]<(s.version===1?0:REP_MIN)||p.reputation[f]>REP_MAX||!list(p.rewards[f],REP_REWARDS))throw Error("세력 평판 보상 데이터 오류");
+  if(s.version<3)p.patrol=freshPatrol();
+  const d=p.patrol,at=w.clock.now,attack=d?.lastAttack;
+  if(!d||d.lastSafe!==null&&!w.cities[d.lastSafe]||!int(d.nextAttackAt,at+5*T.MINUTE)||!int(d.attacks)||!int(d.retreats)||!keys(d.amnesty,FACTIONS)||Object.values(d.amnesty).some(n=>!int(n,at+T.HOUR))||attack!==null&&(!attack||!w.cities[attack.city]||!int(attack.at,at)||!Number.isFinite(attack.damage)||attack.damage<0||attack.damage>25||typeof attack.attacker!=="string"||attack.attacker.length>100))throw Error("지역 경비 기록 오류");
   for(const g of Object.values(p.guilds))if(!int(g.points)||!int(g.seals)||!int(g.weeklyPoints,g.points)||!list(g.rewards,GUILD_REWARDS))throw Error("개인 길드 공헌 데이터 오류");
  }
- s.version=2;
+ s.version=3;
 }
-const api={FACTIONS,GUILDS,GUILD_LEVELS,REP_LEVELS,REP_NAMES,REP_MIN,REP_MAX,WEEK,GUILD_REWARDS,REP_REWARDS,init,ensure,register,rollover,person,member,guild,rep,tier,level,guildTotal,teamwork,record,resolve,rally,weeklyReady,claimWeek,guildCanBuy,guildBuy,repCanBuy,repBuy,discount,festivalAllowed,festivalPrice};
+const api={FACTIONS,GUILDS,GUILD_LEVELS,REP_LEVELS,REP_NAMES,REP_MIN,REP_MAX,WEEK,GUILD_REWARDS,REP_REWARDS,init,ensure,register,rollover,person,member,guild,rep,tier,level,guildTotal,teamwork,record,resolve,rally,weeklyReady,claimWeek,guildCanBuy,guildBuy,repCanBuy,repBuy,discount,festivalAllowed,festivalPrice,PERKS,perks,localPerks,hostile,patrol,markSafe,guardAttack,retreatTarget,amnestyReady,amnesty};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostAllegiances=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
 
@@ -1107,6 +1186,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
 "use strict";
 const T=typeof module!=="undefined"&&module.exports?require("./clock"):root.FrostClock;
 const I=typeof module!=="undefined"&&module.exports?require("./items"):root.FrostItems;
+const A=typeof module!=="undefined"&&module.exports?require("./allegiances"):root.FrostAllegiances;
 const R=typeof module!=="undefined"&&module.exports?require("./relationships"):root.FrostRelationships;
 const DEFS={
  invasion:{title:"몬스터 침공",icon:"⚔",hours:4,target:100,action:"방어 지원",effect:"치안·식량 감소, 교역단 운송 위험 증가",reward:"가죽",material:"hide",job:["guard","hunter","adventurer"],demand:"food"},
@@ -1162,7 +1242,7 @@ function init(w,core){if(!w.clock||w.worldEvents)return;w.worldEvents={version:3
 function demand(w,city,k){const e=atCity(w,city);return e&&DEFS[e.kind].demand===k?(e.kind==="collapse"?1.35:1.22):1}
 function production(w,city,k){const e=atCity(w,city);return e?.kind==="collapse"&&k==="ore"?.45:1}
 function tradeRisk(w,from,to){return [from,to].some(id=>["invasion","boss","conflict"].includes(atCity(w,id)?.kind))?.12:0}
-function eligible(w,p,e,starting=false){return !!(w.clock&&p&&e&&p.city===e.city&&p.online&&!p.travel&&!p.party&&p.energy>=12&&(!starting||!p.pending&&stamp(w)+T.durations.eventHelp<=e.endsAt)&&stamp(w)<=e.endsAt)}
+function eligible(w,p,e,starting=false){return !!(w.clock&&p&&e&&p.city===e.city&&!A.hostile(w,p,e.city)&&p.online&&!p.travel&&!p.party&&p.energy>=12&&(!starting||!p.pending&&stamp(w)+T.durations.eventHelp<=e.endsAt)&&stamp(w)<=e.endsAt)}
 function pay(w,p,c,amount){const n=round(Math.min(c.treasury,amount));c.treasury=round(c.treasury-n);p.gold=round(p.gold+n);return n}
 function addProgress(e,n){const value=Math.min(e.target-e.progress,n);e.progress+=value;return value}
 function finish(w,core,e,success){
@@ -1187,7 +1267,7 @@ function help(w,core,p,e,xp){
  const teamwork=core.allegiances.teamwork(w,p,e);
  const n=addProgress(e,(p.id==="self"?8:3+Math.floor(rng(w)*3))+teamwork);if(!n)throw Error("이미 해결된 사건입니다.");
  e.contributions[p.id]=(e.contributions[p.id]||0)+n;const credit=core.allegiances.record(w,p,e,n);if(p.id!=="self")e.bots+=n;else w.worldEvents.stats.help++;
- p.energy=clamp(p.energy-12,0,100);p.activity=DEFS[e.kind].action+" 완료";p.goal="지역 사건 해결";const gold=pay(w,p,w.cities[e.city],3);xp(p.id==="self"?12:7);
+ p.energy=clamp(p.energy-12,0,100);p.activity=DEFS[e.kind].action+" 완료";p.goal="지역 사건 해결";const gold=pay(w,p,w.cities[e.city],3+A.localPerks(w,p,e.city).eventGold);xp(p.id==="self"?12:7);
  if(e.progress>=e.target)finish(w,core,e,true);
  return DEFS[e.kind].action+" · 기여 "+n+" · "+gold+"금 · 평판 +"+credit.rep+Object.entries(credit.losses).map(([f,lost])=>" · "+core.F[f].name+" 평판 -"+lost).join("")+(credit.guild?" · 길드 +"+credit.guild+" / 인장 +"+credit.seals:"")
 }
@@ -1840,7 +1920,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       const recap='<div class="hero-header"><div class="hero-emblem">'+S.CLASS[p.classId].symbol+'</div><div><h3>'+onlineMark(p)+esc(p.nick)+'</h3><p>'+esc(p.race)+' · '+esc(S.CLASS[p.classId].name)+' · Lv. '+num(p.level)+'</p></div></div>';
       $("vpDetail").innerHTML=recap+'<div class="player-meta">'+(p.id==="self"?"내 캐릭터":"가상 플레이어")+' · '+esc(p.style)+' · '+esc(guildName(p))+'</div><div class="city-stats">'+mini("전투력",num(S.power(p)))+mini("금화",num(p.gold))+mini("던전 완료",num(p.clears))+mini("개인 의뢰",num(p.quests))+'</div>'+meter("경험치",p.level===30?100:p.xp,p.level===30?100:S.xpNeeded(p),"#dcbd81")+meter("기력",p.energy,100,"#94b9d6")+
       '<p class="player-meta">현재 '+cityBtn(p.city)+(p.travel?' → '+cityBtn(p.travel.to)+' · '+duration(w,p.travel)+' 남음':"")+' · '+esc(activity(p))+'</p><p class="player-meta">목표: '+esc(p.goal)+' · 최근 접속 제 '+num(p.lastSeen)+'일</p>'+
-      (g?'<div class="party-state">'+esc(g.dungeon)+' · '+phases[g.phase]+' · '+g.members.length+'/5</div>':"")+profileRelations(w,p,me)+(A.person(w,p)?'<h3>세력별 평판</h3><div class="profile-rep">'+E.FACTIONS.map(f=>'<div class="relation-peer"><span>'+esc(f.name)+'</span>'+reputationBadge(A.tier(w,p,f.id))+' <small>'+A.rep(w,p,f.id)+'</small></div>').join("")+'</div>':"")+
+      patrolNotice(w,p)+' '+(g?'<div class="party-state">'+esc(g.dungeon)+' · '+phases[g.phase]+' · '+g.members.length+'/5</div>':"")+profileRelations(w,p,me)+(A.person(w,p)?'<h3>세력별 평판</h3><div class="profile-rep">'+E.FACTIONS.map(f=>'<div class="relation-peer"><span>'+esc(f.name)+'</span>'+reputationBadge(A.tier(w,p,f.id))+' <small>'+A.rep(w,p,f.id)+'</small></div>').join("")+'</div>':"")+
       '<h3>모험 진행</h3><div class="city-stats">'+mini("업적 점수",Q.points(p))+mini("수집품",Object.keys(p.progress.collection).length+"/36")+mini("퀘스트 완료",p.progress.claims)+mini("칭호",Q.ACHIEVEMENTS[p.progress.title]?.title||"없음")+'</div><h3>전문 기술</h3><p class="player-meta">'+(Object.entries(p.professions).map(([k,v])=>esc(I.PROF[k][0])+' '+v).join(' · ')||'미습득')+'</p><h3>장착 장비</h3><div class="gear">'+Object.values(p.gear).map(i=>gearRow(i)).join("")+'</div>'+
       (me&&p.id!=="self"?'<button class="friend-button '+(friend?"":"primary")+'" data-social-act="friend" data-arg="'+esc(p.id)+'">'+(friend?"친구 삭제":"친구 추가 +")+'</button>':"")+
       '<h3>행동 기록</h3><ul class="npc-history player-history">'+p.history.slice(0,8).map(h=>'<li><time>제 '+num(h.day)+'일</time><span>'+esc(h.text)+'</span></li>').join("")+'</ul>';
@@ -1886,13 +1966,25 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       const position=(value-A.REP_MIN)/(A.REP_MAX-A.REP_MIN)*100;
       return '<div class="rep-scale rep-rank-'+t+'" role="meter" aria-label="세력 평판" aria-valuemin="'+A.REP_MIN+'" aria-valuemax="'+A.REP_MAX+'" aria-valuenow="'+value+'"><i style="left:'+Math.min(50,position)+'%;width:'+Math.abs(position-50)+'%"></i><b class="rep-center"></b><b class="rep-marker" style="left:'+position+'%"></b></div><div class="rep-scale-labels"><span>-1000</span><span>0</span><span>+1000</span></div>'
     }
+    function perkList(t){
+      const k=A.PERKS[t];return '<ul class="territory-perks"><li>교역로 이동 '+k.travel+'분 단축 (최소 1분)</li><li>식량·약품 '+k.shop+'% 할인</li><li>여관 기력 회복 +'+k.rest+'</li><li>필드 사냥 경험치 +'+k.hunt+'%</li><li>던전 성공 확률 개인 기여 +'+k.dungeon+'%p</li><li>월드 이벤트 지원 +'+k.eventGold+'금</li><li>축제 상품 '+k.festival+'금 할인</li></ul>'
+    }
+    function patrolNotice(w,p,controls=false){
+      const d=A.patrol(w,p);if(!d)return "";
+      const danger=!p.travel&&A.hostile(w,p),f=w.cities[p.city].owner,hit=d.lastAttack;
+      if(!danger&&!hit)return "";
+      return '<div class="territory-notice '+(danger?'hostile':'')+'">'+
+        (danger?'<strong>⚔ 적대 지역 · '+esc(E.F[f].name)+'</strong><p>현지 활동 제한 · 경비병이 1분마다 공격합니다. 기력 15 이하가 되면 자동 퇴각합니다.</p>': '<strong>최근 지역 경비 기록</strong>')+
+        (hit?'<p>'+esc(E.P[hit.city].name)+' · '+esc(hit.attacker)+' · 기력 -'+num(hit.damage)+' · '+esc(T.localTime(hit.at))+'</p><p>누적 공격 '+d.attacks+'회 / 퇴각 '+d.retreats+'회</p>':"")+
+        (danger&&controls?'<div class="territory-actions">'+actButton("retreat","","긴급 퇴각",!A.retreatTarget(w,p)&&d.nextAttackAt>w.clock.now+T.MINUTE)+actButton("amnesty",f,A.amnestyReady(w,p,f)?"휴전 교섭 (+최대 100)":"휴전 대기",!A.amnestyReady(w,p,f))+'</div>':"")+'</div>'
+    }
     function renderReputation(w){
       const me=S.self(w);if(!me){$("reputationPanel").innerHTML=noHero;return}
       const r=A.person(w,me);
-      $("reputationPanel").innerHTML='<div class="panel-heading"><div><h2>세력 평판 및 보상</h2><p>공동 사건 기여당 +2 · 성공 시 기여 8 이상 추가 +12</p></div></div><div class="rep-legend">'+A.REP_NAMES.map((name,t)=>'<div>'+reputationBadge(t)+'<small>'+A.REP_LEVELS[t]+' ~ '+(t===3?A.REP_MAX:A.REP_LEVELS[t+1]-1)+'</small></div>').join("")+'</div><div class="rep-grid">'+E.FACTIONS.map(f=>{
+      $("reputationPanel").innerHTML='<div class="panel-heading"><div><h2>세력 평판 및 보상</h2><p>공동 사건 기여당 +2 · 성공 시 기여 8 이상 추가 +12</p></div></div><div class="rep-legend">'+A.REP_NAMES.map((name,t)=>'<div>'+reputationBadge(t)+'<small>'+A.REP_LEVELS[t]+' ~ '+(t===3?A.REP_MAX:A.REP_LEVELS[t+1]-1)+'</small></div>').join("")+'</div><div class="territory-benefits"><div><h3>우호 혜택</h3>'+perkList(2)+'</div><div><h3>동맹 혜택</h3>'+perkList(3)+'</div></div><p class="muted">현재 지배 세력 기준 · 이동 혜택은 도착지 기준 · 던전은 파티 평균 보너스 · 지원금은 도시 국고 범위</p><div class="rep-grid">'+E.FACTIONS.map(f=>{
         const t=A.tier(w,me,f.id),value=A.rep(w,me,f.id),next=A.REP_LEVELS[t+1],local=w.cities[me.city].owner===f.id&&!me.travel,discount=A.discount(w,me,f.id),offers=A.REP_REWARDS.map(o=>'<article class="allegiance-offer"><div><strong class="gear-quality-'+o.rank+'">'+esc(f.name)+' '+esc(o.name)+'</strong><small>'+esc(A.REP_NAMES[o.tier])+' · '+o.points+'점 이상 · '+I.QUALITY[o.rank]+' · '+I.SLOTS[o.slot]+'</small></div>'+actButton("repReward",f.id+":"+o.id,r.rewards[f.id].includes(o.id)?"구매 완료":o.cost+"금",!A.repCanBuy(w,me,f.id,o.id))+'</article>').join("");
-        return '<article class="rep-card" style="--faction:'+f.color+'"><div class="rep-title"><span>'+f.symbol+'</span><div><h3>'+esc(f.name)+'</h3><small>'+(t===0?"적대적 상태 · 전용 상점 이용 불가":local?"현지 상점 이용 가능":"해당 세력 거점에서 구매")+'</small></div>'+reputationBadge(t)+'</div><div class="weekly-row"><span>현재 평판</span><b>'+(value>0?"+":"")+value+'</b></div>'+repScale(value,t)+'<p class="rep-perk">'+(next!==undefined?'다음 등급 '+esc(A.REP_NAMES[t+1])+'까지 '+(next-value)+'점':'최고 등급 동맹')+' · '+(t===0?"축제 상품 거래 불가":discount?"축제 상품 "+discount+"금 할인":"축제 상품 일반 가격")+'</p><div class="allegiance-offers">'+offers+'</div></article>'
-      }).join("")+'</div><p class="muted">국경 전쟁 위기 대응 시 후원 세력은 기여당 +2, 사건 발생 당시 전쟁 상대 세력은 기여당 -1. 적대적 상태에서도 해당 세력의 사건에 참여해 평판을 회복할 수 있습니다. 기존 구매 장비는 유지됩니다.</p>'
+        return '<article class="rep-card" style="--faction:'+f.color+'"><div class="rep-title"><span>'+f.symbol+'</span><div><h3>'+esc(f.name)+'</h3><small>'+(t===0?"적대적 상태 · 경비병 공격":local?"현지 상점 이용 가능":"해당 세력 거점에서 구매")+'</small></div>'+reputationBadge(t)+'</div><div class="weekly-row"><span>현재 평판</span><b>'+(value>0?"+":"")+value+'</b></div>'+repScale(value,t)+'<p class="rep-perk">'+(next!==undefined?'다음 등급 '+esc(A.REP_NAMES[t+1])+'까지 '+(next-value)+'점':'최고 등급 동맹')+' · '+(t===0?"축제 상품 거래 불가":discount?"축제 상품 "+discount+"금 할인":"축제 상품 일반 가격")+ '</p>'+(t===0?'<div class="territory-notice hostile"><p>지역 진입 시 공격 · 현지 활동 및 상점 제한</p>'+actButton("amnesty",f.id,A.amnestyReady(w,me,f.id)?"휴전 교섭 (+최대 100)":r.patrol.amnesty[f.id]>w.clock.now?"휴전 교섭 대기":"활동 종료 후 교섭",!A.amnestyReady(w,me,f.id))+(r.patrol.amnesty[f.id]>w.clock.now?'<small>남은 시간 '+timer(w,r.patrol.amnesty[f.id])+'</small>':"")+'</div>':t>=2?perkList(t):"")+'<div class="allegiance-offers">'+offers+'</div></article>'
+      }).join("")+'</div><p class="muted">국경 전쟁 위기 대응 시 후원 세력은 기여당 +2, 사건 발생 당시 전쟁 상대 세력은 기여당 -1. 적대적 상태에서는 현지 사건 참여가 제한됩니다. 어느 도시에서나 세력별 1시간마다 무료 휴전 교섭으로 최대 100점씩 중립(-39)까지 회복할 수 있습니다. 기존 구매 장비는 유지됩니다.</p>'
     }
     const actButton=(act,arg,label,disabled=false)=>'<button data-social-act="'+act+'" data-arg="'+esc(arg)+'" '+(disabled?"disabled":"")+'>'+esc(label)+'</button>';
     const itemMeta=i=>esc(I.SLOTS[i.slot])+" · "+esc(i.type)+" · Lv. "+i.level+" 필요 · 아이템 Lv. "+i.ilvl;
@@ -1963,7 +2055,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     function renderHero(w){
       const p=S.self(w);$("heroCreate").hidden=!!p;$("heroBody").hidden=!p;$("heroTravel").hidden=!p;
       if(!p)return;
-      const party=S.partyOf(w,p),busy=T.busy(p),used=T.used(w,p);
+      const party=S.partyOf(w,p),busy=T.busy(p),used=T.used(w,p),danger=A.hostile(w,p)&&!p.travel;
       let actions=[
         ["solo","필드 사냥 · 90초",busy||used||p.energy<20],["gather","채집·판매 · 45초",busy||used],["rest","여관 휴식 · 60초",busy||used],["party","파티 만들기",busy]
       ];
@@ -1971,10 +2063,11 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       meter("경험치",p.level===30?100:p.xp,p.level===30?100:S.xpNeeded(p),"#dcbd81")+meter("기력",p.energy,100,"#94b9d6")+
       '<div class="player-meta">'+cityBtn(p.city)+(p.travel?' → '+cityBtn(p.travel.to)+' ('+duration(w,p.travel)+' 남음)':"")+' · '+esc(p.activity)+'</div>'+
       (party?'<div class="party-state">'+esc(party.dungeon)+' · '+phases[party.phase]+' '+party.members.length+'/5 · '+duration(w,party)+' 남음 <button class="text-button" data-social-act="leave">떠나기</button></div>':"")+
-      '<div class="hero-actions">'+actions.map(([a,b,d])=>'<button data-social-act="'+a+'" '+(d?"disabled":"")+'>'+b+'</button>').join("")+'</div>'+
+      patrolNotice(w,p,true)+'<div class="hero-actions">'+actions.map(([a,b,d])=>'<button data-social-act="'+a+'" '+(d||danger?"disabled":"")+'>'+b+'</button>').join("")+'</div>'+
       (p.pending?'<div class="activity-timer"><div><strong>'+esc(T.labels[p.pending.act])+' 진행 중</strong><span>'+timer(w,p.pending.endsAt)+' 남음</span></div>'+actButton("cancelActivity","","취소")+'</div>':"")+
       '<div class="hero-actions"><button data-social-tab="relationships">인맥</button><button data-social-tab="guild">길드 공헌</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="gear">장비 · 가방 '+p.bag.length+'/40</button><button data-social-tab="craft">전문 기술 '+Object.keys(p.professions).length+'/2</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트 '+Object.keys(p.progress.active).length+'</button><button data-social-tab="collection">수집 '+Object.keys(p.progress.collection).length+'/36</button><button data-social-tab="achievements">업적 '+Q.points(p)+'점</button></div>';
       $("goHero").disabled=busy;$("heroDestination").disabled=busy;
+      for(const o of $("heroDestination").options){const f=w.cities[o.value]?.owner;if(!f)continue;const k=A.localPerks(w,p,o.value);o.textContent=E.P[o.value].name+(A.hostile(w,p,o.value)?" · ⚔ 적대":k.travel?" · 이동 -"+k.travel+"분":"");}
     }
     function render(){
       const w=W();if(lastWorld!==w){lastWorld=w;selected=null;page=0;auctionPage=0}
@@ -1982,7 +2075,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       if(current==="roster")renderRoster(w);else if(current==="relationships")renderRelationships(w);else if(current==="party")renderParties(w);else if(current==="guild")renderGuild(w);else if(current==="reputation")renderReputation(w);else if(current==="gear")renderGear(w);else if(current==="craft")renderProfessions(w);else if(current==="quests")renderQuests(w);else if(current==="dungeons")renderDungeons(w);else if(current==="collection")renderCollection(w);else if(current==="achievements")renderAchievements(w);else renderAuction(w);
       renderProfile(w);renderHero(w);renderChat(w)
     }
-    function runAction(act,arg){if(act==="questAbandon"&&!confirm("퀘스트를 포기하면 진행도가 초기화됩니다. 계속할까요?"))return;if(act==="salvage"&&!confirm("이 장비를 마력 가루로 분해할까요?"))return;if(act==="forget"&&!confirm("전문 기술을 포기하면 숙련도가 초기화됩니다. 계속할까요?"))return;try{sync?.();const msg=S.action(W(),act,arg);toast(msg);changed()}catch(e){toast(e.message)}}
+    function runAction(act,arg){if(act==="travel"&&A.hostile(W(),S.self(W()),arg)&&!confirm("적대 세력의 지역입니다. 도착 시 경비병에게 공격받습니다. 계속 이동할까요?"))return;if(act==="questAbandon"&&!confirm("퀘스트를 포기하면 진행도가 초기화됩니다. 계속할까요?"))return;if(act==="salvage"&&!confirm("이 장비를 마력 가루로 분해할까요?"))return;if(act==="forget"&&!confirm("전문 기술을 포기하면 숙련도가 초기화됩니다. 계속할까요?"))return;try{sync?.();const msg=S.action(W(),act,arg);toast(msg);changed()}catch(e){toast(e.message)}}
     function send(){try{S.send(W(),$("chatChannel").value,$("chatInput").value);$("chatInput").value="";toast("로컬 채팅 전송 완료");changed()}catch(e){toast(e.message)}}
     option($("vpCity"),"","모든 지역");for(const p of E.CITIES){option($("vpCity"),p.id,p.name);option($("heroCity"),p.id,p.name);option($("heroDestination"),p.id,p.name)}
     for(const r of S.RACES)option($("heroRace"),r,r);
@@ -2085,14 +2178,14 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
   }
   function legend(){
     const l=layer==="political"?E.FACTIONS.map(f=>[f.color,f.name]):layer==="economy"?[["#6ec291","안정"],["#deac5b","부족"],["#d86853","위기"]]:[["#bed2cf","지형"],["#dce0d3","교역로"]];
-    l.push(["#efa477","월드 이벤트"],["#ffdb8b","교역단"],["#efefef","이동 NPC"],["#bfa8f2","가상 모험가"],["#a6dfaf","내 모험가"],["#e68c75","분쟁 교역로"]);
+    l.push(["#efa477","월드 이벤트"],["#ffdb8b","교역단"],["#efefef","이동 NPC"],["#bfa8f2","가상 모험가"],["#a6dfaf","내 모험가"],["#e68c75","분쟁 교역로"],["#f17e70","내 모험가 적대 지역"]);
     $("mapLegend").innerHTML=l.map(([c,name])=>'<span class="legend-item"><i class="dot" style="--dot:'+c+'"></i>'+esc(name)+'</span>').join("")
   }
   function renderWorld(){
     $("worldMap").dataset.light=T.phase(w.clock.now);if(!atlas)atlas=new window.Atlas($("worldMap"));atlas.draw(w,layer,selectedCity,$("showTravel").checked,$("showPlayers").checked);
     for(const btn of document.querySelectorAll("[data-marker]")){
       const id=btn.dataset.marker,c=w.cities[id],f=E.F[c.owner];btn.style.setProperty("--faction",f.color);btn.firstChild.textContent=f.symbol;
-      btn.classList.toggle("selected",id===selectedCity);btn.classList.toggle("warning",c.shortage===2);btn.classList.toggle("incident-marker",!!W.atCity(w,id));btn.setAttribute("aria-pressed",String(id===selectedCity));btn.title=E.P[id].name+" · "+f.name+" · 거주 "+E.cityStats(w,id).population+"명"+(W.atCity(w,id)?" · "+W.DEFS[W.atCity(w,id).kind].title:"");
+      btn.classList.toggle("selected",id===selectedCity);btn.classList.toggle("hostile-marker",A.hostile(w,E.social.self(w),id));btn.classList.toggle("warning",c.shortage===2);btn.classList.toggle("incident-marker",!!W.atCity(w,id));btn.setAttribute("aria-pressed",String(id===selectedCity));btn.title=E.P[id].name+" · "+f.name+" · 거주 "+E.cityStats(w,id).population+"명"+(W.atCity(w,id)?" · "+W.DEFS[W.atCity(w,id).kind].title:"");
     }
     renderCity();feed($("worldFeed"),w.events,7);
     $("factionPreview").innerHTML=E.FACTIONS.map(f=>{const s=E.factionStats(w,f.id);return '<div class="faction-slot" style="--faction:'+f.color+'"><div class="sigil">'+f.symbol+'</div><div><b>'+f.name+'</b><small>'+num(s.cities)+'개 거점 · '+num(s.army)+' 전력</small></div><span class="count-box">'+num(s.population)+'명</span></div>'}).join("");
@@ -2102,7 +2195,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     const id=selectedCity,c=w.cities[id],p=E.P[id],f=E.F[c.owner],s=E.cityStats(w,id);
     const near=Object.values(w.routes).filter(r=>r.a===id||r.b===id);
     const war=near.some(r=>E.relation(w,c.owner,w.cities[r.a===id?r.b:r.a].owner)<=-45);
-    let notices=[];
+    let notices=[];const me=E.social.self(w);if(A.hostile(w,me,id))notices.push("⚔ 내 모험가에게 적대적인 지역 · 도착 시 경비병 공격 및 현지 활동 제한");else if(me&&A.tier(w,me,c.owner)>=2)notices.push(A.REP_NAMES[A.tier(w,me,c.owner)]+" 지역 · 이동·상점·휴식·사냥·던전·사건 혜택 적용");
     if(c.shortage)notices.push(c.shortage===2?"식량 위기: 주민의 건강과 이주에 영향":"식량 부족: 비축량 4일분 미만");
     if(c.shock)notices.push(c.shock+" 발생 · 제 "+c.shockUntil+"일까지");
     if(war)notices.push("인접 국경이 전쟁 중입니다.");
