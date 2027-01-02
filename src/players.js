@@ -427,6 +427,7 @@
     if(act==="repReward")return core.allegiances.repBuy(w,p,arg,core);
     if(act==="eventHelp")return core.worldEvents.help(w,core,p,core.worldEvents.find(w,arg),n=>xp(w,p,n));
     if(act==="eventBuy")return core.worldEvents.buy(w,core,p,arg);
+    if(["socketGem","applyRune"].includes(act)&&core.allegiances.combat(w,p))throw Error("전투가 끝난 뒤 장비를 수정하세요.");
     const itemResult=I.action(w,p,act,arg);if(itemResult!==null)return itemResult;
     if(act==="leave"){
       const g=partyOf(w,p);if(!g)throw Error("참가한 파티가 없습니다.");

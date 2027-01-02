@@ -42,6 +42,9 @@ test("festival limited stock and payout move real gold to city",()=>{
 });
 test("deadline failure, cooldown and offline replay bounded",()=>{
  const w=world("failure"),p=hero(w,"ironhall"),e=W.spawn(w,"boss","frostgate");quiet(w);assert.throws(()=>S.action(w,"eventHelp",e.id));
+ // Isolate the deadline from bot login schedules (login resets nextActionAt).
+ for(const bot of w.social.players.filter(x=>x.id!=="self")){bot.schedule={days:4,offset:(5-T.dayKey(now)%7+7)%7};bot.party=null;bot.travel=null;}
+ w.social.parties=[];
  // Force no workers or bots at this city during the event.
  for(const n of w.npcs.filter(n=>n.location==="frostgate"))n.location="whiteharbor";
  const end=e.endsAt;E.advanceTo(w,end);const h=w.worldEvents.history.find(x=>x.id===e.id);assert.equal(h.success,false);assert.equal(W.spawn(w,"invasion","frostgate"),null);const restored=E.restore(E.serialize(w));E.advanceTo(restored,end+8*T.DAY);assert.ok(restored.worldEvents.history.length<=60);assert.ok(W.active(restored).length<=3);E.validate(restored)

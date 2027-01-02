@@ -75,6 +75,19 @@
 .shared-battle{border:1px solid #5e7479;border-radius:9px;background:#192e36;padding:12px;margin:10px 0;display:grid;gap:7px;min-width:0}.battle-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.battle-heading small,.battle-member small,.battle-round-log small,.shared-battle>small{display:block;font-size:11px;color:#c0c9cc}.battle-heading strong{color:#f2d29c}.battle-member{border-top:1px solid #3c525a;padding-top:5px}.battle-member .meter{margin:3px 0}.battle-round-log{max-height:105px;overflow:auto;border-top:1px solid #3c525a;padding-top:5px;display:grid;gap:3px}.shared-battle .pill{white-space:normal;text-align:right}
 
 .talent-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}.talent-overview>div{background:#20333a;border:1px solid #42565b;border-radius:9px;padding:12px;display:grid;gap:4px}.talent-overview span,.talent-branch header small,.talent-node small,.skill-card small,.battle-skill small{font-size:12px;color:#b8c4c8}.talent-overview strong{font-size:17px;color:#f0d29a}.talent-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0 20px}.talent-branch{border:1px solid #52636a;border-radius:10px;padding:11px;background:#192c34}.talent-branch header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.talent-branch header h3{margin:0;color:#dfbf85}.talent-node{position:relative;background:#233841;border:1px solid #485e65;border-radius:8px;padding:10px;margin:15px 0}.talent-node:not(:first-of-type):before{content:"";position:absolute;height:15px;width:2px;background:#647e83;left:22px;top:-16px}.talent-node.learned{border-color:#bd9d62;background:#343832}.talent-node.locked,.skill-card.locked{opacity:.70}.talent-node-head,.skill-head,.talent-node-bottom{display:flex;justify-content:space-between;gap:8px;align-items:center}.talent-node p,.skill-card p{font-size:12px;color:#c8d3d5;margin:7px 0}.talent-node-bottom button{min-width:48px}.skill-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:9px}.skill-card{border:1px solid #435a63;border-radius:8px;background:#1b2e37;padding:12px}.battle-skill-controls{display:grid;gap:5px;border-top:1px solid #3c525a;padding-top:8px}.battle-skill-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px}.battle-skill{display:grid;gap:4px}.battle-skill button{white-space:normal;font-size:12px;padding:7px}.battle-skill small{font-size:10px}.battle-cast{color:#e3bf84!important}
+
+/* Equipment customization */
+.gear-sockets{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
+.gear-socket{display:inline-flex;align-items:center;gap:5px;font-size:.75rem;border:1px solid #53606b;border-radius:5px;padding:3px 6px}
+.socket-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#aaa;box-shadow:0 0 0 1px #ffffff45;flex:none}
+.socket-dot.red{background:#f27578}.socket-dot.blue{background:#6ebae9}.socket-dot.yellow{background:#efc168}
+.gear-upgrade{margin:16px 0;padding:14px;border:1px solid #53606b;border-radius:10px}
+.gear-upgrade h4{margin:12px 0 5px}.gear-mod{padding:10px 0;border-top:1px solid #ffffff22}
+.gear-mod>small{display:block;margin:4px 0}
+.gear-choice-grid,.gear-set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px}
+.gear-choice-grid>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.gear-choice-grid button{white-space:normal;min-height:34px}.gear-selected{outline:1px solid #d0b67a;outline-offset:1px}
+.set-name{color:#a9d7ac}
 </style></head>
 <body>
 <header class="topbar">
@@ -184,7 +197,7 @@
     <div class="section-head"><div><h1>세계 연대기</h1><p>실제 경제 활동, 이주, 재해, 교전의 기록입니다. 최근 300개 사건을 보관합니다.</p></div><div class="npc-filters"><select id="eventType" aria-label="사건 유형"><option value="">모든 사건</option><option value="world">세계</option><option value="incident">월드 이벤트</option><option value="economy">경제</option><option value="trade">교역</option><option value="faction">세력</option><option value="npc">NPC</option><option value="player">모험가</option></select><input id="eventSearch" placeholder="사건 검색" aria-label="사건 검색"></div></div>
     <section class="panel padded"><div id="chronicle" class="feed chronicle-feed"></div></section>
   </section>
-  <footer><span>FROSTMARCH · v0.13</span><span>로컬 시뮬레이션 · 현실 시간 경과 복원 · 테스트 모드는 별도 복사본</span></footer>
+  <footer><span>FROSTMARCH · v0.14</span><span>로컬 시뮬레이션 · 현실 시간 경과 복원 · 테스트 모드는 별도 복사본</span></footer>
 </main>
 <dialog id="newDialog"><form method="dialog" id="newForm"><h2>새로운 세계 시작</h2><p>현재 세계를 교체합니다. 필요한 경우 먼저 내보내기로 저장하세요. 같은 시드는 같은 초기 NPC와 세계 상태를 생성합니다.</p><label>세계 시드<input id="newSeed" maxlength="80" required></label><div class="dialog-actions"><button value="cancel">취소</button><button type="button" id="randomSeed">무작위 시드</button><button type="button" id="confirmNew" class="primary">세계 생성</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
@@ -443,15 +456,123 @@ const api={TYPES,REASONS,type,init,register,ensure,check,get,score,tier,contacts
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostRelationships=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
 
+/* Original equipment tuning, computed bonuses and role-aware item evaluation.
+ * Sockets and dungeon set membership are derived, so old items keep their IDs. */
+(function(root){
+"use strict";
+const Q=typeof module!=="undefined"&&module.exports?require("./progression"):root.FrostProgress;
+const LABELS={attack:"물리 공격",magic:"마력",stamina:"체력",defense:"방어도",crit:"치명타",haste:"가속",spirit:"정신력",penetration:"관통"};
+const COLORS={red:"붉은색",blue:"푸른색",yellow:"황금색"};
+const colorKeys=Object.keys(COLORS);
+const gem=(name,color,stats,skill,price,inputs)=>({name,color,stats,skill,price,inputs});
+const GEMS={
+ ruby_cut:gem("붉은 칼날석","red",{attack:12},15,18,{gem:2}),
+ amethyst_cut:gem("붉은 비전석","red",{magic:12},15,18,{gem:2}),
+ piercing_cut:gem("화염 관통석","red",{penetration:11},35,26,{gem:2,crystal:1}),
+ sapphire_cut:gem("푸른 생명석","blue",{stamina:12},15,18,{gem:2}),
+ azure_cut:gem("빙벽 수호석","blue",{defense:13},30,22,{gem:2,iron:1}),
+ spirit_cut:gem("깊은 샘의 보석","blue",{spirit:15},35,26,{gem:2,essence:1}),
+ amber_cut:gem("황금 섬광석","yellow",{crit:9},25,22,{gem:2,essence:1}),
+ swift_cut:gem("바람의 황수정","yellow",{haste:12},40,28,{gem:2,crystal:1})
+};
+const enchant=(name,slots,stats,skill,price,inputs)=>({name,slots,stats,skill,price,inputs});
+const body=["head","shoulders","armor","hands","waist","legs","feet"],jewels=["neck","ring1","ring2","charm"];
+const ENCHANTS={
+ rune_edge:enchant("날카로운 서릿날",["weapon","offhand"],{attack:20,penetration:6},20,32,{essence:3,iron:1}),
+ rune_arcane:enchant("깊은 마력의 각인",["weapon","offhand"],{magic:20,spirit:6},20,32,{essence:3,crystal:1}),
+ rune_guard:enchant("철벽의 문장",["offhand","head","shoulders","armor","legs"],{defense:20,stamina:8},30,40,{essence:4,plate:1}),
+ rune_life:enchant("생명의 봉인",body,{stamina:16},15,25,{essence:2,herb:1}),
+ rune_quick:enchant("질풍 문양",["feet","hands","waist"],{haste:18},40,42,{essence:4,crystal:1}),
+ rune_focus:enchant("집중의 문장",jewels,{crit:13},35,36,{essence:3,gem:1}),
+ rune_well:enchant("정수의 샘",["head","shoulders","armor",...jewels],{spirit:20},45,44,{essence:4,frostherb:1}),
+ rune_sunder:enchant("파쇄 문양",["weapon","hands",...jewels],{penetration:18},50,48,{essence:4,frostiron:1})
+};
+const set=(name,two,three)=>({name,two,three});
+const SETS={
+ frostgate:set("서리무덤의 맹세",{defense:18,stamina:12},{defense:24,stamina:18}),
+ ironhall:set("깊은맥의 철심",{defense:20},{stamina:22,attack:14}),
+ whiteharbor:set("폭풍항해자의 유산",{haste:16},{haste:20,crit:12}),
+ ashpeak:set("꺼지지 않는 불씨",{attack:12,magic:12},{attack:18,magic:18,crit:8}),
+ bloodstone:set("붉은 협곡의 용맹",{attack:18},{attack:24,penetration:15}),
+ windcamp:set("돌풍의 노래",{haste:18},{haste:24,penetration:12}),
+ greenbough:set("천년숲의 숨결",{stamina:12,spirit:14},{magic:16,spirit:24}),
+ larkvale:set("첫 노래의 축복",{magic:18},{magic:24,spirit:18}),
+ moonwatch:set("밤하늘의 파수꾼",{crit:14},{crit:18,penetration:16}),
+ palehold:set("잊힌 왕좌의 위엄",{stamina:18,defense:12},{defense:20,stamina:24}),
+ lantern:set("영원한 등불",{magic:14,spirit:12},{magic:20,haste:18}),
+ mistcross:set("새벽안개의 발자국",{penetration:14,crit:8},{penetration:22,haste:12})
+};
+const own=(obj,k)=>Object.hasOwn(obj,k);
+const empty=()=>Object.fromEntries(Object.keys(LABELS).map(k=>[k,0]));
+function addStats(out,stats){for(const [k,n] of Object.entries(stats||{}))if(own(LABELS,k))out[k]+=n;return out}
+function socketColors(i){
+ if(!i||i.rank<3)return [];
+ const id=Number(String(i.uid).slice(1))||0,offset=id%3;
+ return Array.from({length:i.rank-2},(_,j)=>colorKeys[(offset+j)%3]);
+}
+const socketBonus=i=>({stamina:i.rank*2});
+function matched(i){const colors=socketColors(i);return colors.length>0&&colors.every((c,j)=>GEMS[i.gems?.[j]]?.color===c)}
+const setId=i=>i?.unique&&own(Q.LOOT,i.unique)?Q.LOOT[i.unique].city:null;
+function itemStats(i){
+ const out=empty();if(!i)return out;addStats(out,i.stats);out.stamina+=i.enchant*2||0;
+ for(const id of i.gems||[])if(id&&own(GEMS,id))addStats(out,GEMS[id].stats);
+ if(i.rune&&own(ENCHANTS,i.rune))addStats(out,ENCHANTS[i.rune].stats);
+ if(matched(i))addStats(out,socketBonus(i));return out;
+}
+function setCounts(p){const out={};for(const i of Object.values(p.gear)){const id=setId(i);if(id)out[id]=(out[id]||0)+1}return out}
+function setBonuses(counts){const out=empty();for(const [id,n] of Object.entries(counts)){const s=SETS[id];if(s&&n>=2)addStats(out,s.two);if(s&&n>=3)addStats(out,s.three)}return out}
+function totalStats(p){const out=empty();for(const i of Object.values(p.gear))addStats(out,itemStats(i));return addStats(out,setBonuses(setCounts(p)))}
+const WEIGHTS={
+ guardian:{attack:1,magic:.1,stamina:1.6,defense:1.8,crit:.6,haste:1.1,spirit:0,penetration:.6},
+ warden:{attack:1,magic:.35,stamina:1.6,defense:1.8,crit:.6,haste:1.1,spirit:0,penetration:.6},
+ cleric:{attack:0,magic:1.8,stamina:.8,defense:.55,crit:.3,haste:1.4,spirit:1.6,penetration:.25},
+ druid:{attack:0,magic:1.8,stamina:.9,defense:.55,crit:.3,haste:1.4,spirit:1.6,penetration:.25},
+ blade:{attack:1.8,magic:0,stamina:.8,defense:.55,crit:1.4,haste:1.3,spirit:0,penetration:1.1},
+ ranger:{attack:1.8,magic:0,stamina:.8,defense:.55,crit:1.4,haste:1.3,spirit:0,penetration:1.1},
+ mage:{attack:0,magic:1.8,stamina:.8,defense:.55,crit:1.4,haste:1.3,spirit:1,penetration:1.1},
+ shadow:{attack:0,magic:1.8,stamina:.8,defense:.55,crit:1.4,haste:1.3,spirit:1,penetration:1.1}
+};
+function rating(p,stats){const w=WEIGHTS[p.classId];return Object.keys(LABELS).reduce((n,k)=>n+(stats[k]||0)*(w[k]||0),0)}
+function upgradeDelta(p,i){
+ const old=p.gear[i.slot],counts=setCounts(p),before=setBonuses(counts),a=setId(old),b=setId(i);
+ if(a)counts[a]--;if(b)counts[b]=(counts[b]||0)+1;
+ return Math.round((rating(p,itemStats(i))-rating(p,itemStats(old))+rating(p,setBonuses(counts))-rating(p,before))*10)/10;
+}
+function canSocket(i,index,id){return !!(i&&own(GEMS,id)&&Number.isInteger(index)&&index>=0&&index<socketColors(i).length&&i.gems?.[index]!==id)}
+function canRune(i,id){return !!(i&&i.rank>=2&&own(ENCHANTS,id)&&ENCHANTS[id].slots.includes(i.slot)&&i.rune!==id)}
+function socket(i,index,id){if(!canSocket(i,index,id))throw Error("보석 또는 소켓 조건 오류");i.gems??=socketColors(i).map(()=>null);i.gems[index]=id}
+function rune(i,id){if(!canRune(i,id))throw Error("마법부여 조건 오류");i.rune=id}
+function valid(i){
+ if(i.gems!==undefined&&(!Array.isArray(i.gems)||i.gems.length!==socketColors(i).length||i.gems.some(id=>id!==null&&!own(GEMS,id))))throw Error("장비 보석 저장 오류");
+ if(i.rune!==undefined&&(!own(ENCHANTS,i.rune)||i.rank<2||!ENCHANTS[i.rune].slots.includes(i.slot)))throw Error("마법부여 저장 오류");
+ for(const k of ["haste","spirit","penetration"])if(i.stats[k]!==undefined&&(!Number.isSafeInteger(i.stats[k])||i.stats[k]<0||i.stats[k]>500))throw Error("장비 보조 능력치 오류");
+ return i;
+}
+const enhancementValue=i=>(i.gems||[]).reduce((n,id)=>n+(id?GEMS[id]?.price||0:0),0)+(i.rune?ENCHANTS[i.rune]?.price||0:0)+i.enchant*8;
+function opportunities(p,id){
+ const g=GEMS[id],r=ENCHANTS[id];if(!g&&!r)return [];
+ const list=[];
+ for(const [slot,i] of Object.entries(p.gear)){
+  if(g){for(const [idx,color] of socketColors(i).entries())if(!i.gems?.[idx]){const score=rating(p,g.stats)+(color===g.color?4:0);if(score>0)list.push({slot,index:idx,id,kind:"gem",score})}}
+  else if(!i.rune&&canRune(i,id)){const score=rating(p,r.stats);if(score>0)list.push({slot,id,kind:"rune",score})}
+ }
+ return list.sort((a,b)=>b.score-a.score);
+}
+const api={LABELS,COLORS,GEMS,ENCHANTS,SETS,WEIGHTS,empty,addStats,socketColors,socketBonus,matched,setId,itemStats,setCounts,setBonuses,totalStats,rating,upgradeDelta,canSocket,canRune,socket,rune,valid,enhancementValue,opportunities};
+if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostEquipment=api;
+})(typeof globalThis!=="undefined"?globalThis:this);
+
 /* Persistent personal inventories, professions and a local double-entry auction market. */
 (function(root){
 "use strict";
 const T=typeof module!=="undefined"&&module.exports?require("./clock"):root.FrostClock;
 const Q=typeof module!=="undefined"&&module.exports?require("./progression"):root.FrostProgress;
+const EQ=typeof module!=="undefined"&&module.exports?require("./equipment"):root.FrostEquipment;
 const Rel=typeof module!=="undefined"&&module.exports?require("./relationships"):root.FrostRelationships;
 const SLOTS={weapon:"주무기",offhand:"보조무기",head:"머리",shoulders:"어깨",armor:"가슴",hands:"손",waist:"허리",legs:"다리",feet:"발",neck:"목",ring1:"반지 1",ring2:"반지 2",charm:"장신구"};
 const QUALITY=["일반","고급","정예","희귀","영웅","전설"], TYPES={guardian:"판금",warden:"판금",cleric:"천",druid:"가죽",blade:"가죽",ranger:"사슬",mage:"천",shadow:"천"};
 const M={copper:["구리 광석",3],iron:["철 광석",5],frostiron:["서리철 광석",11],herb:["은잎 약초",3],frostherb:["설원 약초",7],hide:["가죽",4],thickhide:["두꺼운 가죽",8],cloth:["아마포",3],frostcloth:["서리 직물",8],gem:["원석",7],essence:["마력 가루",6],crystal:["서리 수정",13],potion:["회복 물약",12],elixir:["전투 비약",22],scroll:["강화 주문서",26],plate:["정련 금속",10]};
+for(const [id,d] of Object.entries({...EQ.GEMS,...EQ.ENCHANTS}))M[id]=[d.name,d.price];
 const PROF={mining:["채광",1],herbalism:["약초 채집",1],skinning:["무두질",1],smith:["대장기술",0],leather:["가죽세공",0],tailor:["재봉",0],alchemy:["연금술",0],jewel:["보석세공",0],enchant:["마법부여",0],engineering:["기계공학",0]};
 const recipes=[];
 function R(prof,skill,name,inputs,out){recipes.push({id:"r"+(recipes.length+1),prof,skill,name,inputs,out})}
@@ -477,6 +598,8 @@ R("enchant",40,"정령 부적",{essence:4,crystal:1},{slot:"charm",type:"공용"
 R("engineering",1,"구리 조준경",{copper:3,gem:1},{slot:"charm",type:"공용"});
 R("engineering",25,"기계식 장궁",{plate:2,hide:2},{slot:"weapon",type:"원거리"});
 R("engineering",55,"마력 집속기",{crystal:2,plate:2},{slot:"offhand",type:"마법"});
+for(const [id,d] of Object.entries(EQ.GEMS))R("jewel",d.skill,d.name,d.inputs,{material:id,qty:1});
+for(const [id,d] of Object.entries(EQ.ENCHANTS))R("enchant",d.skill,d.name,d.inputs,{material:id,qty:1});
 const REC=Object.fromEntries(recipes.map(r=>[r.id,r])), combos=[["mining","smith"],["herbalism","alchemy"],["skinning","leather"],["tailor","enchant"],["mining","jewel"],["mining","engineering"],["skinning","herbalism"]];
 const armor=new Set(["head","shoulders","armor","hands","waist","legs","feet"]);
 const spell=p=>["cleric","druid","mage","shadow"].includes(p.classId);
@@ -490,7 +613,9 @@ function typeFor(p,slot){return armor.has(slot)?TYPES[p.classId]:slot==="weapon"
 function statsFor(power,type,slot){return {attack:["근접","원거리","판금","사슬","가죽","공용"].includes(type)?Math.ceil(power*.55):0,magic:["마법","천","가죽","공용"].includes(type)?Math.ceil(power*.55):0,stamina:Math.ceil(power*.36),defense:armor.has(slot)||type==="방어"?Math.ceil(power*.65):Math.ceil(power*.12),crit:Math.floor(power*.12)}}
 function make(w,p,slot,level,rank,source="전리품",custom={}){
  const type=custom.type||typeFor(p,slot),power=custom.power??Math.max(2,Math.min(95,Math.floor(level*1.15+rank*5+2+rand(w,4))));
- return {uid:"i"+(++w.social.economy.seq),slot,type,rank,power,label:custom.label||QUALITY[rank]+" "+SLOTS[slot],level:Math.max(1,Math.min(30,custom.level??level-2)),ilvl:level+rank*3,stats:statsFor(power,type,slot),source,maker:custom.maker||null,enchant:0};
+ const uid="i"+(++w.social.economy.seq),stats=statsFor(power,type,slot);
+ if(rank>=3){const extra=["haste","spirit","penetration"];const k=extra[Number(uid.slice(1))%3];stats[k]=Math.ceil(power*.16);if(rank>=5)stats[extra[(Number(uid.slice(1))+1)%3]]=Math.ceil(power*.08)}
+ return {uid,slot,type,rank,power,label:custom.label||QUALITY[rank]+" "+SLOTS[slot],level:Math.max(1,Math.min(30,custom.level??level-2)),ilvl:level+rank*3,stats,source,maker:custom.maker||null,enchant:0};
 }
 function enrich(w,p,i){return make(w,p,i.slot,p.level,i.rank,"기존 장비",{power:i.power,label:i.label,type:typeFor(p,i.slot),level:1})}
 function initPlayer(w,p,index,legacy=false){
@@ -504,12 +629,12 @@ const qty=(p,k)=>p.materials[k]||0;
 function add(p,k,n){const v=qty(p,k)+n;if(v<0||!M[k]||!Number.isSafeInteger(v))throw Error("재료 수량 오류");p.materials[k]=v;if(!v)delete p.materials[k]}
 const compatible=(p,i)=>p.level>=i.level&&(i.type==="공용"||i.type===TYPES[p.classId]||(!armor.has(i.slot)&&(i.type===typeFor(p,i.slot)||i.type==="방어"&&["guardian","warden"].includes(p.classId))));
 const power=p=>Math.round(Object.values(p.gear).reduce((a,i)=>a+(i?i.power+i.enchant*2:0),0)/13*3);
-function totalStats(p){const out={attack:0,magic:0,stamina:0,defense:0,crit:0};for(const i of Object.values(p.gear))if(i)for(const k in out)out[k]+=i.stats[k]+(k==="stamina"?i.enchant*2:0);return out}
+const totalStats=EQ.totalStats;
 function combat(p,w){const s=totalStats(p);return power(p)+Math.round((spell(p)?s.magic:s.attack)/40)+((w.clock?p.buffs.elixirUntilAt>w.clock.now:p.buffs.elixirUntil>=w.day)?8:0)}
 const capacity=p=>p.bag.length<40||p.mail.length<160;
 const reserved=(w,p)=>w.social.listings.filter(l=>l.kind==="gear"&&(l.seller===p.id||l.bid?.player===p.id)).length;
 const canReceive=(w,p)=>p.id!=="self"||p.bag.length+p.mail.length+reserved(w,p)<200;
-function receive(w,p,i,auto=true){if(auto&&p.id!=="self"&&compatible(p,i)&&i.power>(p.gear[i.slot]?.power||0)){const old=p.gear[i.slot];p.gear[i.slot]=i;if(old)receive(w,p,old,false);return true}if(p.bag.length<40)p.bag.push(i);else if(p.id==="self"&&p.mail.length<160)p.mail.push(i);else if(p.id!=="self"){if(i.unique){const junk=p.bag.findIndex(x=>!x.unique);const idx=junk>=0?junk:p.bag.findIndex((x,n)=>p.bag.some((y,m)=>n!==m&&x.unique===y.unique));const old=p.bag.splice(idx>=0?idx:0,1)[0];add(p,"essence",1+old.rank);p.bag.push(i)}else add(p,"essence",1)}else return false;return true}
+function receive(w,p,i,auto=true){if(auto&&p.id!=="self"&&compatible(p,i)&&EQ.upgradeDelta(p,i)>0){const old=p.gear[i.slot];p.gear[i.slot]=i;if(old)receive(w,p,old,false);return true}if(p.bag.length<40)p.bag.push(i);else if(p.id==="self"&&p.mail.length<160)p.mail.push(i);else if(p.id!=="self"){if(i.unique){const junk=p.bag.findIndex(x=>!x.unique);const idx=junk>=0?junk:p.bag.findIndex((x,n)=>p.bag.some((y,m)=>n!==m&&x.unique===y.unique));const old=p.bag.splice(idx>=0?idx:0,1)[0];add(p,"essence",1+old.rank);p.bag.push(i)}else add(p,"essence",1)}else return false;return true}
 function adventure(w,p,dungeon=false){add(p,rand(w,3)===0?"essence":p.level>=18?"frostcloth":"cloth",1+rand(w,dungeon?5:3));if(dungeon)add(p,rand(w,2)?"gem":"crystal",1+rand(w,2));if(dungeon||rand(w,4)===0){let slot=Object.keys(SLOTS)[rand(w,13)],rank=Math.min(5,Math.floor((p.level+(dungeon?6:0)+rand(w,5))/7));if(canReceive(w,p))receive(w,p,make(w,p,slot,p.level,rank,dungeon?"던전":"필드"));}}
 function learn(w,p,k){if(!PROF[k]||p.professions[k]||Object.keys(p.professions).length>=2||p.gold<10)throw Error("전문 기술은 2개까지, 습득 비용은 10금입니다.");p.gold=round(p.gold-10);w.cities[p.city].treasury=round(w.cities[p.city].treasury+10);p.professions[k]=1;log(w,p,PROF[k][0]+" 습득")}
 function gather(w,p,k){if(!PROF[k]?.[1]||!p.professions[k])return false;const skill=p.professions[k],north=["frostgate","ironhall","whiteharbor"].includes(p.city),high=skill>=25&&(north||rand(w,3)===0);
@@ -522,7 +647,7 @@ function craft(w,p,r){if(!canCraft(p,r)||r.out.slot&&!canReceive(w,p))return fal
 const name=l=>l.kind==="gear"?l.item.label:M[l.material][0];
 const nextBid=l=>l.bid?round(l.bid.amount+Math.max(1,Math.ceil(l.bid.amount*.05))):l.minBid;
 const estimate=(w,k)=>{const h=w.social.economy.history.filter(x=>x.material===k).slice(0,18);return h.length?round(h.reduce((a,x)=>a+x.price/x.qty,0)/h.length):M[k][1]};
-const gearPrice=i=>Math.max(4,Math.round(i.power*(1.1+i.rank*.25)*(i.unique?1.45:1)));
+const gearPrice=i=>Math.max(4,Math.round(i.power*(1.1+i.rank*.25)*(i.unique?1.45:1)+EQ.enhancementValue(i)*.8));
 function list(w,p,kind,key,n,price,minBid,duration=12){
  if(w.social.listings.length>=240||w.social.listings.filter(l=>l.seller===p.id).length>=8||p.travel||!p.online)return false;
  price=Number(price);minBid=Number(minBid);n=Number(n);duration=Number(duration);if(w.clock&&[3,7].includes(duration))duration=24;
@@ -544,17 +669,29 @@ function buy(w,p,id){const l=w.social.listings.find(x=>x.id===id);return !!(l&&l
 function bid(w,p,id){const l=w.social.listings.find(x=>x.id===id);if(!l||l.seller===p.id||l.bid?.player===p.id||!p.online||p.travel||T.expiry(w,l)||w.social.listings.filter(x=>x.bid?.player===p.id).length>=8)return false;const n=nextBid(l);if(n>=l.price||p.gold<n||l.kind==="gear"&&p.id==="self"&&!canReceive(w,p))return false;if(l.bid){const prev=get(w,l.bid.player);prev.gold=round(prev.gold+l.bid.amount);log(w,prev,name(l)+" 상위 입찰 · 예치금 반환");Rel.remember(w,p,prev,"rival",name(l))}p.gold=round(p.gold-n);l.bid={player:p.id,amount:n};w.social.economy.stats.bids++;log(w,p,name(l)+" 입찰 · "+n+"금");return true}
 function cancel(w,p,id){const l=w.social.listings.find(x=>x.id===id);if(!l||l.seller!==p.id||l.bid||!deliver(w,p,l))return false;w.social.listings=w.social.listings.filter(x=>x.id!==id);return true}
 function expire(w){for(const l of [...w.social.listings])if(T.expiry(w,l)){const p=get(w,l.seller);if(l.bid)settle(w,l,get(w,l.bid.player),l.bid.amount,true);else cancel(w,p,l.id)}}
-function botTurn(w,p){const merchant=p.style==="채집·거래"||p.temperament==="merchant";if(p.energy<65&&qty(p,"potion")){add(p,"potion",-1);p.energy=Math.min(100,p.energy+30)}if((w.clock?!(p.buffs.elixirUntilAt>w.clock.now):p.buffs.elixirUntil<w.day)&&qty(p,"elixir")){add(p,"elixir",-1);p.buffs.elixirUntil=w.day+3;if(w.clock)p.buffs.elixirUntilAt=w.clock.now+30*T.MINUTE}if(qty(p,"scroll")&&rand(w,4)===0){const it=Object.values(p.gear).filter(i=>i.enchant<5).sort((a,b)=>b.power-a.power)[0];if(it){add(p,"scroll",-1);it.enchant++}}if(rand(w,100)>(merchant?88:44))return false;
- const offers=w.social.listings.filter(l=>l.seller!==p.id&&l.price<p.gold*.55);if(rand(w,9)===0){const consumable=offers.find(l=>l.kind==="stack"&&["potion","elixir","scroll"].includes(l.material)&&qty(p,l.material)<2);if(consumable&&buy(w,p,consumable.id)){p.activity="소모품 경매 구매";return true}}const collectible=offers.find(l=>l.kind==="gear"&&l.item.unique&&!p.progress.collection[l.item.unique]);if(collectible&&rand(w,10)===0&&buy(w,p,collectible.id)){p.activity="고유 수집품 경매 구매";return true}const better=offers.filter(l=>l.kind==="gear"&&compatible(p,l.item)&&l.item.power>(p.gear[l.item.slot]?.power||0));if(better.length&&rand(w,4)===0){better.sort((a,b)=>a.price-b.price||Rel.score(w,p,b.seller)-Rel.score(w,p,a.seller)||a.id.localeCompare(b.id));if(rand(w,4)===0&&bid(w,p,better[0].id)){p.activity="장비 경매 입찰";return true}if(buy(w,p,better[0].id)){p.activity="경매장 장비 구입";return true}}
+function enhanceBot(w,p){
+ const choices=Object.keys(p.materials).filter(id=>qty(p,id)>0&&(Object.hasOwn(EQ.GEMS,id)||Object.hasOwn(EQ.ENCHANTS,id))).flatMap(id=>EQ.opportunities(p,id).slice(0,1));
+ if(!choices.length)return false;const x=choices.sort((a,b)=>b.score-a.score)[0];
+ if(x.kind==="gem")EQ.socket(p.gear[x.slot],x.index,x.id);else EQ.rune(p.gear[x.slot],x.id);
+ add(p,x.id,-1);log(w,p,M[x.id][0]+" 장비 적용");return true;
+}
+function botTurn(w,p){enhanceBot(w,p);const merchant=p.style==="채집·거래"||p.temperament==="merchant";if(p.energy<65&&qty(p,"potion")){add(p,"potion",-1);p.energy=Math.min(100,p.energy+30)}if((w.clock?!(p.buffs.elixirUntilAt>w.clock.now):p.buffs.elixirUntil<w.day)&&qty(p,"elixir")){add(p,"elixir",-1);p.buffs.elixirUntil=w.day+3;if(w.clock)p.buffs.elixirUntilAt=w.clock.now+30*T.MINUTE}if(qty(p,"scroll")&&rand(w,4)===0){const it=Object.values(p.gear).filter(i=>i.enchant<5).sort((a,b)=>b.power-a.power)[0];if(it){add(p,"scroll",-1);it.enchant++}}if(rand(w,100)>(merchant?88:44))return false;
+ const offers=w.social.listings.filter(l=>l.seller!==p.id&&l.price<p.gold*.55);if(rand(w,9)===0){const consumable=offers.find(l=>l.kind==="stack"&&(["potion","elixir","scroll"].includes(l.material)||EQ.opportunities(p,l.material).length>0)&&qty(p,l.material)<2);if(consumable&&buy(w,p,consumable.id)){p.activity="소모품 경매 구매";return true}}const collectible=offers.find(l=>l.kind==="gear"&&l.item.unique&&!p.progress.collection[l.item.unique]);if(collectible&&rand(w,10)===0&&buy(w,p,collectible.id)){p.activity="고유 수집품 경매 구매";return true}const better=offers.filter(l=>l.kind==="gear"&&compatible(p,l.item)&&EQ.upgradeDelta(p,l.item)>0);if(better.length&&rand(w,4)===0){better.sort((a,b)=>a.price-b.price||Rel.score(w,p,b.seller)-Rel.score(w,p,a.seller)||a.id.localeCompare(b.id));if(rand(w,4)===0&&bid(w,p,better[0].id)){p.activity="장비 경매 입찰";return true}if(buy(w,p,better[0].id)){p.activity="경매장 장비 구입";return true}}
  if(p.bag.length&&rand(w,3)===0){const it=p.bag[0],price=gearPrice(it);if(list(w,p,"gear",it.uid,1,price,Math.max(1,Math.floor(price*.72)),7)){p.activity="장비 경매 등록";return true}if(p.bag.length>25){p.bag.shift();add(p,"essence",1)}}
  const rs=recipes.filter(r=>p.professions[r.prof]>=r.skill).sort((a,b)=>b.skill-a.skill);
- if(rs.length&&rand(w,3)!==0){const ready=rs.filter(r=>canCraft(p,r));if(ready.length&&rand(w,4)!==0)return craft(w,p,ready[0]);const r=rs.find(r=>!canCraft(p,r));if(r){const need=Object.keys(r.inputs).filter(k=>qty(p,k)<r.inputs[k]);const supply=offers.filter(l=>l.kind==="stack"&&need.includes(l.material)&&l.price/l.qty<=estimate(w,l.material)*1.8).sort((a,b)=>a.price/a.qty-b.price/b.qty||Rel.score(w,p,b.seller)-Rel.score(w,p,a.seller)||a.id.localeCompare(b.id));if(supply.length){if(rand(w,5)===0&&bid(w,p,supply[0].id)){p.activity="재료 경매 입찰";return true}if(buy(w,p,supply[0].id)){p.activity="제작 재료 구매";return true}}}}
+ if(rs.length&&rand(w,3)!==0){const ready=rs.filter(r=>canCraft(p,r));if(ready.length&&rand(w,4)!==0)return craft(w,p,ready[rand(w,Math.min(3,ready.length))]);const r=rs.find(r=>!canCraft(p,r));if(r){const need=Object.keys(r.inputs).filter(k=>qty(p,k)<r.inputs[k]);const supply=offers.filter(l=>l.kind==="stack"&&need.includes(l.material)&&l.price/l.qty<=estimate(w,l.material)*1.8).sort((a,b)=>a.price/a.qty-b.price/b.qty||Rel.score(w,p,b.seller)-Rel.score(w,p,a.seller)||a.id.localeCompare(b.id));if(supply.length){if(rand(w,5)===0&&bid(w,p,supply[0].id)){p.activity="재료 경매 입찰";return true}if(buy(w,p,supply[0].id)){p.activity="제작 재료 구매";return true}}}}
  const needed=new Set(rs.flatMap(r=>Object.keys(r.inputs))), excess=Object.keys(p.materials).filter(k=>qty(p,k)>=(needed.has(k)?10:4));if(excess.length&&rand(w,3)!==0){const k=excess.sort((a,b)=>qty(p,b)-qty(p,a))[0],n=Math.min(8,qty(p,k)-(needed.has(k)?5:1)),price=Math.max(2,Math.round(n*estimate(w,k)*(.85+rand(w,5)*.07)));if(list(w,p,"stack",k,n,price,Math.max(1,Math.floor(price*.75)),7)){p.activity=M[k][0]+" 경매 등록";return true}}
  const g=Object.keys(p.professions).filter(k=>PROF[k][1]);if(g.length)return gather(w,p,g[rand(w,g.length)]);return false
 }
 function action(w,p,a,arg){
  const ok=(v,msg)=>{if(!v)throw Error(msg);return "완료했습니다."};
  const ready=()=>{if(p.party||p.travel||T.used(w,p)||p.energy<10)throw Error("활동 중이거나 기력이 부족합니다.")};
+ if(a==="socketGem"||a==="applyRune"){
+  if(T.busy(p))throw Error("이동·전투·활동이 끝난 뒤 장비를 변경하세요.");
+  const args=typeof arg==="string"?arg.split("|"):[],slot=args[0],it=Object.hasOwn(SLOTS,slot)?p.gear[slot]:null;
+  if(a==="socketGem"){const index=Number(args[1]),id=args[2];if(args.length!==3||!/^\d+$/.test(args[1])||!EQ.canSocket(it,index,id)||!qty(p,id))throw Error("보석, 소켓 또는 보유 수량을 확인하세요.");EQ.socket(it,index,id);add(p,id,-1);return "보석 장착 완료"}
+  const id=args[1];if(args.length!==2||!EQ.canRune(it,id)||!qty(p,id))throw Error("마법부여, 장비 조건 또는 보유 수량을 확인하세요.");EQ.rune(it,id);add(p,id,-1);return "마법부여 완료";
+ }
  if(a==="equip"){const i=p.bag.findIndex(x=>x.uid===arg);if(i<0||!compatible(p,p.bag[i])||p.party||p.travel)throw Error("장착 조건 또는 현재 활동을 확인하세요.");const it=p.bag.splice(i,1)[0],old=p.gear[it.slot];p.gear[it.slot]=it;if(old)p.bag.push(old);return "장비 장착 완료"}
  if(a==="salvage"){const i=p.bag.findIndex(x=>x.uid===arg);if(i<0)throw Error("분해할 장비를 선택하세요.");const it=p.bag.splice(i,1)[0];add(p,"essence",1+it.rank);return "마력 가루 "+(1+it.rank)+"개 획득"}
  if(a==="learn"){if(p.travel||p.party)throw Error("거점에서 습득하세요.");learn(w,p,arg);return "전문 기술 습득 완료"}
@@ -572,11 +709,11 @@ function action(w,p,a,arg){
  return null;
 }
 function check(w){const s=w.social,e=s.economy,ids=new Set(),finite=n=>Number.isFinite(n)&&n>=0;if(!e||!Number.isSafeInteger(e.seq)||!Number.isInteger(e.rng)||e.rng<1||e.rng>4294967295||!Array.isArray(e.history)||e.history.length>240||Object.values(e.stats||{}).some(n=>!finite(n)))throw Error("경제 저장 오류");
- const item=i=>{if(!i||!SLOTS[i.slot]||!/^i\d+$/.test(i.uid)||ids.has(i.uid)||Number(i.uid.slice(1))>e.seq||!Number.isInteger(i.rank)||i.rank<0||i.rank>5||!finite(i.power)||i.power<2||i.power>95||!Number.isInteger(i.level)||i.level<1||i.level>30||typeof i.label!=="string"||i.label.length>100||!Number.isInteger(i.enchant)||i.enchant<0||i.enchant>5||typeof i.type!=="string"||!i.stats||["attack","magic","stamina","defense","crit"].some(k=>!finite(i.stats[k])))throw Error("장비 데이터 오류");ids.add(i.uid)};
+ const item=i=>{if(!i||!SLOTS[i.slot]||!/^i\d+$/.test(i.uid)||ids.has(i.uid)||Number(i.uid.slice(1))>e.seq||!Number.isInteger(i.rank)||i.rank<0||i.rank>5||!finite(i.power)||i.power<2||i.power>95||!Number.isInteger(i.level)||i.level<1||i.level>30||typeof i.label!=="string"||i.label.length>100||!Number.isInteger(i.enchant)||i.enchant<0||i.enchant>5||typeof i.type!=="string"||!i.stats||["attack","magic","stamina","defense","crit"].some(k=>!finite(i.stats[k])))throw Error("장비 데이터 오류");EQ.valid(i);ids.add(i.uid)};
  for(const p of s.players){if(!p.gear||!p.materials||!p.professions||Object.keys(p.professions).length>2||Object.entries(p.professions).some(([k,v])=>!PROF[k]||!Number.isInteger(v)||v<1||v>100)||Object.entries(p.materials).some(([k,v])=>!M[k]||!Number.isSafeInteger(v)||v<0)||!Array.isArray(p.mail)||p.mail.length>160||!p.buffs||!finite(p.buffs.elixirUntil)||!finite(p.crafted)||p.id==="self"&&p.bag.length+p.mail.length+reserved(w,p)>200)throw Error("전문 기술 또는 재료 데이터 오류");for(const k of Object.keys(SLOTS)){const i=p.gear[k];if(i?.slot!==k)throw Error("장비 슬롯 오류");item(i)}for(const i of [...p.bag,...p.mail])item(i)}
  const lots=new Set();for(const l of s.listings){if(!l||typeof l.id!=="string"||lots.has(l.id)||!get(w,l.seller)||!w.cities[l.city]||!Number.isInteger(l.price)||l.price<1||!Number.isInteger(l.minBid)||l.minBid<1||l.minBid>l.price||!Number.isInteger(l.qty)||l.qty<1||l.qty>100||!Number.isInteger(l.expires)||T.expiry(w,l)||l.bid&&(!get(w,l.bid.player)||l.bid.player===l.seller||!finite(l.bid.amount)||l.bid.amount<l.minBid||l.bid.amount>=l.price))throw Error("경매 데이터 오류");lots.add(l.id);if(l.kind==="gear"&&l.qty===1)item(l.item);else if(l.kind!=="stack"||!M[l.material])throw Error("경매 품목 오류")}
 }
-const api={SLOTS,QUALITY,TYPES,M,PROF,recipes,REC,init,initPlayer,migrate,make,qty,add,compatible,canReceive,receive,power,totalStats,combat,adventure,canCraft,craft,gather,learn,fee,estimate,gearPrice,name,nextBid,list,buy,bid,cancel,expire,botTurn,action,check};
+const api={equipment:EQ,SLOTS,QUALITY,TYPES,M,PROF,recipes,REC,init,initPlayer,migrate,make,qty,add,compatible,canReceive,receive,power,totalStats,combat,adventure,canCraft,craft,gather,learn,fee,estimate,gearPrice,name,nextBid,list,buy,bid,cancel,expire,botTurn,action,check};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostItems=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
 
@@ -706,7 +843,8 @@ function damage(hp,amount){const dealt=Math.min(hp,Math.max(0,Math.round(amount)
 function restore(hp,max,amount){return Math.min(max-hp,Math.max(0,Math.round(amount)))}
 function strike(b,source,target,amount,{fixed=false}={}){
  const crit=!fixed&&random(b)<source.crit,variance=fixed?1:.88+random(b)*.24;
- const mitigation=fixed?1:1-Math.min(.60,target.defense/(target.defense+200));
+ const defense=fixed?0:target.defense*(1-Math.min(.5,(source.gearBonus?.penetration||0)/300));
+ const mitigation=fixed?1:1-Math.min(.60,defense/(defense+200));
  const result=damage(target.hp,amount*variance*(crit?1.5:1)*mitigation);
  target.hp=result.hp;return {amount:result.dealt,crit}
 }
@@ -718,14 +856,16 @@ function guardRound(playerHp,enemyHp,base,defend,guardHit,guardBlocked){
  const hit=strike(null,player,enemy,player.hp===0?0:defend?Math.ceil(base*.65):base,{fixed:true}).amount;
  return {playerHp:player.hp,enemyHp:enemy.hp,taken,hit};
 }
+const spiritRegen=(classId,bonus)=>SPELL.has(classId)?Math.min(10,Math.floor((bonus?.spirit||0)/20)):0;
 function fighter(p,stats,role,buff=0){
  const lvl=p.level,magic=SPELL.has(p.classId),kit=C.get(p.classId),talents={...C.buildFor(p)},m=C.mods(p.classId,talents);
+ const gearBonus=Object.fromEntries(["haste","spirit","penetration"].map(k=>[k,clamp(Math.round(stats[k]||0),0,300)]));
  const maxHp=Math.round((88+lvl*5+stats.stamina*.72)*(1+m.hp)),maxResource=kit.max+m.max;
  return {id:p.id,name:p.nick,role,level:lvl,classId:p.classId,talents,hp:maxHp,maxHp,
   attack:Math.round((9+lvl*1.6+(magic?stats.magic:stats.attack)*.17+buff)*(1+m.attack)),
   defense:Math.round((stats.defense+(role==="tank"?lvl*3:0))*(1+m.defense)),crit:clamp(clamp(.05+stats.crit/400,.05,.35)+m.crit,.05,.42),
   heal:Math.round((10+lvl*2+stats.magic*.17)*(1+m.heal)),tactic:"attack",threat:0,damage:0,healing:0,taken:0,
-  resource:Math.min(maxResource,kit.start),maxResource,regen:kit.regen+m.regen,cooldowns:{},queued:null};
+  resource:Math.min(maxResource,kit.start),maxResource,regen:kit.regen+m.regen+spiritRegen(p.classId,gearBonus),...(Object.values(gearBonus).some(Boolean)?{gearBonus}:{}),cooldowns:{},queued:null};
 }
 function create({kind,actors,level,name,heroic=false,seed,startedAt=0,endsAt=0,cooperation=0}){
  const dungeon=kind==="dungeon",limit=dungeon?(heroic?16:12):15;
@@ -773,7 +913,8 @@ function availability(b,a,s,projected){
  if(s.type!=="damage"&&!live.some(x=>x.hp<x.maxHp))return "치유 대상 없음";
  return "";
 }
-function skillReady(b,a,id,projected=true){return availability(b,a,a&&C.ability(a.classId,a.talents||{},id),projected)}
+function ability(a,id){const s=C.ability(a.classId,a.talents||{},id);return s?{...s,cd:Math.max(1,s.cd-Math.min(2,Math.floor((a.gearBonus?.haste||0)/45)))}:null}
+function skillReady(b,a,id,projected=true){return availability(b,a,a&&ability(a,id),projected)}
 function queue(b,id,skillId){
  const a=b?.actors.find(a=>a.id===id);
  if(!a||b.version!==2||b.result||!a.hp)throw Error("새 전투에서 스킬을 사용할 수 있습니다.");
@@ -783,8 +924,8 @@ function queue(b,id,skillId){
 }
 function chooseSkill(b,a,target,live){
  const queued=a.queued;a.queued=null;
- if(queued&&!skillReady(b,a,queued,false))return C.ability(a.classId,a.talents,queued);
- const available=C.get(a.classId).skills.filter(s=>s.level<=a.level).map(s=>C.ability(a.classId,a.talents,s.id)).filter(s=>!availability(b,a,s,false));
+ if(queued&&!skillReady(b,a,queued,false))return ability(a,queued);
+ const available=C.get(a.classId).skills.filter(s=>s.level<=a.level).map(s=>ability(a,s.id)).filter(s=>!availability(b,a,s,false));
  const lowest=target.hp/target.maxHp;
  if(a.role==="heal"&&lowest<.80){
   const wave=available.find(s=>s.type==="wave"&&live.filter(t=>t.hp<t.maxHp*.80).length>=2);
@@ -857,19 +998,20 @@ function valid(b,kind,ids){
  if(!unit(b.enemy)||b.actors.some(a=>!unit(a)||!names.delete(a.id)||!ROLES.includes(a.role)||!n(a.level,30)||!a.level||!TACTICS.includes(a.tactic)||!n(a.heal,100000)||["threat","damage","healing","taken"].some(k=>!n(a[k],1000000))))throw Error("공통 전투 참여자 오류");
  if(b.version===2)for(const a of b.actors){
   C.validate(a.classId,a.level,a.talents);const k=C.get(a.classId),m=C.mods(a.classId,a.talents);
-  if(a.maxResource!==k.max+m.max||a.regen!==k.regen+m.regen||!n(a.resource,a.maxResource)||!a.cooldowns||typeof a.cooldowns!=="object"||Array.isArray(a.cooldowns)||Object.keys(a.cooldowns).some(id=>{const s=C.ability(a.classId,a.talents,id);return !s||s.level>a.level||!n(a.cooldowns[id],b.round+s.cd)})||a.queued!==null&&(!C.ability(a.classId,a.talents,a.queued)||C.ability(a.classId,a.talents,a.queued).level>a.level||b.result))throw Error("직업 전투 자원·스킬 저장 오류");
+  if(a.gearBonus!==undefined&&(!a.gearBonus||Object.keys(a.gearBonus).length!==3||["haste","spirit","penetration"].some(k=>!n(a.gearBonus[k],300))))throw Error("전투 장비 능력치 오류");
+  if(a.maxResource!==k.max+m.max||a.regen!==k.regen+m.regen+spiritRegen(a.classId,a.gearBonus)||!n(a.resource,a.maxResource)||!a.cooldowns||typeof a.cooldowns!=="object"||Array.isArray(a.cooldowns)||Object.keys(a.cooldowns).some(id=>{const s=ability(a,id);return !s||s.level>a.level||!n(a.cooldowns[id],b.round+s.cd)})||a.queued!==null&&(!ability(a,a.queued)||ability(a,a.queued).level>a.level||b.result))throw Error("직업 전투 자원·스킬 저장 오류");
  }
  const dead=b.actors.every(a=>!a.hp);
  if(b.result==="win"?b.enemy.hp!==0:b.result==="loss"?!dead||!b.enemy.hp:b.result==="timeout"?b.round!==b.limit||dead||!b.enemy.hp:dead||!b.enemy.hp||b.round>=b.limit)throw Error("공통 전투 결과 오류");
  for(const [i,l] of b.log.entries())if(!l||l.round!==i+1||!Array.isArray(l.entries)||l.entries.length>(b.version===2?24:12)||l.entries.some(e=>!e||!["enemy",...ids].includes(e.actor)||!["enemy",...ids].includes(e.target)||!["damage","heal"].includes(e.type)||!n(e.amount,100000)||typeof e.crit!=="boolean"))throw Error("공통 전투 기록 오류");
  if(b.version===2)for(const l of b.log){
   if(!Array.isArray(l.casts)||l.casts.length>b.actors.length||new Set(l.casts.map(c=>c?.actor)).size!==l.casts.length)throw Error("스킬 사용 기록 오류");
-  for(const c of l.casts){const a=b.actors.find(a=>a.id===c?.actor),s=a&&C.ability(a.classId,a.talents,c.skill);if(!s||s.level>a.level||c.cost!==s.cost||!n(c.resource,a.maxResource))throw Error("스킬 사용 기록 오류")}
+  for(const c of l.casts){const a=b.actors.find(a=>a.id===c?.actor),s=a&&ability(a,c.skill);if(!s||s.level>a.level||c.cost!==s.cost||!n(c.resource,a.maxResource))throw Error("스킬 사용 기록 오류")}
   for(const e of l.entries)if(e.skill&&!l.casts.some(c=>c.actor===e.actor&&c.skill===e.skill))throw Error("스킬 피해 기록 오류");
  }
  return b;
 }
-const api={fighter,create,advance,step,nextAt,tactic,queue,skillReady,valid,guardRound};
+const api={fighter,create,advance,step,nextAt,tactic,queue,skillReady,ability,valid,guardRound};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostCombat=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
 
@@ -1302,6 +1444,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     if(act==="repReward")return core.allegiances.repBuy(w,p,arg,core);
     if(act==="eventHelp")return core.worldEvents.help(w,core,p,core.worldEvents.find(w,arg),n=>xp(w,p,n));
     if(act==="eventBuy")return core.worldEvents.buy(w,core,p,arg);
+    if(["socketGem","applyRune"].includes(act)&&core.allegiances.combat(w,p))throw Error("전투가 끝난 뒤 장비를 수정하세요.");
     const itemResult=I.action(w,p,act,arg);if(itemResult!==null)return itemResult;
     if(act==="leave"){
       const g=partyOf(w,p);if(!g)throw Error("참가한 파티가 없습니다.");
@@ -2274,7 +2417,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
 })(window);
 </script><script>(function(root){
   "use strict";
-  const E=root.Frost,S=E.social,I=S.items,Q=S.progress,T=E.clock,A=E.allegiances,R=S.relationships,C=S.classes,$=id=>document.getElementById(id),NF=new Intl.NumberFormat("ko-KR",{maximumFractionDigits:1});
+  const E=root.Frost,S=E.social,I=S.items,Q=S.progress,T=E.clock,A=E.allegiances,R=S.relationships,C=S.classes,EQ=I.equipment,$=id=>document.getElementById(id),NF=new Intl.NumberFormat("ko-KR",{maximumFractionDigits:1});
   const num=n=>NF.format(Number.isFinite(n)?n:0),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const channels={world:"월드",city:"지역",guild:"길드",party:"파티",whisper:"귓속말",system:"시스템"};
   const phases={recruit:"모집 중",gather:"집결 중",run:"공략 중"};
@@ -2290,7 +2433,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
   const option=(el,val,label)=>{let o=document.createElement("option");o.value=val;o.textContent=label;el.append(o)};
   const meter=(title,value,max=100,color="#9bc9b3")=>'<div class="meter"><span>'+title+'</span><div class="bar"><i style="width:'+Math.max(0,Math.min(100,value/max*100))+'%;--fill:'+color+'"></i></div><b>'+num(value)+'</b></div>';
   function createUI({getWorld,changed,sync,toast,navigate,getCity}){
-    let current="roster",selected=null,page=0,auctionPage=0,lastWorld=getWorld();
+    let current="roster",selected=null,page=0,auctionPage=0,gearSlot="weapon",lastWorld=getWorld();
     const W=()=>getWorld();
     const timer=(w,end)=>'<span data-countdown="'+end+'">'+T.format(end-w.clock.now)+'</span>';
     const duration=(w,r)=>w.clock?timer(w,r.endsAt||r.deadlineAt):num(r.remaining)+"일";
@@ -2366,7 +2509,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       if(b.version!==2||!p?.hp||b.result)return "";
       const k=C.get(p.classId);
       return '<div class="battle-skill-controls"><small>'+(p.queued?'다음 공방 예약: '+esc(k.skills.find(s=>s.id===p.queued)?.name):'자동 스킬 선택')+'</small><div class="battle-skill-grid">'+k.skills.filter(s=>s.level<=p.level).map(s=>{
-        const a=C.ability(p.classId,p.talents,s.id),reason=S.combat.skillReady(b,p,s.id);
+        const a=S.combat.ability(p,s.id),reason=S.combat.skillReady(b,p,s.id);
         return '<div class="battle-skill">'+actButton("battleSkill",s.id,a.name,!!reason||p.queued===s.id)+'<small>'+esc(reason||k.resource+" "+a.cost+" · "+a.cd+"공방")+'</small></div>';
       }).join("")+'</div>'+(p.queued?actButton("battleSkill","","자동으로 복귀"):"")+'</div>';
     }
@@ -2439,17 +2582,23 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     }
     const actButton=(act,arg,label,disabled=false)=>'<button data-social-act="'+act+'" data-arg="'+esc(arg)+'" '+(disabled?"disabled":"")+'>'+esc(label)+'</button>';
     const itemMeta=i=>esc(I.SLOTS[i.slot])+" · "+esc(i.type)+" · Lv. "+i.level+" 필요 · 아이템 Lv. "+i.ilvl;
-    const itemStats=i=>"공격 "+i.stats.attack+" · 마력 "+i.stats.magic+" · 체력 "+i.stats.stamina+" · 방어 "+i.stats.defense+" · 치명 "+i.stats.crit;
-    const itemTitle=i=>'<strong class="gear-quality-'+i.rank+'">'+esc(i.label)+(i.enchant?" +"+i.enchant:"")+'</strong><small>'+itemMeta(i)+'</small><small>'+itemStats(i)+'</small><small>'+esc(i.source)+(i.unique?" · 고유 수집품":"")+(i.maker?" · 제작: "+esc(i.maker):"")+'</small>';
+    const statText=stats=>Object.entries(stats).filter(([k,v])=>v>0).map(([k,v])=>esc(EQ.LABELS[k])+" +"+num(v)).join(" · ")||"—";
+    const itemStats=i=>statText(EQ.itemStats(i));
+    const socketStrip=i=>EQ.socketColors(i).map((c,j)=>'<span class="gear-socket"><i class="socket-dot '+c+'"></i>'+esc(EQ.GEMS[i.gems?.[j]]?.name||EQ.COLORS[c]+" 빈 소켓")+'</span>').join("");
+    const itemTitle=i=>'<strong class="gear-quality-'+i.rank+'">'+esc(i.label)+(i.enchant?" +"+i.enchant:"")+'</strong><small>'+itemMeta(i)+'</small><small>'+itemStats(i)+'</small><small>'+esc(i.source)+(i.unique?" · 고유 수집품":"")+(i.maker?" · 제작: "+esc(i.maker):"")+'</small>'+(EQ.setId(i)?'<small class="set-name">'+esc(EQ.SETS[EQ.setId(i)]?.name)+'</small>':"")+(i.rune?'<small>마법부여: '+esc(EQ.ENCHANTS[i.rune].name)+'</small>':"")+(EQ.socketColors(i).length?'<div class="gear-sockets">'+socketStrip(i)+'</div>':"");
     const noHero='<div class="social-empty">오른쪽의 내 모험가 생성에서 캐릭터를 먼저 만들어 주세요.</div>';
     function renderGear(w){
       const p=S.self(w);if(!p){$("gearPanel").innerHTML=noHero;return}
-      const stats=I.totalStats(p),busy=T.busy(p),labels={attack:"물리 공격",magic:"마력",stamina:"체력",defense:"방어도",crit:"치명"};
-      $("gearPanel").innerHTML='<div class="panel-heading"><div><h2>내 장비</h2><p>'+esc(I.TYPES[p.classId])+' 방어구 · 장비 등급 및 직업 제한 적용</p></div><strong>전투력 '+num(S.power(p))+'</strong></div><div class="auction-summary">'+Object.entries(stats).map(([k,v])=>mini(labels[k],num(v))).join("")+'</div><div class="equip-grid">'+Object.entries(p.gear).map(([k,i])=>'<article class="equip-card"><div class="equip-slot">'+esc(I.SLOTS[k])+'<span>+'+(i.enchant||0)+'</span></div>'+itemTitle(i)+'<div class="equip-actions">'+actButton("enchant",k,"강화",busy||!I.qty(p,"scroll")||i.enchant>=5)+'</div></article>').join("")+'</div><div class="panel-heading"><h3>장비 가방 '+p.bag.length+'/40</h3><button data-social-tab="auction">경매장</button></div><div class="equip-grid">'+(p.bag.length?p.bag.map(i=>'<article class="equip-card">'+itemTitle(i)+'<small>장비 점수 차이 '+(i.power-p.gear[i.slot].power>=0?"+":"")+(i.power-p.gear[i.slot].power)+'</small><div class="equip-actions">'+actButton("equip",i.uid,"장착",busy||!I.compatible(p,i))+'<button data-list-gear="'+esc(i.uid)+'">판매</button>'+actButton("salvage",i.uid,"분해")+'</div></article>').join(""):'<p class="muted">사냥·던전·제작·경매장에서 장비를 획득하세요.</p>')+'</div>'+(p.mail.length?'<div class="market-box">수령 대기 장비 '+p.mail.length+'개 '+actButton("claim","","가방으로 받기",p.bag.length>=40)+'</div>':"");
+      const stats=I.totalStats(p),busy=T.busy(p),locked=busy||!!A.combat(w,p),counts=EQ.setCounts(p),chosen=p.gear[gearSlot]||p.gear.weapon;
+      const colors=EQ.socketColors(chosen),runes=Object.entries(EQ.ENCHANTS).filter(([id,r])=>r.slots.includes(chosen.slot));
+      const sockets=colors.map((color,j)=>'<div class="gear-mod"><strong><i class="socket-dot '+color+'"></i> '+esc(EQ.COLORS[color])+' 소켓 '+(j+1)+'</strong><small>현재: '+esc(EQ.GEMS[chosen.gems?.[j]]?.name||"비어 있음")+'</small><div class="gear-choice-grid">'+Object.entries(EQ.GEMS).map(([id,g])=>'<div><small>'+statText(g.stats)+(g.color===color?' · 색상 일치':'')+'</small>'+actButton("socketGem",chosen.slot+"|"+j+"|"+id,g.name+" ×"+I.qty(p,id),locked||!I.qty(p,id)||!EQ.canSocket(chosen,j,id))+'</div>').join("")+'</div></div>').join("");
+      const modifier='<section class="gear-upgrade"><div class="panel-heading"><div><h3>장비 맞춤 설정</h3><p>'+esc(I.SLOTS[chosen.slot])+' · '+esc(chosen.label)+'</p></div></div><h4>보석 소켓</h4>'+(colors.length?'<p class="muted">모든 소켓 색상 일치 보너스: '+statText(EQ.socketBonus(chosen))+(EQ.matched(chosen)?" · 활성":" · 미활성")+'</p>'+sockets:'<p class="muted">희귀 등급 이상의 장비에 소켓이 열립니다.</p>')+'<h4>마법부여</h4><p class="muted">현재: '+esc(EQ.ENCHANTS[chosen.rune]?.name||"없음")+(chosen.rank<2?" · 정예 등급 이상 필요":"")+'</p><div class="gear-choice-grid">'+runes.map(([id,r])=>'<div><small>'+statText(r.stats)+'</small>'+actButton("applyRune",chosen.slot+"|"+id,r.name+" ×"+I.qty(p,id),locked||!I.qty(p,id)||!EQ.canRune(chosen,id))+'</div>').join("")+'</div><p class="muted">강화(+5)와 별개입니다. 보석·마법부여는 사용 시 소비되며 교체 시 기존 효과는 사라집니다.</p><div class="equip-actions"><button data-social-tab="craft">전문 기술</button><button data-social-tab="auction">경매장</button></div></section>';
+      const sets='<h3>세트 효과</h3><div class="gear-set-grid">'+Object.entries(EQ.SETS).filter(([id])=>counts[id]).map(([id,set])=>'<article class="equip-card"><strong>'+esc(set.name)+' · '+counts[id]+'/3</strong><small class="'+(counts[id]>=2?'set-name':'muted')+'">2세트: '+statText(set.two)+(counts[id]>=2?' · 활성':'')+'</small><small class="'+(counts[id]>=3?'set-name':'muted')+'">3세트: '+statText(set.three)+(counts[id]>=3?' · 활성':'')+'</small></article>').join("")+(!Object.keys(counts).length?'<p class="muted">던전 고유 전리품 2개 또는 3개를 함께 장착하면 세트 효과가 활성화됩니다.</p>':"")+'</div>';
+      $("gearPanel").innerHTML='<div class="panel-heading"><div><h2>내 장비</h2><p>'+esc(I.TYPES[p.classId])+' 방어구 · 직업 유효 점수 '+num(EQ.rating(p,stats))+'</p></div><strong>전투력 '+num(S.power(p))+'</strong></div><div class="auction-summary">'+Object.entries(stats).map(([k,v])=>mini(EQ.LABELS[k],num(v))).join("")+'</div><p class="muted">가속: 스킬 재사용 대기시간 단축 · 정신력: 주문 직업 자원 회복 · 관통: 대상 방어도 저하</p><div class="equip-grid">'+Object.entries(p.gear).map(([k,i])=>'<article class="equip-card '+(k===gearSlot?'gear-selected':'')+'"><div class="equip-slot">'+esc(I.SLOTS[k])+'<span>+'+(i.enchant||0)+'</span></div>'+itemTitle(i)+'<div class="equip-actions">'+actButton("enchant",k,"강화",busy||!I.qty(p,"scroll")||i.enchant>=5)+'<button data-gear-select="'+esc(k)+'">맞춤 설정</button></div></article>').join("")+'</div>'+modifier+sets+'<div class="panel-heading"><h3>장비 가방 '+p.bag.length+'/40</h3><button data-social-tab="auction">경매장</button></div><div class="equip-grid">'+(p.bag.length?p.bag.map(i=>{const delta=EQ.upgradeDelta(p,i);return '<article class="equip-card">'+itemTitle(i)+'<small class="'+(delta>0?'set-name':'muted')+'">직업 유효 점수 차이 '+(delta>=0?"+":"")+num(delta)+'</small><div class="equip-actions">'+actButton("equip",i.uid,"장착",busy||!I.compatible(p,i))+'<button data-list-gear="'+esc(i.uid)+'">판매</button>'+actButton("salvage",i.uid,"분해")+'</div></article>'}).join(""):'<p class="muted">사냥·던전·제작·경매장에서 장비를 획득하세요.</p>')+'</div>'+(p.mail.length?'<div class="market-box">수령 대기 장비 '+p.mail.length+'개 '+actButton("claim","","가방으로 받기",p.bag.length>=40)+'</div>':"");
     }
     function renderProfessions(w){
       const p=S.self(w),e=w.social.economy;if(!p){$("professionPanel").innerHTML=noHero;return}const busy=T.busy(p),used=T.used(w,p)||p.energy<10||busy;
-      $("professionPanel").innerHTML='<div class="panel-heading"><div><h2>전문 기술</h2><p>채집 약 30초 · 제작 30초~2분 · 최대 2개 습득</p></div><strong>'+Object.keys(p.professions).length+'/2</strong></div><div class="auction-summary">'+mini("내 제작",p.crafted)+mini("세계 제작",e.stats.crafted)+mini("세계 채집",e.stats.gathered)+'</div><div class="profession-grid">'+Object.entries(I.PROF).map(([k,v])=>'<article class="equip-card"><strong>'+esc(v[0])+'</strong><small>'+(v[1]?"채집":"제작")+'</small>'+(p.professions[k]?meter("숙련도",p.professions[k],100)+ '<div class="equip-actions">'+(v[1]?actButton("gatherProf",k,"채집",used):"")+actButton("forget",k,"기술 포기",false)+'</div>':actButton("learn",k,"습득 · 10금",busy||p.gold<10||Object.keys(p.professions).length>=2))+'</article>').join("")+'</div><h3>제작법</h3><div class="recipe-list">'+(I.recipes.filter(r=>p.professions[r.prof]).map(r=>'<article class="recipe-row"><div><strong>'+esc(r.name)+'</strong><small>'+esc(I.PROF[r.prof][0])+' 숙련 '+r.skill+' · '+(r.out.slot?esc(r.out.type)+" "+esc(I.SLOTS[r.out.slot]):r.out.qty+"개 제작")+'</small><div class="recipe-inputs">'+Object.entries(r.inputs).map(([k,n])=>'<span class="'+(I.qty(p,k)>=n?"have":"lack")+'">'+esc(I.M[k][0])+' '+I.qty(p,k)+'/'+n+'</span>').join("")+'</div></div>'+actButton("craft",r.id,"제작",used||!I.canCraft(p,r))+'</article>').join("")||'<p class="muted">제작 전문 기술을 습득하면 제작법이 표시됩니다.</p>')+'</div><h3>재료·소모품 보관함</h3><div class="materials-grid">'+(Object.entries(I.M).filter(([k])=>I.qty(p,k)>0).map(([k,v])=>'<article class="equip-card"><strong>'+esc(v[0])+' <span class="muted">×'+I.qty(p,k)+'</span></strong><small>최근 시세 '+num(I.estimate(w,k))+'금 / 개</small><div class="equip-actions">'+(["potion","elixir"].includes(k)?actButton("use",k,"사용"):k==="scroll"?'<button data-social-tab="gear">장비 강화</button>':"")+'<button data-list-stack="'+esc(k)+'">판매</button></div></article>').join("")||'<p class="muted">보유 재료가 없습니다. 채집하거나 경매장에서 구매하세요.</p>')+'</div>';
+      $("professionPanel").innerHTML='<div class="panel-heading"><div><h2>전문 기술</h2><p>채집 약 30초 · 제작 30초~2분 · 최대 2개 습득</p></div><strong>'+Object.keys(p.professions).length+'/2</strong></div><div class="auction-summary">'+mini("내 제작",p.crafted)+mini("세계 제작",e.stats.crafted)+mini("세계 채집",e.stats.gathered)+'</div><div class="profession-grid">'+Object.entries(I.PROF).map(([k,v])=>'<article class="equip-card"><strong>'+esc(v[0])+'</strong><small>'+(v[1]?"채집":"제작")+'</small>'+(p.professions[k]?meter("숙련도",p.professions[k],100)+ '<div class="equip-actions">'+(v[1]?actButton("gatherProf",k,"채집",used):"")+actButton("forget",k,"기술 포기",false)+'</div>':actButton("learn",k,"습득 · 10금",busy||p.gold<10||Object.keys(p.professions).length>=2))+'</article>').join("")+'</div><h3>제작법</h3><div class="recipe-list">'+(I.recipes.filter(r=>p.professions[r.prof]).map(r=>'<article class="recipe-row"><div><strong>'+esc(r.name)+'</strong><small>'+esc(I.PROF[r.prof][0])+' 숙련 '+r.skill+' · '+(r.out.slot?esc(r.out.type)+" "+esc(I.SLOTS[r.out.slot]):r.out.qty+"개 제작")+'</small><div class="recipe-inputs">'+Object.entries(r.inputs).map(([k,n])=>'<span class="'+(I.qty(p,k)>=n?"have":"lack")+'">'+esc(I.M[k][0])+' '+I.qty(p,k)+'/'+n+'</span>').join("")+'</div></div>'+actButton("craft",r.id,"제작",used||!I.canCraft(p,r))+'</article>').join("")||'<p class="muted">제작 전문 기술을 습득하면 제작법이 표시됩니다.</p>')+'</div><h3>재료·소모품 보관함</h3><div class="materials-grid">'+(Object.entries(I.M).filter(([k])=>I.qty(p,k)>0).map(([k,v])=>'<article class="equip-card"><strong>'+esc(v[0])+' <span class="muted">×'+I.qty(p,k)+'</span></strong><small>최근 시세 '+num(I.estimate(w,k))+'금 / 개</small><div class="equip-actions">'+(["potion","elixir"].includes(k)?actButton("use",k,"사용"):(k==="scroll"||EQ.GEMS[k]||EQ.ENCHANTS[k])?'<button data-social-tab="gear">장비 맞춤 설정</button>':"")+'<button data-list-stack="'+esc(k)+'">판매</button></div></article>').join("")||'<p class="muted">보유 재료가 없습니다. 채집하거나 경매장에서 구매하세요.</p>')+'</div>';
     }
     function listingHint(w,reset=false){
       const p=S.self(w),[kind,key]=$("listingItem").value.split(":");if(!p)return;
@@ -2482,7 +2631,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       const p=S.self(w),busy=p?T.busy(p):false,hero=!!p&&Q.canHeroic(p,I);
       $("dungeonPanel").innerHTML='<div class="panel-heading"><div><h2>던전 도감</h2><p>12개 지역 · 각 일반/영웅 난이도 · 5인 파티</p></div><button data-social-tab="party">파티 찾기</button></div><div class="market-box"><strong>영웅 난이도</strong><p class="muted">Lv. 30 및 전투력 '+Q.HERO_POWER+' 이상 필요. 영웅 공략은 더 어려운 대신 전설 전리품 획득 기회와 탐험 인장 2개를 제공합니다.</p></div><div class="dungeon-grid">'+Object.values(Q.DUNGEONS).map(d=>{
         const r=p?Q.dungeonRecord(p,d.id):{normal:0,heroic:0},here=p?.city===d.id,owned=d.loot.filter(id=>p?.progress.collection[id]).length;
-        return '<article class="dungeon-card '+(here?"current-dungeon":"")+'"><div class="progress-card-top"><span class="muted">'+esc(E.P[d.id].name)+'</span><span class="quest-state '+(owned===3?"claimed":"available")+'">'+owned+'/3 수집</span></div><h3>'+esc(d.name)+'</h3><p class="dungeon-boss">우두머리 · '+esc(d.boss)+'</p><div class="dungeon-clears"><span>일반 <b>'+r.normal+'회</b></span><span>영웅 <b>'+r.heroic+'회</b></span></div><div class="dungeon-loot">'+d.loot.map(id=>{const i=Q.LOOT[id];return '<div><strong class="gear-quality-'+i.rank+'">'+(p?.progress.collection[id]?"✓ ":"")+esc(i.name)+'</strong><small>일반 '+lootRate(i,"normal")+' · 영웅 '+lootRate(i,"heroic")+'</small></div>'}).join("")+'</div><small>보장까지: 희귀 이상 '+Math.max(1,6-(r.rareDry||0))+'회 · 영웅급 이상 '+Math.max(1,12-(r.epicDry||0))+'회 · 전설(영웅) '+Math.max(1,30-(r.legendDry||0))+'회</small><div class="equip-actions">'+(here?actButton("party","normal","일반 모집",busy)+actButton("party","heroic","영웅 모집",busy||!hero):actButton("travel",d.id,"거점 이동",!p||busy))+'</div></article>'
+        return '<article class="dungeon-card '+(here?"current-dungeon":"")+'"><div class="progress-card-top"><span class="muted">'+esc(E.P[d.id].name)+'</span><span class="quest-state '+(owned===3?"claimed":"available")+'">'+owned+'/3 수집</span></div><h3>'+esc(d.name)+'</h3><p class="dungeon-boss">우두머리 · '+esc(d.boss)+'</p><div class="dungeon-clears"><span>일반 <b>'+r.normal+'회</b></span><span>영웅 <b>'+r.heroic+'회</b></span></div><div class="dungeon-loot">'+d.loot.map(id=>{const i=Q.LOOT[id];return '<div><strong class="gear-quality-'+i.rank+'">'+(p?.progress.collection[id]?"✓ ":"")+esc(i.name)+'</strong><small>일반 '+lootRate(i,"normal")+' · 영웅 '+lootRate(i,"heroic")+'</small></div>'}).join("")+'</div><small class="set-name">'+esc(EQ.SETS[d.id].name)+' · 2세트: '+statText(EQ.SETS[d.id].two)+' · 3세트: '+statText(EQ.SETS[d.id].three)+'</small><small>보장까지: 희귀 이상 '+Math.max(1,6-(r.rareDry||0))+'회 · 영웅급 이상 '+Math.max(1,12-(r.epicDry||0))+'회 · 전설(영웅) '+Math.max(1,30-(r.legendDry||0))+'회</small><div class="equip-actions">'+(here?actButton("party","normal","일반 모집",busy)+actButton("party","heroic","영웅 모집",busy||!hero):actButton("travel",d.id,"거점 이동",!p||busy))+'</div></article>'
       }).join("")+'</div><p class="muted">표시 확률은 플레이어별 기본 드롭 확률입니다. 보장 규칙은 등급 이상의 전리품 기준이며 장비 수령 공간이 필요합니다.</p>';
     }
     function renderCollection(w){
@@ -2526,7 +2675,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       if(current==="roster")renderRoster(w);else if(current==="relationships")renderRelationships(w);else if(current==="party")renderParties(w);else if(current==="guild")renderGuild(w);else if(current==="reputation")renderReputation(w);else if(current==="gear")renderGear(w);else if(current==="talents")renderTalents(w);else if(current==="craft")renderProfessions(w);else if(current==="quests")renderQuests(w);else if(current==="dungeons")renderDungeons(w);else if(current==="collection")renderCollection(w);else if(current==="achievements")renderAchievements(w);else renderAuction(w);
       renderProfile(w);renderHero(w);renderChat(w)
     }
-    function runAction(act,arg){if(act==="talentReset"&&!confirm("특성 포인트를 모두 반환하고 초기화할까요?"))return;if(act==="travel"&&A.hostile(W(),S.self(W()),arg)&&!confirm("적대 세력의 지역입니다. 도착 시 경비병과 전투가 시작됩니다. 계속 이동할까요?"))return;if(act==="questAbandon"&&!confirm("퀘스트를 포기하면 진행도가 초기화됩니다. 계속할까요?"))return;if(act==="salvage"&&!confirm("이 장비를 마력 가루로 분해할까요?"))return;if(act==="forget"&&!confirm("전문 기술을 포기하면 숙련도가 초기화됩니다. 계속할까요?"))return;try{sync?.();const msg=S.action(W(),act,arg);toast(msg);changed()}catch(e){toast(e.message)}}
+    function runAction(act,arg){if(["socketGem","applyRune"].includes(act)){const [slot,index]=arg.split("|"),item=S.self(W())?.gear[slot];if((act==="socketGem"?item?.gems?.[Number(index)]:item?.rune)&&!confirm("기존 효과가 사라집니다. 교체할까요?"))return;}if(act==="talentReset"&&!confirm("특성 포인트를 모두 반환하고 초기화할까요?"))return;if(act==="travel"&&A.hostile(W(),S.self(W()),arg)&&!confirm("적대 세력의 지역입니다. 도착 시 경비병과 전투가 시작됩니다. 계속 이동할까요?"))return;if(act==="questAbandon"&&!confirm("퀘스트를 포기하면 진행도가 초기화됩니다. 계속할까요?"))return;if(act==="salvage"&&!confirm("이 장비를 마력 가루로 분해할까요?"))return;if(act==="forget"&&!confirm("전문 기술을 포기하면 숙련도가 초기화됩니다. 계속할까요?"))return;try{sync?.();const msg=S.action(W(),act,arg);toast(msg);changed()}catch(e){toast(e.message)}}
     function send(){try{S.send(W(),$("chatChannel").value,$("chatInput").value);$("chatInput").value="";toast("로컬 채팅 전송 완료");changed()}catch(e){toast(e.message)}}
     option($("vpCity"),"","모든 지역");for(const p of E.CITIES){option($("vpCity"),p.id,p.name);option($("heroCity"),p.id,p.name);option($("heroDestination"),p.id,p.name)}
     for(const r of S.RACES)option($("heroRace"),r,r);
@@ -2550,6 +2699,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
       if(b.dataset.socialTab){switchTab(b.dataset.socialTab);render();return}
       if(b.dataset.socialOpen){switchTab(b.dataset.socialOpen);navigate("players");return}
       if(b.dataset.listGear||b.dataset.listStack){switchTab("auction");render();$("listingItem").value=b.dataset.listGear?"gear:"+b.dataset.listGear:"stack:"+b.dataset.listStack;listingHint(W(),true);return}
+      if(b.dataset.gearSelect&&I.SLOTS[b.dataset.gearSelect]){gearSlot=b.dataset.gearSelect;renderGear(W());return}
       if(b.dataset.socialAct){runAction(b.dataset.socialAct,b.dataset.arg);return}
     });
     return {render,renderWorld,renderCombat,choosePlayer,updateTimers}

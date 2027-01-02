@@ -4,7 +4,7 @@ const hero=(w,cls="guardian")=>S.createSelf(w,"모험가","인간",cls,"frostgat
 const bot=(w,i=0)=>w.social.players[i];
 const total=w=>Math.round((w.social.players.reduce((n,p)=>n+p.gold,0)+Object.values(w.cities).reduce((n,c)=>n+c.treasury,0)+w.social.listings.reduce((n,l)=>n+(l.bid?.amount||0),0))*100)/100;
 test("all 13 slots, unique equipment instance IDs and profession variants",()=>{
- const w=E.createWorld();const p=hero(w);assert.equal(Object.keys(p.gear).length,13);assert.equal(Object.keys(I.PROF).length,10);assert.equal(I.recipes.length,22);S.check(w);assert.ok(new Set(w.social.players.flatMap(x=>Object.values(x.gear).map(i=>i.uid))).size===97*13);
+ const w=E.createWorld();const p=hero(w);assert.equal(Object.keys(p.gear).length,13);assert.equal(Object.keys(I.PROF).length,10);assert.equal(I.recipes.length,38);S.check(w);assert.ok(new Set(w.social.players.flatMap(x=>Object.values(x.gear).map(i=>i.uid))).size===97*13);
 });
 test("learn two professions, gather real stock, consume recipe ingredients, equip and salvage",()=>{
  const w=E.createWorld(),p=hero(w);S.action(w,"learn","mining");S.action(w,"learn","smith");assert.throws(()=>S.action(w,"learn","jewel"));S.action(w,"gatherProf","mining");assert.ok(Object.values(p.materials).some(n=>n>0));assert.throws(()=>S.action(w,"craft","r1"));

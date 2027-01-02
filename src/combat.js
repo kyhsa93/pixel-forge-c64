@@ -12,7 +12,8 @@ function damage(hp,amount){const dealt=Math.min(hp,Math.max(0,Math.round(amount)
 function restore(hp,max,amount){return Math.min(max-hp,Math.max(0,Math.round(amount)))}
 function strike(b,source,target,amount,{fixed=false}={}){
  const crit=!fixed&&random(b)<source.crit,variance=fixed?1:.88+random(b)*.24;
- const mitigation=fixed?1:1-Math.min(.60,target.defense/(target.defense+200));
+ const defense=fixed?0:target.defense*(1-Math.min(.5,(source.gearBonus?.penetration||0)/300));
+ const mitigation=fixed?1:1-Math.min(.60,defense/(defense+200));
  const result=damage(target.hp,amount*variance*(crit?1.5:1)*mitigation);
  target.hp=result.hp;return {amount:result.dealt,crit}
 }
@@ -24,14 +25,16 @@ function guardRound(playerHp,enemyHp,base,defend,guardHit,guardBlocked){
  const hit=strike(null,player,enemy,player.hp===0?0:defend?Math.ceil(base*.65):base,{fixed:true}).amount;
  return {playerHp:player.hp,enemyHp:enemy.hp,taken,hit};
 }
+const spiritRegen=(classId,bonus)=>SPELL.has(classId)?Math.min(10,Math.floor((bonus?.spirit||0)/20)):0;
 function fighter(p,stats,role,buff=0){
  const lvl=p.level,magic=SPELL.has(p.classId),kit=C.get(p.classId),talents={...C.buildFor(p)},m=C.mods(p.classId,talents);
+ const gearBonus=Object.fromEntries(["haste","spirit","penetration"].map(k=>[k,clamp(Math.round(stats[k]||0),0,300)]));
  const maxHp=Math.round((88+lvl*5+stats.stamina*.72)*(1+m.hp)),maxResource=kit.max+m.max;
  return {id:p.id,name:p.nick,role,level:lvl,classId:p.classId,talents,hp:maxHp,maxHp,
   attack:Math.round((9+lvl*1.6+(magic?stats.magic:stats.attack)*.17+buff)*(1+m.attack)),
   defense:Math.round((stats.defense+(role==="tank"?lvl*3:0))*(1+m.defense)),crit:clamp(clamp(.05+stats.crit/400,.05,.35)+m.crit,.05,.42),
   heal:Math.round((10+lvl*2+stats.magic*.17)*(1+m.heal)),tactic:"attack",threat:0,damage:0,healing:0,taken:0,
-  resource:Math.min(maxResource,kit.start),maxResource,regen:kit.regen+m.regen,cooldowns:{},queued:null};
+  resource:Math.min(maxResource,kit.start),maxResource,regen:kit.regen+m.regen+spiritRegen(p.classId,gearBonus),...(Object.values(gearBonus).some(Boolean)?{gearBonus}:{}),cooldowns:{},queued:null};
 }
 function create({kind,actors,level,name,heroic=false,seed,startedAt=0,endsAt=0,cooperation=0}){
  const dungeon=kind==="dungeon",limit=dungeon?(heroic?16:12):15;
@@ -79,7 +82,8 @@ function availability(b,a,s,projected){
  if(s.type!=="damage"&&!live.some(x=>x.hp<x.maxHp))return "치유 대상 없음";
  return "";
 }
-function skillReady(b,a,id,projected=true){return availability(b,a,a&&C.ability(a.classId,a.talents||{},id),projected)}
+function ability(a,id){const s=C.ability(a.classId,a.talents||{},id);return s?{...s,cd:Math.max(1,s.cd-Math.min(2,Math.floor((a.gearBonus?.haste||0)/45)))}:null}
+function skillReady(b,a,id,projected=true){return availability(b,a,a&&ability(a,id),projected)}
 function queue(b,id,skillId){
  const a=b?.actors.find(a=>a.id===id);
  if(!a||b.version!==2||b.result||!a.hp)throw Error("새 전투에서 스킬을 사용할 수 있습니다.");
@@ -89,8 +93,8 @@ function queue(b,id,skillId){
 }
 function chooseSkill(b,a,target,live){
  const queued=a.queued;a.queued=null;
- if(queued&&!skillReady(b,a,queued,false))return C.ability(a.classId,a.talents,queued);
- const available=C.get(a.classId).skills.filter(s=>s.level<=a.level).map(s=>C.ability(a.classId,a.talents,s.id)).filter(s=>!availability(b,a,s,false));
+ if(queued&&!skillReady(b,a,queued,false))return ability(a,queued);
+ const available=C.get(a.classId).skills.filter(s=>s.level<=a.level).map(s=>ability(a,s.id)).filter(s=>!availability(b,a,s,false));
  const lowest=target.hp/target.maxHp;
  if(a.role==="heal"&&lowest<.80){
   const wave=available.find(s=>s.type==="wave"&&live.filter(t=>t.hp<t.maxHp*.80).length>=2);
@@ -163,18 +167,19 @@ function valid(b,kind,ids){
  if(!unit(b.enemy)||b.actors.some(a=>!unit(a)||!names.delete(a.id)||!ROLES.includes(a.role)||!n(a.level,30)||!a.level||!TACTICS.includes(a.tactic)||!n(a.heal,100000)||["threat","damage","healing","taken"].some(k=>!n(a[k],1000000))))throw Error("공통 전투 참여자 오류");
  if(b.version===2)for(const a of b.actors){
   C.validate(a.classId,a.level,a.talents);const k=C.get(a.classId),m=C.mods(a.classId,a.talents);
-  if(a.maxResource!==k.max+m.max||a.regen!==k.regen+m.regen||!n(a.resource,a.maxResource)||!a.cooldowns||typeof a.cooldowns!=="object"||Array.isArray(a.cooldowns)||Object.keys(a.cooldowns).some(id=>{const s=C.ability(a.classId,a.talents,id);return !s||s.level>a.level||!n(a.cooldowns[id],b.round+s.cd)})||a.queued!==null&&(!C.ability(a.classId,a.talents,a.queued)||C.ability(a.classId,a.talents,a.queued).level>a.level||b.result))throw Error("직업 전투 자원·스킬 저장 오류");
+  if(a.gearBonus!==undefined&&(!a.gearBonus||Object.keys(a.gearBonus).length!==3||["haste","spirit","penetration"].some(k=>!n(a.gearBonus[k],300))))throw Error("전투 장비 능력치 오류");
+  if(a.maxResource!==k.max+m.max||a.regen!==k.regen+m.regen+spiritRegen(a.classId,a.gearBonus)||!n(a.resource,a.maxResource)||!a.cooldowns||typeof a.cooldowns!=="object"||Array.isArray(a.cooldowns)||Object.keys(a.cooldowns).some(id=>{const s=ability(a,id);return !s||s.level>a.level||!n(a.cooldowns[id],b.round+s.cd)})||a.queued!==null&&(!ability(a,a.queued)||ability(a,a.queued).level>a.level||b.result))throw Error("직업 전투 자원·스킬 저장 오류");
  }
  const dead=b.actors.every(a=>!a.hp);
  if(b.result==="win"?b.enemy.hp!==0:b.result==="loss"?!dead||!b.enemy.hp:b.result==="timeout"?b.round!==b.limit||dead||!b.enemy.hp:dead||!b.enemy.hp||b.round>=b.limit)throw Error("공통 전투 결과 오류");
  for(const [i,l] of b.log.entries())if(!l||l.round!==i+1||!Array.isArray(l.entries)||l.entries.length>(b.version===2?24:12)||l.entries.some(e=>!e||!["enemy",...ids].includes(e.actor)||!["enemy",...ids].includes(e.target)||!["damage","heal"].includes(e.type)||!n(e.amount,100000)||typeof e.crit!=="boolean"))throw Error("공통 전투 기록 오류");
  if(b.version===2)for(const l of b.log){
   if(!Array.isArray(l.casts)||l.casts.length>b.actors.length||new Set(l.casts.map(c=>c?.actor)).size!==l.casts.length)throw Error("스킬 사용 기록 오류");
-  for(const c of l.casts){const a=b.actors.find(a=>a.id===c?.actor),s=a&&C.ability(a.classId,a.talents,c.skill);if(!s||s.level>a.level||c.cost!==s.cost||!n(c.resource,a.maxResource))throw Error("스킬 사용 기록 오류")}
+  for(const c of l.casts){const a=b.actors.find(a=>a.id===c?.actor),s=a&&ability(a,c.skill);if(!s||s.level>a.level||c.cost!==s.cost||!n(c.resource,a.maxResource))throw Error("스킬 사용 기록 오류")}
   for(const e of l.entries)if(e.skill&&!l.casts.some(c=>c.actor===e.actor&&c.skill===e.skill))throw Error("스킬 피해 기록 오류");
  }
  return b;
 }
-const api={fighter,create,advance,step,nextAt,tactic,queue,skillReady,valid,guardRound};
+const api={fighter,create,advance,step,nextAt,tactic,queue,skillReady,ability,valid,guardRound};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostCombat=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
