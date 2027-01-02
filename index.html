@@ -237,7 +237,7 @@
     <div class="section-head"><div><h1>세계 연대기</h1><p>실제 경제 활동, 이주, 재해, 교전의 기록입니다. 최근 300개 사건을 보관합니다.</p></div><div class="npc-filters"><select id="eventType" aria-label="사건 유형"><option value="">모든 사건</option><option value="world">세계</option><option value="incident">월드 이벤트</option><option value="economy">경제</option><option value="trade">교역</option><option value="faction">세력</option><option value="npc">NPC</option><option value="player">모험가</option></select><input id="eventSearch" placeholder="사건 검색" aria-label="사건 검색"></div></div>
     <section class="panel padded"><div id="chronicle" class="feed chronicle-feed"></div></section>
   </section>
-  <footer><span>FROSTMARCH · v0.17.1</span><span>로컬 시뮬레이션 · 현실 시간 경과 복원 · 테스트 모드는 별도 복사본</span></footer>
+  <footer><span>FROSTMARCH · v0.17.2</span><span>로컬 시뮬레이션 · 현실 시간 경과 복원 · 테스트 모드는 별도 복사본</span></footer>
 </main>
 <dialog id="newDialog"><form method="dialog" id="newForm"><h2>새로운 세계 시작</h2><p>현재 세계를 교체합니다. 필요한 경우 먼저 내보내기로 저장하세요. 같은 시드는 같은 초기 NPC와 세계 상태를 생성합니다.</p><label>세계 시드<input id="newSeed" maxlength="80" required></label><div class="dialog-actions"><button value="cancel">취소</button><button type="button" id="randomSeed">무작위 시드</button><button type="button" id="confirmNew" class="primary">세계 생성</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
@@ -810,12 +810,12 @@ const KITS={
  cleric:kit("신성 마력",82,10,0,0,[
   skill("dawnhand","새벽의 손길",1,20,2,"heal",1.20,{hot:.15}),
   skill("sunray","여명의 빛살",10,22,3,"damage",1.40),
-  skill("beacon","구원의 등불",20,36,4,"heal",1.75)
+  skill("beacon","구원의 등불",20,36,4,"heal",1.75,{cleanse:true})
  ],[branch("치유",node("온화한 손길","heal",.06),node("기도의 흐름","regen",2),node("구원의 은총","power",.12,"beacon")),branch("광휘",node("밝은 빛","attack",.05),node("빛살 집중","cost",3,"sunray"),node("빠른 여명","cd",1,"sunray"))]),
  druid:kit("생명 정수",75,14,0,0,[
   skill("greenbreath","푸른 숨결",1,23,2,"heal",1.12,{hot:.15}),
   skill("vinewhip","덩굴 채찍",10,25,3,"damage",1.28,{ward:.16}),
-  skill("livingtide","생명의 파문",20,37,4,"wave",.52)
+  skill("livingtide","생명의 파문",20,37,4,"wave",.52,{cleanse:true})
  ],[branch("생장",node("풍요의 잎","heal",.06),node("정수의 샘","max",8),node("생명의 메아리","power",.10,"livingtide")),branch("야생",node("야생의 발톱","attack",.05),node("덩굴 성장","cost",3,"vinewhip"),node("초록 회복력","hp",.05))]),
  blade:kit("전투 열기",30,5,11,5,[
   skill("whirlcut","회전 베기",1,24,2,"damage",1.28,{dot:.15}),
@@ -824,13 +824,13 @@ const KITS={
  ],[branch("맹공",node("예리한 검날","attack",.045),node("전투의 불씨","regen",2),node("균열 확장","power",.10,"riftstrike")),branch("결투",node("급소 간파","crit",.022),node("연격 효율","cost",3,"surge"),node("검사의 인내","hp",.05))]),
  ranger:kit("집중력",72,15,2,0,[
   skill("ambusharrow","매복 사격",1,24,2,"damage",1.25,{dot:.15}),
-  skill("snare","덫 화살",10,27,3,"damage",1.04,{ward:.36}),
+  skill("snare","덫 화살",10,27,3,"damage",1.04,{ward:.36,weaken:15}),
   skill("pinpoint","쐐기 화살",20,35,4,"damage",1.55,{execute:.15})
  ],[branch("명사수",node("고른 호흡","crit",.022),node("집중 유지","regen",2),node("쐐기 연마","power",.10,"pinpoint")),branch("추적",node("날렵한 움직임","defense",.06),node("덫 화살 보급","cost",3,"snare"),node("신속한 덫","cd",1,"snare"))]),
  mage:kit("서리 마력",85,10,0,0,[
   skill("frostwave","서리 파동",1,24,2,"damage",1.28),
   skill("iceveil","빙정 장막",10,29,4,"damage",.84,{ward:.48}),
-  skill("shatter","빙결 파쇄",20,39,4,"damage",1.70)
+  skill("shatter","빙결 파쇄",20,39,4,"damage",1.70,{exposed:12})
  ],[branch("파쇄",node("예리한 서리","attack",.05),node("마력 경제","cost",3,"frostwave"),node("빙결 증폭","power",.10,"shatter")),branch("장막",node("얼음 외피","hp",.05),node("서리 순환","regen",2),node("장막 재구성","cd",1,"iceveil"))]),
  shadow:kit("황혼 정수",43,8,7,1,[
   skill("shadebolt","어둠 파편",1,21,2,"damage",1.25,{dot:.15}),
@@ -893,6 +893,9 @@ function skillText(a){
  if(a.ward)parts.push("이번 공방 받는 피해 "+Math.round(a.ward*75)+"% 감소 · 다음 공방 "+Math.round(a.ward*25)+"% 감소");
  if(a.dot)parts.push("다음 2공방 동안 명중 피해의 "+Math.round(a.dot*100)+"%씩 지속 피해");
  if(a.hot)parts.push("다음 2공방 동안 치유력 "+Math.round(a.hot*100)+"%씩 지속 치유");
+ if(a.weaken)parts.push("다음 2공방 직접 공격 피해 "+a.weaken+"% 감소");
+ if(a.exposed)parts.push("다음 2공방 직접 받는 피해 "+a.exposed+"% 증가");
+ if(a.cleanse)parts.push("대상당 해로운 지속 효과 1개 해제");
  if(a.mend)parts.push("치유력 "+Math.round(a.mend*100)+"% 자기 회복");
  if(a.threat)parts.push("위협 "+Math.round((a.threat-1)*100)+"% 추가");
  if(a.execute)parts.push("적 체력 35% 이하 추가 피해 "+Math.round(a.execute*100)+"%");
@@ -913,13 +916,15 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const ROLES=["tank","heal","damage"], TACTICS=["attack","defend"];
 const SPELL=new Set(["cleric","druid","mage","shadow"]);
 // Status rules are encounter-versioned: saves from v0.16 finish with the old rules.
-const STATUS_NAMES={dot:"지속 피해",hot:"지속 치유",ward:"보호"};
+const STATUS_NAMES={dot:"지속 피해",hot:"지속 치유",ward:"보호",weaken:"약화",exposed:"취약"};
+const HARMFUL=new Set(["dot","weaken","exposed"]);
+const advancedStatus=b=>b.status?.version===2;
 const unitId=(b,a)=>a===b.enemy?"enemy":a.id;
 const statusTarget=(b,id)=>id==="enemy"?b.enemy:b.actors.find(a=>a.id===id);
 const statusKey=e=>JSON.stringify([e.type,e.source,e.target,e.skill]);
 const statusList=(b,a)=>b.status?.effects.filter(e=>e.target===unitId(b,a)&&e.until>=b.round&&a.hp>0)||[];
 function statusApply(b,source,target,skill,type,power,events){
- if(!b.status||!target.hp||!power||!STATUS_NAMES[type])return;
+ if(!b.status||!target.hp||!power||!Object.hasOwn(STATUS_NAMES,type)||(["weaken","exposed"].includes(type)&&!advancedStatus(b)))return;
  const duration=type==="ward"?1:2;
  const e={type,source:unitId(b,source),target:unitId(b,target),skill:skill.id,power:Math.max(1,Math.round(power)),applied:b.round,until:b.round+duration};
  const key=statusKey(e),index=b.status.effects.findIndex(x=>statusKey(x)===key);
@@ -933,8 +938,25 @@ function statusTick(b,damageTick,healTick){
   const source=statusTarget(b,e.source),target=statusTarget(b,e.target);
   if(!source||!target?.hp)continue;
   if(e.type==="dot")damageTick(source,target,e.power,e);
-  else healTick(source,target,e.power,e);
+  else if(e.type==="hot")healTick(source,target,e.power,e);
  }
+}
+function statusDebuffs(b,source,target,skill,events){
+ if(!advancedStatus(b)||!skill)return;
+ for(const type of ["weaken","exposed"])if(skill[type])statusApply(b,source,target,skill,type,skill[type],events);
+}
+function canCleanse(b,a){return advancedStatus(b)&&statusList(b,a).some(e=>HARMFUL.has(e.type))}
+function statusCleanse(b,source,target,skill,removals){
+ if(!skill?.cleanse||!canCleanse(b,target))return;
+ const e=statusList(b,target).filter(e=>HARMFUL.has(e.type)).sort((x,y)=>x.applied-y.applied||statusKey(x).localeCompare(statusKey(y)))[0];
+ b.status.effects=b.status.effects.filter(x=>x!==e);
+ removals.push({by:unitId(b,source),via:skill.id,type:e.type,source:e.source,target:e.target,skill:e.skill,applied:e.applied});
+}
+function cleanseTarget(b,allies,fallback){return allies.filter(a=>canCleanse(b,a)).sort((x,y)=>x.hp/x.maxHp-y.hp/y.maxHp||x.id.localeCompare(y.id))[0]||fallback}
+function statusMultiplier(b,source,target){
+ if(!advancedStatus(b))return 1;
+ const power=(a,type)=>Math.max(0,...statusList(b,a).filter(e=>e.type===type&&e.applied<b.round).map(e=>e.power))/100;
+ return (1-power(source,"weaken"))*(1+power(target,"exposed"));
 }
 function statusFinish(b){if(b.status)b.status.effects=b.status.effects.filter(e=>e.until>b.round&&statusTarget(b,e.target)?.hp)}
 function statusClear(b,a){if(b.status)b.status.effects=b.status.effects.filter(e=>e.target!==unitId(b,a))}
@@ -943,14 +965,24 @@ function statusWard(b,a){return Math.max(0,...statusList(b,a).filter(e=>e.type==
 function validStatus(b){
  if(b.status===undefined){if(b.log.some(l=>l.effects!==undefined||l.entries.some(e=>e.effect!==undefined)))throw Error("전투 상태 효과 저장 오류");return}
  const n=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
- if(!b.status||b.status.version!==1||!Array.isArray(b.status.effects)||b.status.effects.length>512)throw Error("전투 상태 효과 저장 오류");
+ if(!b.status||![1,2].includes(b.status.version)||!Array.isArray(b.status.effects)||b.status.effects.length>512)throw Error("전투 상태 효과 저장 오류");
  function validEffect(e,round){
   const source=e&&statusTarget(b,e.source),target=e&&statusTarget(b,e.target),sk=source&&C.ability(source.classId,source.talents||{},e.skill);
-  if(!e||!source||!target||source===b.enemy||!sk||sk.level>source.level||!Object.hasOwn(STATUS_NAMES,e.type)||!n(e.power,e.type==="ward"?50:100000)||!e.power||!n(e.applied,round)||!e.applied||e.until!==e.applied+(e.type==="ward"?1:2)||e.type==="dot"&&!sk.dot||e.type==="hot"&&!sk.hot||e.type==="ward"&&(!sk.ward||e.source!==e.target||e.power!==Math.round(sk.ward*25)))return false;
-  return e.type==="dot"?(b.enemy?target===b.enemy:source.team!==target.team):(b.enemy?target!==b.enemy:source.team===target.team);
+  if(!e||!source||!target||source===b.enemy||!sk||sk.level>source.level||!Object.hasOwn(STATUS_NAMES,e.type)||(["weaken","exposed"].includes(e.type)&&(!advancedStatus(b)||e.power!==sk[e.type]))||!n(e.power,e.type==="ward"?50:100000)||!e.power||!n(e.applied,round)||!e.applied||e.until!==e.applied+(e.type==="ward"?1:2)||e.type==="dot"&&!sk.dot||e.type==="hot"&&!sk.hot||e.type==="ward"&&(!sk.ward||e.source!==e.target||e.power!==Math.round(sk.ward*25)))return false;
+  return HARMFUL.has(e.type)?(b.enemy?target===b.enemy:source.team!==target.team):(b.enemy?target!==b.enemy:source.team===target.team);
  }
  const keys=new Set();for(const e of b.status.effects){if(!validEffect(e,b.round)||e.until<=b.round||!statusTarget(b,e.target).hp||keys.has(statusKey(e)))throw Error("전투 상태 효과 저장 오류");keys.add(statusKey(e))}
  for(const l of b.log){if(!Array.isArray(l.effects)||l.effects.length>b.actors.length*12||l.effects.some(e=>!validEffect(e,l.round)||e.applied!==l.round||typeof e.refresh!=="boolean"||!l.casts.some(c=>c.actor===e.source&&c.skill===e.skill)))throw Error("전투 상태 효과 기록 오류");
+  if(advancedStatus(b)){
+   if(!Array.isArray(l.removals)||l.removals.length>b.actors.length*b.actors.length)throw Error("효과 해제 기록 오류");
+   const seen=new Set();
+   for(const e of l.removals){
+    const by=e&&statusTarget(b,e.by),target=e&&statusTarget(b,e.target),s=by&&C.ability(by.classId,by.talents||{},e.via),key=e&&JSON.stringify([e.type,e.source,e.target,e.skill,e.applied]);
+    const origin=e&&b.log[e.applied-1]?.effects?.find(x=>x.type===e.type&&x.source===e.source&&x.target===e.target&&x.skill===e.skill&&x.until>=l.round);
+    if(!by||!target||!s?.cleanse||!HARMFUL.has(e.type)||!origin||e.applied>l.round||seen.has(key)||!l.casts.some(c=>c.actor===e.by&&c.skill===e.via)||(b.enemy?target===b.enemy||by===b.enemy:target.team!==by.team))throw Error("효과 해제 기록 오류");
+    seen.add(key);
+   }
+  }else if(l.removals!==undefined)throw Error("효과 해제 기록 오류");
   for(const e of l.entries)if(e.effect!==undefined&&(!["dot","hot"].includes(e.effect)||e.type!==(e.effect==="dot"?"damage":"heal")||e.crit||!b.log.slice(Math.max(0,l.round-3),l.round-1).some(old=>old.effects.some(x=>x.source===e.actor&&x.target===e.target&&x.type===e.effect&&x.until>=l.round))))throw Error("지속 효과 기록 오류");
  }
 }
@@ -962,7 +994,7 @@ function strike(b,source,target,amount,{fixed=false}={}){
  const crit=!fixed&&random(b)<source.crit,variance=fixed?1:.88+random(b)*.24;
  const defense=fixed?0:target.defense*(1-Math.min(.5,(source.gearBonus?.penetration||0)/300));
  const mitigation=fixed?1:1-Math.min(.60,defense/(defense+200));
- const result=damage(target.hp,amount*variance*(crit?1.5:1)*mitigation);
+ const result=damage(target.hp,amount*variance*(crit?1.5:1)*mitigation*(fixed?1:statusMultiplier(b,source,target)));
  target.hp=result.hp;return {amount:result.dealt,crit}
 }
 // The existing nonlethal guard policy deliberately keeps its exact damage and HP.
@@ -989,7 +1021,7 @@ function create({kind,actors,level,name,heroic=false,seed,startedAt=0,endsAt=0,c
  const dungeon=kind==="dungeon",limit=boss?boss.rounds:dungeon?(heroic?16:12):15;
  const hp=boss?boss.hp:Math.round(dungeon?(heroic?920+level*140:600+level*100):55+level*12);
  return {version:actors.every(a=>C.get(a.classId))?2:1,kind,heroic,level,startedAt,endsAt,limit,...(boss?{bossId}:{}),round:0,rng:hash(seed),
-  cooperation:clamp(cooperation,-.08,.17),...(actors.every(a=>C.get(a.classId))?{status:{version:1,effects:[]}}:{}),actors,enemy:{name:boss?boss.name:name,hp,maxHp:hp,attack:boss?boss.attack:Math.round(dungeon?(34+level*4.7)*(heroic?1.4:1):9+level*1.15),defense:boss?boss.defense:Math.round(dungeon?(level*1.8)*(heroic?1.35:1):level*1.2),crit:(dungeon||boss)?.09:.04},result:null,log:[]};
+  cooperation:clamp(cooperation,-.08,.17),...(actors.every(a=>C.get(a.classId))?{status:{version:2,effects:[]}}:{}),actors,enemy:{name:boss?boss.name:name,hp,maxHp:hp,attack:boss?boss.attack:Math.round(dungeon?(34+level*4.7)*(heroic?1.4:1):9+level*1.15),defense:boss?boss.defense:Math.round(dungeon?(level*1.8)*(heroic?1.35:1):level*1.2),crit:(dungeon||boss)?.09:.04},result:null,log:[]};
 }
 const nextAt=b=>b.result?Infinity:b.startedAt+Math.ceil((b.endsAt-b.startedAt)*(b.round+1)/b.limit);
 function stepLegacy(b){
@@ -1028,7 +1060,7 @@ function availability(b,a,s,projected){
  if((a.cooldowns[s.id]||0)>round)return "대기 "+(a.cooldowns[s.id]-round)+"공방";
  if(Math.min(a.maxResource,a.resource+(projected?a.regen:0))<s.cost)return "자원 부족";
  const live=b.actors.filter(x=>x.hp>0);
- if(s.type!=="damage"&&!live.some(x=>x.hp<x.maxHp))return "치유 대상 없음";
+ if(s.type!=="damage"&&!live.some(x=>x.hp<x.maxHp||s.cleanse&&canCleanse(b,x)))return "치유 대상 없음";
  return "";
 }
 function ability(a,id){const s=C.ability(a.classId,a.talents||{},id);return s?{...s,cd:Math.max(1,s.cd-Math.min(2,Math.floor((a.gearBonus?.haste||0)/45)))}:null}
@@ -1045,6 +1077,7 @@ function chooseSkill(b,a,target,live){
  if(queued&&!skillReady(b,a,queued,false))return ability(a,queued);
  const available=C.get(a.classId).skills.filter(s=>s.level<=a.level).map(s=>ability(a,s.id)).filter(s=>!availability(b,a,s,false));
  const lowest=target.hp/target.maxHp;
+ if(a.role==="heal"&&live.some(t=>canCleanse(b,t))){const cleanse=available.find(s=>s.cleanse);if(cleanse)return cleanse}
  if(a.role==="heal"&&lowest<.80){
   const wave=available.find(s=>s.type==="wave"&&live.filter(t=>t.hp<t.maxHp*.80).length>=2);
   if(wave)return wave;
@@ -1063,7 +1096,7 @@ function chooseSkill(b,a,target,live){
 }
 function stepSkills(b){
  if(b.result)return false;
- const entries=[],casts=[],effects=[],ward={},enemy=b.enemy,live=()=>b.actors.filter(a=>a.hp>0),boss=b.kind==="raid"?RD.BOSSES[b.bossId]:null;
+ const entries=[],casts=[],effects=[],removals=[],ward={},enemy=b.enemy,live=()=>b.actors.filter(a=>a.hp>0),boss=b.kind==="raid"?RD.BOSSES[b.bossId]:null;
  const attack=(a,t,amount,skill=null)=>{
   const r=strike(b,a,t,amount);
   if(t===enemy){
@@ -1071,12 +1104,13 @@ function stepSkills(b){
    if(r.amount)addResource(a,C.get(a.classId).onHit);
    entries.push({actor:a.id,target:"enemy",type:"damage",amount:r.amount,crit:r.crit,...(skill?{skill:skill.id}:{})});
    if(skill?.dot&&r.amount)statusApply(b,a,t,skill,"dot",r.amount*skill.dot,effects);
+   if(r.amount)statusDebuffs(b,a,t,skill,effects);
   }else{
    t.taken+=r.amount;if(r.amount)addResource(t,C.get(t.classId).onHurt);if(!t.hp)t.queued=null;
    entries.push({actor:"enemy",target:t.id,type:"damage",amount:r.amount,crit:r.crit});
   }
  };
- const heal=(a,t,amount,skill=null)=>{const n=restore(t.hp,t.maxHp,amount);if(n){t.hp+=n;a.healing+=n;a.threat+=Math.ceil(n*.4);entries.push({actor:a.id,target:t.id,type:"heal",amount:n,crit:false,...(skill?{skill:skill.id}:{})})}if(skill?.hot)statusApply(b,a,t,skill,"hot",a.heal*skill.hot,effects)};
+ const heal=(a,t,amount,skill=null)=>{const n=restore(t.hp,t.maxHp,amount);if(n){t.hp+=n;a.healing+=n;a.threat+=Math.ceil(n*.4);entries.push({actor:a.id,target:t.id,type:"heal",amount:n,crit:false,...(skill?{skill:skill.id}:{})})}if(skill?.hot)statusApply(b,a,t,skill,"hot",a.heal*skill.hot,effects);statusCleanse(b,a,t,skill,removals)};
  b.round++;
  statusTick(b,(a,t,power)=>{const r=damage(t.hp,power);t.hp=r.hp;a.damage+=r.dealt;a.threat+=r.dealt*(a.role==="tank"?3:1);if(r.dealt)entries.push({actor:a.id,target:"enemy",type:"damage",amount:r.dealt,crit:false,effect:"dot"})},(a,t,power)=>{const n=restore(t.hp,t.maxHp,power);if(n){t.hp+=n;a.healing+=n;a.threat+=Math.ceil(n*.4);entries.push({actor:a.id,target:t.id,type:"heal",amount:n,crit:false,effect:"hot"})}});
  if(boss)for(const a of live())if(a.id!=="self")a.tactic=RD.patternAt(boss,b.round)&&(boss.pattern==="cleave"?a.role==="tank":boss.pattern==="nova"?a.role!=="heal":a.role==="tank")?"defend":"attack";
@@ -1088,7 +1122,7 @@ function stepSkills(b){
   if(skill){
    a.resource-=skill.cost;a.cooldowns[skill.id]=b.round+skill.cd;casts.push({actor:a.id,skill:skill.id,cost:skill.cost,resource:a.resource});
    if(skill.ward){ward[a.id]=skill.ward*(b.status ? .75 : 1);statusApply(b,a,a,skill,"ward",skill.ward*25,effects)}
-   if(skill.type==="heal"){heal(a,target,a.heal*skill.power*(1+b.cooperation),skill);if(group(b))continue}
+   if(skill.type==="heal"){heal(a,skill.cleanse?cleanseTarget(b,allies,target):target,a.heal*skill.power*(1+b.cooperation),skill);if(group(b))continue}
    if(skill.type==="wave"){for(const ally of allies)heal(a,ally,a.heal*skill.power*(1+b.cooperation),skill);if(group(b))continue}
   }else if(a.role==="heal"&&target.hp<target.maxHp*.80){
    heal(a,target,a.heal*.92*(1+b.cooperation));if(group(b))continue;
@@ -1111,7 +1145,7 @@ function stepSkills(b){
   }else{incoming(target);if(b.kind==="dungeon"&&b.round%3===0)for(const a of live().filter(a=>a!==target))incoming(a,b.heroic?.48:.30)}
  }
  statusFinish(b);
- b.log.push({round:b.round,entries,casts,...(b.status?{effects}:{}),...(boss&&entries.some(e=>e.actor==="enemy")&&RD.patternAt(boss,b.round)?{mechanic:boss.pattern}:{})});
+ b.log.push({round:b.round,entries,casts,...(b.status?{effects}:{}),...(advancedStatus(b)?{removals}:{}),...(boss&&entries.some(e=>e.actor==="enemy")&&RD.patternAt(boss,b.round)?{mechanic:boss.pattern}:{})});
  if(!enemy.hp)b.result="win";
  else if(live().length===0)b.result="loss";
  else if(b.round===b.limit)b.result="timeout";
@@ -1144,7 +1178,7 @@ function valid(b,kind,ids){
  }
  validStatus(b);return b;
 }
-const api={STATUS_NAMES,statusApply,statusTick,statusFinish,statusClear,statusWard,statusList,validStatus,strike,random,fighter,create,advance,step,nextAt,tactic,queue,skillReady,ability,valid,guardRound};
+const api={STATUS_NAMES,advancedStatus,statusApply,statusDebuffs,statusCleanse,canCleanse,cleanseTarget,statusMultiplier,statusTick,statusFinish,statusClear,statusWard,statusList,validStatus,strike,random,fighter,create,advance,step,nextAt,tactic,queue,skillReady,ability,valid,guardRound};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostCombat=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
 
@@ -1343,7 +1377,7 @@ function canQueue(w,p,mode,core){return !!(own(MODES,mode)&&MODES[mode].k&&avail
 function battleFor(w,p){return matchOf(w,p)?.battle||null}
 function createBattle(w,mode,red,blue,ops,id){
  const d=MODES[mode],start=w.clock.now,actors=TEAMS.flatMap((team,i)=>(i?blue:red).map((p,j)=>{const a=ops.combatActor(w,p);return {...a,team,point:mode==="battleground"?points[j%3]:null,intent:null,respawnAt:null}}));
- return {version:1,mode,round:0,limit:d.rounds,startedAt:start,endsAt:start+d.rounds*d.interval,rng:hash(w.seed+"|"+id+"|"+start),actors,status:{version:1,effects:[]},score:{red:0,blue:0},control:Object.fromEntries(points.map(p=>[p,null])),result:null,log:[]}
+ return {version:1,mode,round:0,limit:d.rounds,startedAt:start,endsAt:start+d.rounds*d.interval,rng:hash(w.seed+"|"+id+"|"+start),actors,status:{version:2,effects:[]},score:{red:0,blue:0},control:Object.fromEntries(points.map(p=>[p,null])),result:null,log:[]}
 }
 const nextRound=b=>b.result?Infinity:b.startedAt+(b.round+1)*MODES[b.mode].interval;
 const nearby=(b,a,t)=>b.mode!=="battleground"||a.point===t.point;
@@ -1355,7 +1389,7 @@ function skillReady(b,a,id,projected=true){
  const sk=B.ability(a,id);if(!sk||sk.level>a.level)return "아직 배우지 않은 스킬";
  if((a.cooldowns[id]||0)>b.round+(projected?1:0))return "재사용 대기";
  if(Math.min(a.maxResource,a.resource+(projected?a.regen:0))<sk.cost)return "자원 부족";
- if(sk.type!=="damage"&&!allies(b,a).some(t=>t.hp<t.maxHp))return "치유 대상 없음";
+ if(sk.type!=="damage"&&!allies(b,a).some(t=>t.hp<t.maxHp||sk.cleanse&&B.canCleanse(b,t)))return "치유 대상 없음";
  if(sk.type==="damage"&&!enemies(b,a).length)return "현재 거점 공격 대상 없음";
  return ""
 }
@@ -1365,6 +1399,7 @@ function objective(b,id,point){const a=b?.actors.find(a=>a.id===id);if(!a||b.res
 function choose(b,a,team){
  const q=a.queued;a.queued=null;if(q&&!skillReady(b,a,q,false))return B.ability(a,q);
  const skills=C.get(a.classId).skills.map(s=>B.ability(a,s.id)).filter(s=>!skillReady(b,a,s.id,false));
+ if(a.role==="heal"&&team.some(t=>B.canCleanse(b,t))){const cleanse=skills.find(s=>s.cleanse);if(cleanse)return cleanse}
  if(a.role==="heal"&&team.some(x=>x.hp/x.maxHp<.76)){
   const wave=skills.find(s=>s.type==="wave"&&team.filter(x=>x.hp/x.maxHp<.78).length>=2);
   const low=[...team].sort((x,y)=>x.hp/x.maxHp-y.hp/y.maxHp)[0];const periodic=b.status&&low.hp/low.maxHp>=.50&&skills.find(s=>s.hot&&!B.statusList(b,low).some(e=>e.type==="hot"&&e.source===a.id));
@@ -1396,7 +1431,7 @@ function verdict(b){
 }
 function step(b){
  if(b.result)return false;
- const entries=[],casts=[],moves=[],effects=[],ward={};b.round++;
+ const entries=[],casts=[],moves=[],effects=[],removals=[],ward={};b.round++;
  for(const a of b.actors){
   if(b.mode==="battleground"&&a.respawnAt!==null&&a.respawnAt<=b.round){a.hp=a.maxHp;a.resource=Math.min(a.maxResource,C.get(a.classId).start);a.cooldowns={};a.respawnAt=null;B.statusClear(b,a);entries.push({actor:a.id,target:a.id,type:"respawn",amount:a.hp,crit:false})}
   if(a.hp){addResource(a,a.regen);if(a.id!=="self")a.tactic=a.hp/a.maxHp<.30?"defend":"attack"}
@@ -1407,19 +1442,19 @@ function step(b){
  }
  // Seeded initiative is shuffled each round so neither team always attacks first.
  const order=b.actors.map(a=>({a,n:B.random(b)})).sort((a,c)=>a.n-c.n).map(x=>x.a);
- const heal=(a,t,amount,skill=null,effect=null)=>{const damping=Math.max(.38,.70-Math.max(0,b.round-6)*.035),n=Math.min(t.maxHp-t.hp,Math.max(0,Math.round(amount*damping)));if(n){t.hp+=n;a.healing+=n;entries.push({actor:a.id,target:t.id,type:"heal",amount:n,crit:false,...(skill?{skill:skill.id}:{}),...(effect?{effect}: {})})}if(skill?.hot)B.statusApply(b,a,t,skill,"hot",a.heal*skill.hot,effects)};
+ const heal=(a,t,amount,skill=null,effect=null)=>{const damping=Math.max(.38,.70-Math.max(0,b.round-6)*.035),n=Math.min(t.maxHp-t.hp,Math.max(0,Math.round(amount*damping)));if(n){t.hp+=n;a.healing+=n;entries.push({actor:a.id,target:t.id,type:"heal",amount:n,crit:false,...(skill?{skill:skill.id}:{}),...(effect?{effect}: {})})}if(skill?.hot)B.statusApply(b,a,t,skill,"hot",a.heal*skill.hot,effects);B.statusCleanse(b,a,t,skill,removals)};
  const knockout=t=>{t.queued=null;B.statusClear(b,t);if(b.mode==="battleground")t.respawnAt=b.round+2};
  const attack=(a,t,amount,skill=null)=>{const r=B.strike(b,a,t,amount*(a.tactic==="defend"?.72:1)*(t.tactic==="defend"?.62:1)*(1-Math.max(ward[t.id]||0,B.statusWard(b,t))));a.damage+=r.amount;t.taken+=r.amount;if(r.amount){addResource(a,C.get(a.classId).onHit);addResource(t,C.get(t.classId).onHurt)}if(!t.hp)knockout(t);
- entries.push({actor:a.id,target:t.id,type:"damage",amount:r.amount,crit:r.crit,...(skill?{skill:skill.id}:{})});if(skill?.dot&&r.amount)B.statusApply(b,a,t,skill,"dot",r.amount*skill.dot,effects)};
+ entries.push({actor:a.id,target:t.id,type:"damage",amount:r.amount,crit:r.crit,...(skill?{skill:skill.id}:{})});if(skill?.dot&&r.amount)B.statusApply(b,a,t,skill,"dot",r.amount*skill.dot,effects);if(r.amount)B.statusDebuffs(b,a,t,skill,effects)};
  B.statusTick(b,(a,t,power)=>{const n=Math.min(t.hp,power);t.hp-=n;a.damage+=n;t.taken+=n;if(n)entries.push({actor:a.id,target:t.id,type:"damage",amount:n,crit:false,effect:"dot"});if(!t.hp)knockout(t)},(a,t,power)=>heal(a,t,power,null,"hot"));
  for(const a of order){
   if(!a.hp)continue;
   const team=allies(b,a),targets=enemies(b,a),low=[...team].sort((x,y)=>x.hp/x.maxHp-y.hp/y.maxHp)[0];
-  if(!targets.length&&!team.some(t=>t.hp<t.maxHp))continue;
+  if(!targets.length&&!team.some(t=>t.hp<t.maxHp||B.canCleanse(b,t)))continue;
   const sk=choose(b,a,team);
   if(sk&&(sk.type!=="damage"||targets.length)){
    a.resource-=sk.cost;a.cooldowns[sk.id]=b.round+sk.cd;casts.push({actor:a.id,skill:sk.id,cost:sk.cost,resource:a.resource});if(sk.ward){ward[a.id]=sk.ward*(b.status ? .75 : 1);B.statusApply(b,a,a,sk,"ward",sk.ward*25,effects)}
-   if(sk.type==="heal"){heal(a,low,a.heal*sk.power,sk);continue}
+   if(sk.type==="heal"){heal(a,sk.cleanse?B.cleanseTarget(b,team,low):low,a.heal*sk.power,sk);continue}
    if(sk.type==="wave"){for(const t of team)heal(a,t,a.heal*sk.power,sk);continue}
   }
   if(a.role==="heal"&&!sk&&low.hp/low.maxHp<.7){heal(a,low,a.heal*.85);continue}
@@ -1436,7 +1471,7 @@ function step(b){
  }
  b.result=verdict(b);if(b.result)for(const a of b.actors)a.queued=null;
  B.statusFinish(b);
- b.log.push({round:b.round,entries,casts,moves,...(b.status?{effects}:{}),score:{...b.score},control:{...b.control}});return true
+ b.log.push({round:b.round,entries,casts,moves,...(b.status?{effects}:{}),...(B.advancedStatus(b)?{removals}:{}),score:{...b.score},control:{...b.control}});return true
 }
 function advanceBattle(b,at){let n=0;while(!b.result&&nextRound(b)<=at){step(b);n++}return n}
 function start(w,mode,red,blue,ops){
@@ -3092,7 +3127,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Fros
     function statusChips(b,a){
       const effects=S.combat.statusList(b,a);return effects.length?'<div class="battle-statuses">'+effects.map(e=>'<span class="battle-status '+e.type+'">'+esc(S.combat.STATUS_NAMES[e.type])+' · '+Math.max(0,e.until-b.round)+'공방</span>').join("")+'</div>':"";
     }
-    function statusEvents(last,name){return (last.effects||[]).map(e=>'<small class="battle-cast">'+esc(name(e.target))+' · '+esc(S.combat.STATUS_NAMES[e.type])+(e.refresh?" 갱신":" 적용")+'</small>').join("")}
+    function statusEvents(last,name){return (last.effects||[]).map(e=>'<small class="battle-cast">'+esc(name(e.target))+' · '+esc(S.combat.STATUS_NAMES[e.type])+(e.refresh?" 갱신":" 적용")+'</small>').join("")+(last.removals||[]).map(e=>'<small class="battle-cast">'+esc(name(e.by))+' → '+esc(name(e.target))+' · '+esc(S.combat.STATUS_NAMES[e.type])+' 해제</small>').join("")}
     function battleCard(w,b,me=null,active=false){
       if(!b)return "";
       const verdict={win:"승리",loss:"패배",timeout:"시간 초과"};

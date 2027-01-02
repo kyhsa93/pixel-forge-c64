@@ -30,7 +30,7 @@ function canQueue(w,p,mode,core){return !!(own(MODES,mode)&&MODES[mode].k&&avail
 function battleFor(w,p){return matchOf(w,p)?.battle||null}
 function createBattle(w,mode,red,blue,ops,id){
  const d=MODES[mode],start=w.clock.now,actors=TEAMS.flatMap((team,i)=>(i?blue:red).map((p,j)=>{const a=ops.combatActor(w,p);return {...a,team,point:mode==="battleground"?points[j%3]:null,intent:null,respawnAt:null}}));
- return {version:1,mode,round:0,limit:d.rounds,startedAt:start,endsAt:start+d.rounds*d.interval,rng:hash(w.seed+"|"+id+"|"+start),actors,status:{version:1,effects:[]},score:{red:0,blue:0},control:Object.fromEntries(points.map(p=>[p,null])),result:null,log:[]}
+ return {version:1,mode,round:0,limit:d.rounds,startedAt:start,endsAt:start+d.rounds*d.interval,rng:hash(w.seed+"|"+id+"|"+start),actors,status:{version:2,effects:[]},score:{red:0,blue:0},control:Object.fromEntries(points.map(p=>[p,null])),result:null,log:[]}
 }
 const nextRound=b=>b.result?Infinity:b.startedAt+(b.round+1)*MODES[b.mode].interval;
 const nearby=(b,a,t)=>b.mode!=="battleground"||a.point===t.point;
@@ -42,7 +42,7 @@ function skillReady(b,a,id,projected=true){
  const sk=B.ability(a,id);if(!sk||sk.level>a.level)return "아직 배우지 않은 스킬";
  if((a.cooldowns[id]||0)>b.round+(projected?1:0))return "재사용 대기";
  if(Math.min(a.maxResource,a.resource+(projected?a.regen:0))<sk.cost)return "자원 부족";
- if(sk.type!=="damage"&&!allies(b,a).some(t=>t.hp<t.maxHp))return "치유 대상 없음";
+ if(sk.type!=="damage"&&!allies(b,a).some(t=>t.hp<t.maxHp||sk.cleanse&&B.canCleanse(b,t)))return "치유 대상 없음";
  if(sk.type==="damage"&&!enemies(b,a).length)return "현재 거점 공격 대상 없음";
  return ""
 }
@@ -52,6 +52,7 @@ function objective(b,id,point){const a=b?.actors.find(a=>a.id===id);if(!a||b.res
 function choose(b,a,team){
  const q=a.queued;a.queued=null;if(q&&!skillReady(b,a,q,false))return B.ability(a,q);
  const skills=C.get(a.classId).skills.map(s=>B.ability(a,s.id)).filter(s=>!skillReady(b,a,s.id,false));
+ if(a.role==="heal"&&team.some(t=>B.canCleanse(b,t))){const cleanse=skills.find(s=>s.cleanse);if(cleanse)return cleanse}
  if(a.role==="heal"&&team.some(x=>x.hp/x.maxHp<.76)){
   const wave=skills.find(s=>s.type==="wave"&&team.filter(x=>x.hp/x.maxHp<.78).length>=2);
   const low=[...team].sort((x,y)=>x.hp/x.maxHp-y.hp/y.maxHp)[0];const periodic=b.status&&low.hp/low.maxHp>=.50&&skills.find(s=>s.hot&&!B.statusList(b,low).some(e=>e.type==="hot"&&e.source===a.id));
@@ -83,7 +84,7 @@ function verdict(b){
 }
 function step(b){
  if(b.result)return false;
- const entries=[],casts=[],moves=[],effects=[],ward={};b.round++;
+ const entries=[],casts=[],moves=[],effects=[],removals=[],ward={};b.round++;
  for(const a of b.actors){
   if(b.mode==="battleground"&&a.respawnAt!==null&&a.respawnAt<=b.round){a.hp=a.maxHp;a.resource=Math.min(a.maxResource,C.get(a.classId).start);a.cooldowns={};a.respawnAt=null;B.statusClear(b,a);entries.push({actor:a.id,target:a.id,type:"respawn",amount:a.hp,crit:false})}
   if(a.hp){addResource(a,a.regen);if(a.id!=="self")a.tactic=a.hp/a.maxHp<.30?"defend":"attack"}
@@ -94,19 +95,19 @@ function step(b){
  }
  // Seeded initiative is shuffled each round so neither team always attacks first.
  const order=b.actors.map(a=>({a,n:B.random(b)})).sort((a,c)=>a.n-c.n).map(x=>x.a);
- const heal=(a,t,amount,skill=null,effect=null)=>{const damping=Math.max(.38,.70-Math.max(0,b.round-6)*.035),n=Math.min(t.maxHp-t.hp,Math.max(0,Math.round(amount*damping)));if(n){t.hp+=n;a.healing+=n;entries.push({actor:a.id,target:t.id,type:"heal",amount:n,crit:false,...(skill?{skill:skill.id}:{}),...(effect?{effect}: {})})}if(skill?.hot)B.statusApply(b,a,t,skill,"hot",a.heal*skill.hot,effects)};
+ const heal=(a,t,amount,skill=null,effect=null)=>{const damping=Math.max(.38,.70-Math.max(0,b.round-6)*.035),n=Math.min(t.maxHp-t.hp,Math.max(0,Math.round(amount*damping)));if(n){t.hp+=n;a.healing+=n;entries.push({actor:a.id,target:t.id,type:"heal",amount:n,crit:false,...(skill?{skill:skill.id}:{}),...(effect?{effect}: {})})}if(skill?.hot)B.statusApply(b,a,t,skill,"hot",a.heal*skill.hot,effects);B.statusCleanse(b,a,t,skill,removals)};
  const knockout=t=>{t.queued=null;B.statusClear(b,t);if(b.mode==="battleground")t.respawnAt=b.round+2};
  const attack=(a,t,amount,skill=null)=>{const r=B.strike(b,a,t,amount*(a.tactic==="defend"?.72:1)*(t.tactic==="defend"?.62:1)*(1-Math.max(ward[t.id]||0,B.statusWard(b,t))));a.damage+=r.amount;t.taken+=r.amount;if(r.amount){addResource(a,C.get(a.classId).onHit);addResource(t,C.get(t.classId).onHurt)}if(!t.hp)knockout(t);
- entries.push({actor:a.id,target:t.id,type:"damage",amount:r.amount,crit:r.crit,...(skill?{skill:skill.id}:{})});if(skill?.dot&&r.amount)B.statusApply(b,a,t,skill,"dot",r.amount*skill.dot,effects)};
+ entries.push({actor:a.id,target:t.id,type:"damage",amount:r.amount,crit:r.crit,...(skill?{skill:skill.id}:{})});if(skill?.dot&&r.amount)B.statusApply(b,a,t,skill,"dot",r.amount*skill.dot,effects);if(r.amount)B.statusDebuffs(b,a,t,skill,effects)};
  B.statusTick(b,(a,t,power)=>{const n=Math.min(t.hp,power);t.hp-=n;a.damage+=n;t.taken+=n;if(n)entries.push({actor:a.id,target:t.id,type:"damage",amount:n,crit:false,effect:"dot"});if(!t.hp)knockout(t)},(a,t,power)=>heal(a,t,power,null,"hot"));
  for(const a of order){
   if(!a.hp)continue;
   const team=allies(b,a),targets=enemies(b,a),low=[...team].sort((x,y)=>x.hp/x.maxHp-y.hp/y.maxHp)[0];
-  if(!targets.length&&!team.some(t=>t.hp<t.maxHp))continue;
+  if(!targets.length&&!team.some(t=>t.hp<t.maxHp||B.canCleanse(b,t)))continue;
   const sk=choose(b,a,team);
   if(sk&&(sk.type!=="damage"||targets.length)){
    a.resource-=sk.cost;a.cooldowns[sk.id]=b.round+sk.cd;casts.push({actor:a.id,skill:sk.id,cost:sk.cost,resource:a.resource});if(sk.ward){ward[a.id]=sk.ward*(b.status ? .75 : 1);B.statusApply(b,a,a,sk,"ward",sk.ward*25,effects)}
-   if(sk.type==="heal"){heal(a,low,a.heal*sk.power,sk);continue}
+   if(sk.type==="heal"){heal(a,sk.cleanse?B.cleanseTarget(b,team,low):low,a.heal*sk.power,sk);continue}
    if(sk.type==="wave"){for(const t of team)heal(a,t,a.heal*sk.power,sk);continue}
   }
   if(a.role==="heal"&&!sk&&low.hp/low.maxHp<.7){heal(a,low,a.heal*.85);continue}
@@ -123,7 +124,7 @@ function step(b){
  }
  b.result=verdict(b);if(b.result)for(const a of b.actors)a.queued=null;
  B.statusFinish(b);
- b.log.push({round:b.round,entries,casts,moves,...(b.status?{effects}:{}),score:{...b.score},control:{...b.control}});return true
+ b.log.push({round:b.round,entries,casts,moves,...(b.status?{effects}:{}),...(B.advancedStatus(b)?{removals}:{}),score:{...b.score},control:{...b.control}});return true
 }
 function advanceBattle(b,at){let n=0;while(!b.result&&nextRound(b)<=at){step(b);n++}return n}
 function start(w,mode,red,blue,ops){

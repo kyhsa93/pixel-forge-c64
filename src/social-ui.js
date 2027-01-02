@@ -99,7 +99,7 @@
     function statusChips(b,a){
       const effects=S.combat.statusList(b,a);return effects.length?'<div class="battle-statuses">'+effects.map(e=>'<span class="battle-status '+e.type+'">'+esc(S.combat.STATUS_NAMES[e.type])+' · '+Math.max(0,e.until-b.round)+'공방</span>').join("")+'</div>':"";
     }
-    function statusEvents(last,name){return (last.effects||[]).map(e=>'<small class="battle-cast">'+esc(name(e.target))+' · '+esc(S.combat.STATUS_NAMES[e.type])+(e.refresh?" 갱신":" 적용")+'</small>').join("")}
+    function statusEvents(last,name){return (last.effects||[]).map(e=>'<small class="battle-cast">'+esc(name(e.target))+' · '+esc(S.combat.STATUS_NAMES[e.type])+(e.refresh?" 갱신":" 적용")+'</small>').join("")+(last.removals||[]).map(e=>'<small class="battle-cast">'+esc(name(e.by))+' → '+esc(name(e.target))+' · '+esc(S.combat.STATUS_NAMES[e.type])+' 해제</small>').join("")}
     function battleCard(w,b,me=null,active=false){
       if(!b)return "";
       const verdict={win:"승리",loss:"패배",timeout:"시간 초과"};
