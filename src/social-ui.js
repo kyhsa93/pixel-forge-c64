@@ -1,8 +1,8 @@
 (function(root){
   "use strict";
-  const E=root.Frost,S=E.social,I=S.items,Q=S.progress,T=E.clock,A=E.allegiances,$=id=>document.getElementById(id),NF=new Intl.NumberFormat("ko-KR",{maximumFractionDigits:1});
+  const E=root.Frost,S=E.social,I=S.items,Q=S.progress,T=E.clock,A=E.allegiances,R=S.relationships,$=id=>document.getElementById(id),NF=new Intl.NumberFormat("ko-KR",{maximumFractionDigits:1});
   const num=n=>NF.format(Number.isFinite(n)?n:0),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const channels={world:"월드",city:"지역",guild:"길드",party:"파티",system:"시스템"};
+  const channels={world:"월드",city:"지역",guild:"길드",party:"파티",whisper:"귓속말",system:"시스템"};
   const phases={recruit:"모집 중",gather:"집결 중",run:"공략 중"};
   const roleShort={tank:"방어",heal:"치유",damage:"공격"};
   const mini=(a,b)=>'<div class="mini-stat"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>';
@@ -21,7 +21,7 @@
     const timer=(w,end)=>'<span data-countdown="'+end+'">'+T.format(end-w.clock.now)+'</span>';
     const duration=(w,r)=>w.clock?timer(w,r.endsAt||r.deadlineAt):num(r.remaining)+"일";
     function updateTimers(){const w=W();if(!w.clock)return;for(const e of document.querySelectorAll("[data-countdown]"))e.textContent=T.format(Number(e.dataset.countdown)-w.clock.now)}
-    function switchTab(tab){if(!["roster","party","guild","reputation","gear","craft","auction","quests","dungeons","collection","achievements"].includes(tab))return;current=tab;document.querySelectorAll("[data-social-tab]").forEach(b=>{b.classList.toggle("selected",b.dataset.socialTab===tab);b.setAttribute("aria-pressed",String(b.dataset.socialTab===tab))});for(const x of ["roster","party","guild","reputation","gear","craft","auction","quests","dungeons","collection","achievements"])$("social-"+x).hidden=x!==tab;}
+    function switchTab(tab){if(!["roster","relationships","party","guild","reputation","gear","craft","auction","quests","dungeons","collection","achievements"].includes(tab))return;current=tab;document.querySelectorAll("[data-social-tab]").forEach(b=>{b.classList.toggle("selected",b.dataset.socialTab===tab);b.setAttribute("aria-pressed",String(b.dataset.socialTab===tab))});for(const x of ["roster","relationships","party","guild","reputation","gear","craft","auction","quests","dungeons","collection","achievements"])$("social-"+x).hidden=x!==tab;}
     function choosePlayer(id,go=false){if(!S.get(W(),id))return;selected=id;if(go){switchTab("roster");navigate("players")}else renderProfile(W())}
     function selectCity(id){$("vpCity").value=id;page=0;selected=null;switchTab("roster");navigate("players")}
     function chatHTML(w,m){const p=m.player?S.get(w,m.player):null;return '<article class="chat-line"><div class="chat-meta"><span class="chat-channel">['+esc(channels[m.channel]||m.channel)+']</span>'+(p?playerBtn(p,"chat-author"): '<b class="chat-author">'+esc(m.name)+'</b>')+(p?'<span class="chat-tag '+(p.id==="self"?"me":"ai")+'">'+(p.id==="self"?"나":"가상")+'</span>':"")+'<time>제 '+num(m.day)+'일</time></div><p>'+esc(m.text)+'</p></article>'}
@@ -29,7 +29,7 @@
       const w=W(),s=S.stats(w),ps=w.social.players.filter(p=>p.online&&!p.travel&&p.city===id);
       const met=$("metricPlayers");if(met){met.textContent=num(s.online);$("metricPlayerDetail").textContent=num(s.total)+"명 중 · 파티 "+num(s.parties)+"개"}
       if($("cityPlayers"))$("cityPlayers").innerHTML='<div class="inline-head"><h3><i class="presence on"></i> 접속 모험가 '+ps.length+'명</h3><button class="text-button" data-vp-city="'+id+'">모두 보기 →</button></div><div class="vp-city-list">'+(ps.length?ps.slice(0,7).map(p=>'<button data-vp="'+esc(p.id)+'">'+esc(p.nick)+' · '+num(p.level)+'</button>').join(""):'<span class="muted">현재 체류 중인 모험가가 없습니다.</span>')+'</div>';
-      $("worldChat").innerHTML=w.social.chat.length?w.social.chat.slice(0,5).map(m=>chatHTML(w,m)).join(""):'<div class="social-empty">아직 대화가 없습니다.</div>';
+      $("worldChat").innerHTML=w.social.chat.length?w.social.chat.filter(m=>m.channel!=="whisper").slice(0,5).map(m=>chatHTML(w,m)).join(""):'<div class="social-empty">아직 대화가 없습니다.</div>';
       const groups=[...w.social.parties].sort((a,b)=>(a.phase==="recruit"?0:1)-(b.phase==="recruit"?0:1)||b.created-a.created);
       $("worldParties").innerHTML=groups.length?groups.slice(0,5).map(g=>'<div class="world-party-row"><div><strong>'+esc(g.dungeon)+' · '+g.members.length+'/5</strong><small>'+esc(phases[g.phase])+' · '+esc(g.phase==="recruit"?S.needed(w,g):E.P[g.city].name)+'</small></div><button data-social-open="party">보기</button></div>').join(""):'<div class="social-empty">지금은 활동 중인 파티가 없습니다.</div>';
     }
@@ -39,7 +39,7 @@
       const arr=w.social.players.filter(p=>(!q||(p.nick+" "+p.race+" "+S.CLASS[p.classId].name).toLowerCase().includes(q))&&(!r||S.role(p)===r)&&(!city||p.city===city||p.travel?.to===city)&&(!on||on==="online"&&p.online||on==="offline"&&!p.online||on==="friends"&&me?.friends.includes(p.id))).sort((a,b)=>Number(b.id==="self")-Number(a.id==="self")||Number(b.online)-Number(a.online)||b.level-a.level||a.nick.localeCompare(b.nick));
       const pages=Math.max(1,Math.ceil(arr.length/12));page=Math.max(0,Math.min(pages-1,page));
       $("vpCount").textContent=num(arr.length)+"명";$("vpPage").textContent=(page+1)+" / "+pages;$("vpPrev").disabled=page<=0;$("vpNext").disabled=page>=pages-1;
-      $("vpTable").innerHTML=arr.length?arr.slice(page*12,page*12+12).map(p=>'<tr class="'+(p.id===selected?"vp-selected":"")+'"><td>'+onlineMark(p)+playerBtn(p)+'<small>'+esc(p.race)+' · <span class="'+(p.online?"tag-online":"tag-offline")+'">'+(p.id==="self"?"내 캐릭터":p.online?"접속 중":"오프라인")+'</span></small></td><td>'+esc(S.CLASS[p.classId].name)+'<small>'+esc(roleOf(p))+' · Lv. '+num(p.level)+'</small></td><td>'+cityBtn(p.travel?.to??p.city)+'</td><td>'+esc(activity(p))+'</td><td>'+esc(guildName(p))+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">조건에 해당하는 모험가가 없습니다.</td></tr>';
+      $("vpTable").innerHTML=arr.length?arr.slice(page*12,page*12+12).map(p=>'<tr class="'+(p.id===selected?"vp-selected":"")+'"><td>'+onlineMark(p)+playerBtn(p)+'<small>'+esc(p.race)+(R.type(p)?" · "+esc(R.type(p).name):"")+' · <span class="'+(p.online?"tag-online":"tag-offline")+'">'+(p.id==="self"?"내 캐릭터":p.online?"접속 중":"오프라인")+'</span></small></td><td>'+esc(S.CLASS[p.classId].name)+'<small>'+esc(roleOf(p))+' · Lv. '+num(p.level)+'</small></td><td>'+cityBtn(p.travel?.to??p.city)+'</td><td>'+esc(activity(p))+'</td><td>'+esc(guildName(p))+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">조건에 해당하는 모험가가 없습니다.</td></tr>';
       if(!S.get(w,selected))selected=(arr[0]||w.social.players[0])?.id;
     }
     function renderProfile(w){
@@ -48,10 +48,29 @@
       const recap='<div class="hero-header"><div class="hero-emblem">'+S.CLASS[p.classId].symbol+'</div><div><h3>'+onlineMark(p)+esc(p.nick)+'</h3><p>'+esc(p.race)+' · '+esc(S.CLASS[p.classId].name)+' · Lv. '+num(p.level)+'</p></div></div>';
       $("vpDetail").innerHTML=recap+'<div class="player-meta">'+(p.id==="self"?"내 캐릭터":"가상 플레이어")+' · '+esc(p.style)+' · '+esc(guildName(p))+'</div><div class="city-stats">'+mini("전투력",num(S.power(p)))+mini("금화",num(p.gold))+mini("던전 완료",num(p.clears))+mini("개인 의뢰",num(p.quests))+'</div>'+meter("경험치",p.level===30?100:p.xp,p.level===30?100:S.xpNeeded(p),"#dcbd81")+meter("기력",p.energy,100,"#94b9d6")+
       '<p class="player-meta">현재 '+cityBtn(p.city)+(p.travel?' → '+cityBtn(p.travel.to)+' · '+duration(w,p.travel)+' 남음':"")+' · '+esc(activity(p))+'</p><p class="player-meta">목표: '+esc(p.goal)+' · 최근 접속 제 '+num(p.lastSeen)+'일</p>'+
-      (g?'<div class="party-state">'+esc(g.dungeon)+' · '+phases[g.phase]+' · '+g.members.length+'/5</div>':"")+
+      (g?'<div class="party-state">'+esc(g.dungeon)+' · '+phases[g.phase]+' · '+g.members.length+'/5</div>':"")+profileRelations(w,p,me)+
       '<h3>모험 진행</h3><div class="city-stats">'+mini("업적 점수",Q.points(p))+mini("수집품",Object.keys(p.progress.collection).length+"/36")+mini("퀘스트 완료",p.progress.claims)+mini("칭호",Q.ACHIEVEMENTS[p.progress.title]?.title||"없음")+'</div><h3>전문 기술</h3><p class="player-meta">'+(Object.entries(p.professions).map(([k,v])=>esc(I.PROF[k][0])+' '+v).join(' · ')||'미습득')+'</p><h3>장착 장비</h3><div class="gear">'+Object.values(p.gear).map(i=>gearRow(i)).join("")+'</div>'+
       (me&&p.id!=="self"?'<button class="friend-button '+(friend?"":"primary")+'" data-social-act="friend" data-arg="'+esc(p.id)+'">'+(friend?"친구 삭제":"친구 추가 +")+'</button>':"")+
       '<h3>행동 기록</h3><ul class="npc-history player-history">'+p.history.slice(0,8).map(h=>'<li><time>제 '+num(h.day)+'일</time><span>'+esc(h.text)+'</span></li>').join("")+'</ul>';
+    }
+    const relationLabel=n=>'<span class="relation-tag '+(n>=12?"positive":n<=-12?"negative":"neutral")+'">'+esc(R.tier(n))+' · '+(n>0?"+":"")+n+'</span>';
+    function memoryRows(memories,milestone=null){if(milestone&&!memories.some(m=>m.day===milestone.day&&m.at===milestone.at&&m.reason===milestone.reason&&m.detail===milestone.detail))memories=[...memories,milestone];return memories.length?'<ul class="relation-memories">'+memories.map(m=>'<li><span>'+esc(R.REASONS[m.reason])+(m.detail?" · "+esc(m.detail):"")+'</span><small>제 '+m.day+'일 · '+(m.delta>0?"+":"")+m.delta+'</small></li>').join("")+'</ul>':'<p class="muted">아직 함께한 활동 기록이 없습니다.</p>'}
+    function profileRelations(w,p,me){
+      const t=R.type(p),e=me&&p.id!==me.id?R.get(w,me,p):null,cs=R.contacts(w,p).filter(c=>c.score>=12||c.score<=-12).slice(0,5);
+      return '<section class="relation-profile"><h3>성격 · 사회적 관계</h3>'+(t?'<strong>'+esc(t.name)+'</strong><p class="player-meta">'+esc(t.desc)+'</p>':'<p class="muted">직접 플레이하는 캐릭터</p>')+
+      (p.guild?meter("길드 충성도",p.guildLoyalty,100,"#dcbd81"):"")+
+      (me&&p.id!==me.id?'<div class="relation-header"><strong>나와의 관계</strong>'+relationLabel(e?.score||0)+'</div>'+memoryRows(e?.memories||[],e?.milestone)+actButton("greet",p.id,!p.online?"오프라인":!R.talkReady(w,me,p)?"최근 대화함 · 30분 대기":"귓속말로 인사",!p.online||!R.talkReady(w,me,p)||!!me.pending):"")+
+      '<div class="relation-header"><strong>주요 인맥</strong></div>'+ (cs.length?cs.map(c=>'<div class="relation-peer">'+playerBtn(S.get(w,c.id))+relationLabel(c.score)+'</div>').join(""):'<p class="muted">아직 형성된 주요 관계가 없습니다.</p>')+'</section>';
+    }
+    function renderRelationships(w){
+      const me=S.self(w),filter=$("relationshipFilter").value,edges=Object.values(w.social.relationships.edges);
+      const links=me?R.contacts(w,me):[],byId=new Map(links.map(c=>[c.id,c]));
+      if(me)for(const id of me.friends)if(!byId.has(id))byId.set(id,{id,score:0,counts:{},memories:[]});
+      const arr=[...byId.values()].filter(c=>!filter||filter==="friend"&&c.score>=35||filter==="rival"&&c.score<=-12||filter==="bookmark"&&me?.friends.includes(c.id));
+      $("relationshipPanel").innerHTML='<div class="panel-heading"><div><h2>나의 인맥</h2><p>함께한 활동에 따라 친밀도와 경쟁 관계가 발전합니다.</p></div></div>'+(me?'<div class="allegiance-stat-grid">'+mini("교류한 모험가",links.length)+mini("친구 · 절친",links.filter(c=>c.score>=35).length)+mini("경쟁 관계",links.filter(c=>c.score<=-12).length)+'</div>':noHero);
+      $("relationshipList").innerHTML=me?(arr.length?arr.map(c=>{const p=S.get(w,c.id);return '<article class="relation-card"><div class="relation-header"><div>'+onlineMark(p)+playerBtn(p)+'<small>'+esc(R.type(p)?.name||"모험가")+' · '+esc(guildName(p))+'</small></div>'+relationLabel(c.score)+'</div><div class="relation-counts"><span>던전 성공 '+(c.counts.clear||0)+'</span><span>사건 공동 대응 '+((c.counts.eventWin||0)+(c.counts.eventFail||0))+'</span><span>거래 '+(c.counts.trade||0)+'</span><span>대화 '+(c.counts.talk||0)+'</span></div>'+memoryRows(c.memories,c.milestone)+actButton("greet",p.id,!p.online?"오프라인":!R.talkReady(w,me,p)?"최근 대화함":"귓속말로 인사",!p.online||!R.talkReady(w,me,p)||!!me.pending)+'</article>'}).join(""):'<p class="muted">이 조건에 해당하는 인맥이 없습니다. 모험가 목록에서 인사하거나 함께 활동해 보세요.</p>'):"";
+      const recent=edges.flatMap(e=>e.memories.map(m=>({e,m}))).sort((a,b)=>(b.m.at??b.m.day)-(a.m.at??a.m.day)).slice(0,8);
+      $("worldRelationships").innerHTML=recent.length?recent.map(({e,m})=>'<div class="relation-feed"><div>'+playerBtn(S.get(w,e.a))+' <span class="muted">·</span> '+playerBtn(S.get(w,e.b))+'</div><small>'+esc(R.REASONS[m.reason])+(m.detail?" · "+esc(m.detail):"")+' · '+(m.delta>0?"+":"")+m.delta+' · 제 '+m.day+'일</small></div>').join(""):'<p class="muted">모험가들이 함께 활동하면 이곳에 교류 기록이 나타납니다.</p>';
     }
     function roleSlots(w,g){const c=S.counts(w,g);return ["tank","heal","damage","damage","damage"].map((r,i)=>{let pos=r==="damage"?i-2:0;return '<div class="role-slot '+r+(pos<c[r]?" filled":"")+'">'+roleShort[r]+(pos<c[r]?" ✓":" –")+'</div>'}).join("")}
     function renderParties(w){
@@ -142,7 +161,7 @@
         (m.channel!=="guild"||!me||!filter||m.guild===me.guild||m.player==="self")&&
         (m.channel!=="city"||!filter||m.city===(me?.city??getCity())));
       $("chatMessages").innerHTML=arr.length?arr.slice(0,50).map(m=>chatHTML(w,m)).join(""):'<div class="social-empty">이 채널의 메시지가 아직 없습니다.</div>';
-      $("chatInput").disabled=!me;$("sendChat").disabled=!me;$("chatHint").textContent=me?"메시지 내용과 모험가의 현재 상태에 따라 가상의 답변이 생성됩니다. 최신 메시지가 위에 표시됩니다.":"내 모험가를 생성하면 이곳에서 가상 플레이어와 대화할 수 있습니다.";
+      $("chatInput").disabled=!me;$("sendChat").disabled=!me;$("chatHint").textContent=me?"성격, 친밀도와 과거 활동에 따라 가상의 답변이 달라집니다. 최신 메시지가 위에 표시됩니다.":"내 모험가를 생성하면 이곳에서 가상 플레이어와 대화할 수 있습니다.";
     }
     function renderHero(w){
       const p=S.self(w);$("heroCreate").hidden=!!p;$("heroBody").hidden=!p;$("heroTravel").hidden=!p;
@@ -157,13 +176,13 @@
       (party?'<div class="party-state">'+esc(party.dungeon)+' · '+phases[party.phase]+' '+party.members.length+'/5 · '+duration(w,party)+' 남음 <button class="text-button" data-social-act="leave">떠나기</button></div>':"")+
       '<div class="hero-actions">'+actions.map(([a,b,d])=>'<button data-social-act="'+a+'" '+(d?"disabled":"")+'>'+b+'</button>').join("")+'</div>'+
       (p.pending?'<div class="activity-timer"><div><strong>'+esc(T.labels[p.pending.act])+' 진행 중</strong><span>'+timer(w,p.pending.endsAt)+' 남음</span></div>'+actButton("cancelActivity","","취소")+'</div>':"")+
-      '<div class="hero-actions"><button data-social-tab="guild">길드 공헌</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="gear">장비 · 가방 '+p.bag.length+'/40</button><button data-social-tab="craft">전문 기술 '+Object.keys(p.professions).length+'/2</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트 '+Object.keys(p.progress.active).length+'</button><button data-social-tab="collection">수집 '+Object.keys(p.progress.collection).length+'/36</button><button data-social-tab="achievements">업적 '+Q.points(p)+'점</button></div>';
+      '<div class="hero-actions"><button data-social-tab="relationships">인맥</button><button data-social-tab="guild">길드 공헌</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="gear">장비 · 가방 '+p.bag.length+'/40</button><button data-social-tab="craft">전문 기술 '+Object.keys(p.professions).length+'/2</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트 '+Object.keys(p.progress.active).length+'</button><button data-social-tab="collection">수집 '+Object.keys(p.progress.collection).length+'/36</button><button data-social-tab="achievements">업적 '+Q.points(p)+'점</button></div>';
       $("goHero").disabled=busy;$("heroDestination").disabled=busy;
     }
     function render(){
       const w=W();if(lastWorld!==w){lastWorld=w;selected=null;page=0;auctionPage=0}
       renderMetrics(w);switchTab(current);
-      if(current==="roster")renderRoster(w);else if(current==="party")renderParties(w);else if(current==="guild")renderGuild(w);else if(current==="reputation")renderReputation(w);else if(current==="gear")renderGear(w);else if(current==="craft")renderProfessions(w);else if(current==="quests")renderQuests(w);else if(current==="dungeons")renderDungeons(w);else if(current==="collection")renderCollection(w);else if(current==="achievements")renderAchievements(w);else renderAuction(w);
+      if(current==="roster")renderRoster(w);else if(current==="relationships")renderRelationships(w);else if(current==="party")renderParties(w);else if(current==="guild")renderGuild(w);else if(current==="reputation")renderReputation(w);else if(current==="gear")renderGear(w);else if(current==="craft")renderProfessions(w);else if(current==="quests")renderQuests(w);else if(current==="dungeons")renderDungeons(w);else if(current==="collection")renderCollection(w);else if(current==="achievements")renderAchievements(w);else renderAuction(w);
       renderProfile(w);renderHero(w);renderChat(w)
     }
     function runAction(act,arg){if(act==="questAbandon"&&!confirm("퀘스트를 포기하면 진행도가 초기화됩니다. 계속할까요?"))return;if(act==="salvage"&&!confirm("이 장비를 마력 가루로 분해할까요?"))return;if(act==="forget"&&!confirm("전문 기술을 포기하면 숙련도가 초기화됩니다. 계속할까요?"))return;try{sync?.();const msg=S.action(W(),act,arg);toast(msg);changed()}catch(e){toast(e.message)}}
@@ -177,7 +196,7 @@
     $("sendChat").onclick=send;$("chatInput").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
     for(const id of ["vpSearch","vpRole","vpOnline","vpCity"]){$(id).oninput=()=>{page=0;renderRoster(W());renderProfile(W())};$(id).onchange=$(id).oninput}
     $("vpPrev").onclick=()=>{page--;renderRoster(W())};$("vpNext").onclick=()=>{page++;renderRoster(W())};
-    for(const d of Object.values(Q.DUNGEONS))option($("collectionCity"),d.id,d.name);$("collectionStatus").onchange=$("collectionCity").onchange=()=>renderCollection(W());$("achievementStatus").onchange=()=>renderAchievements(W());
+    for(const d of Object.values(Q.DUNGEONS))option($("collectionCity"),d.id,d.name);$("collectionStatus").onchange=$("collectionCity").onchange=()=>renderCollection(W());$("achievementStatus").onchange=()=>renderAchievements(W());$("relationshipFilter").onchange=()=>renderRelationships(W());
     for(const [k,v] of Object.entries(I.SLOTS))option($("auctionSlot"),k,v);
     $("auctionSearch").oninput=()=>{auctionPage=0;renderAuction(W())};
     $("listingItem").onchange=()=>listingHint(W(),true);$("listingQty").onchange=()=>listingHint(W(),true);

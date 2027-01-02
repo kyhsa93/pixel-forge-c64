@@ -67,13 +67,14 @@
     <div class="social-metrics" id="socialMetrics"></div>
     <div class="adventure-grid">
       <div class="adventure-main">
-        <section class="panel social-main"><div class="social-tabs" aria-label="모험가 메뉴"><button data-social-tab="roster" class="selected">모험가 목록</button><button data-social-tab="party">파티 찾기</button><button data-social-tab="guild">길드</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="gear">장비</button><button data-social-tab="craft">전문 기술</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트</button><button data-social-tab="dungeons">던전 도감</button><button data-social-tab="collection">수집</button><button data-social-tab="achievements">업적</button></div>
+        <section class="panel social-main"><div class="social-tabs" aria-label="모험가 메뉴"><button data-social-tab="roster" class="selected">모험가 목록</button><button data-social-tab="relationships">인맥</button><button data-social-tab="party">파티 찾기</button><button data-social-tab="guild">길드</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="gear">장비</button><button data-social-tab="craft">전문 기술</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트</button><button data-social-tab="dungeons">던전 도감</button><button data-social-tab="collection">수집</button><button data-social-tab="achievements">업적</button></div>
           <div id="social-roster" class="social-section">
             <div class="panel-heading"><h2>모험가 목록</h2><span class="muted" id="vpCount"></span></div>
             <div class="social-filters"><input id="vpSearch" placeholder="닉네임 검색" aria-label="모험가 이름 검색"><select id="vpRole" aria-label="역할"><option value="">모든 역할</option><option value="tank">방어</option><option value="heal">치유</option><option value="damage">공격</option></select><select id="vpOnline" aria-label="접속 상태"><option value="">모든 상태</option><option value="online">접속 중</option><option value="offline">오프라인</option><option value="friends">내 친구</option></select><select id="vpCity" aria-label="현재 지역"></select></div>
             <div class="table-scroll social-table"><table><thead><tr><th>닉네임</th><th>직업 · 레벨</th><th>현재 지역</th><th>활동</th><th>길드</th></tr></thead><tbody id="vpTable"></tbody></table></div>
             <div class="pagination social-pagination"><button id="vpPrev">이전</button><span id="vpPage"></span><button id="vpNext">다음</button></div>
           </div>
+          <div id="social-relationships" class="social-section" hidden><div id="relationshipPanel"></div><div class="social-filters"><select id="relationshipFilter" aria-label="관계 필터"><option value="">모든 인맥</option><option value="friend">친구 · 절친</option><option value="rival">경쟁 관계 · 라이벌</option><option value="bookmark">등록한 친구</option></select></div><div id="relationshipList"></div><h3>최근 세계 교류</h3><div id="worldRelationships"></div></div>
           <div id="social-party" class="social-section" hidden><div class="panel-heading"><div><h2>파티 찾기</h2><p>방어 1 · 치유 1 · 공격 3 · 이동 후 집결</p></div><button data-social-act="party" class="text-button">내 파티 모집 +</button></div><div id="partyList" class="social-cards"></div></div>
           <div id="social-guild" class="social-section" hidden><div class="panel-heading"><h2>모험가 길드</h2><span class="muted">접속 인원과 실제 참여 기록</span></div><div id="guildMission"></div><div id="guildList" class="guild-list"></div></div>
           <div id="social-reputation" class="social-section" hidden><div id="reputationPanel"></div></div>
@@ -91,7 +92,7 @@
             <div class="table-scroll social-table"><table><thead><tr><th>품목</th><th>판매자</th><th>입찰 / 즉시 구매</th><th>만료</th><th>거래</th></tr></thead><tbody id="auctionTable"></tbody></table></div><div class="pagination social-pagination"><button id="auctionPrev">이전</button><span id="auctionPage"></span><button id="auctionNext">다음</button></div><h3>최근 체결 기록</h3><div id="auctionHistory"></div>
           </div>
         </section>
-        <section class="panel padded chat-panel"><div class="panel-heading"><div><h2>채팅</h2><p>모든 대화는 이 기기에서 생성·저장됩니다.</p></div><select id="chatFilter" aria-label="채팅 보기"><option value="">전체</option><option value="world">월드</option><option value="city">지역</option><option value="guild">길드</option><option value="party">파티</option><option value="system">시스템</option></select></div>
+        <section class="panel padded chat-panel"><div class="panel-heading"><div><h2>채팅</h2><p>모든 대화는 이 기기에서 생성·저장됩니다.</p></div><select id="chatFilter" aria-label="채팅 보기"><option value="">전체</option><option value="world">월드</option><option value="city">지역</option><option value="guild">길드</option><option value="party">파티</option><option value="whisper">귓속말</option><option value="system">시스템</option></select></div>
           <div id="chatMessages" class="chat-messages" aria-label="채팅 기록"></div><div class="chat-send"><select id="chatChannel" aria-label="보낼 채널"><option value="world">월드</option><option value="city">지역</option><option value="guild">길드</option><option value="party">파티</option></select><input id="chatInput" maxlength="180" placeholder="가상 모험가에게 메시지" aria-label="채팅 메시지"><button id="sendChat" class="primary">전송</button></div><p id="chatHint" class="muted"></p>
         </section>
       </div>
@@ -105,12 +106,13 @@
     <div class="section-head"><div><h1>세계 연대기</h1><p>실제 경제 활동, 이주, 재해, 교전의 기록입니다. 최근 300개 사건을 보관합니다.</p></div><div class="npc-filters"><select id="eventType" aria-label="사건 유형"><option value="">모든 사건</option><option value="world">세계</option><option value="incident">월드 이벤트</option><option value="economy">경제</option><option value="trade">교역</option><option value="faction">세력</option><option value="npc">NPC</option><option value="player">모험가</option></select><input id="eventSearch" placeholder="사건 검색" aria-label="사건 검색"></div></div>
     <section class="panel padded"><div id="chronicle" class="feed chronicle-feed"></div></section>
   </section>
-  <footer><span>FROSTMARCH · v0.7</span><span>로컬 시뮬레이션 · 현실 시간 경과 복원 · 테스트 모드는 별도 복사본</span></footer>
+  <footer><span>FROSTMARCH · v0.8</span><span>로컬 시뮬레이션 · 현실 시간 경과 복원 · 테스트 모드는 별도 복사본</span></footer>
 </main>
 <dialog id="newDialog"><form method="dialog" id="newForm"><h2>새로운 세계 시작</h2><p>현재 세계를 교체합니다. 필요한 경우 먼저 내보내기로 저장하세요. 같은 시드는 같은 초기 NPC와 세계 상태를 생성합니다.</p><label>세계 시드<input id="newSeed" maxlength="80" required></label><div class="dialog-actions"><button value="cancel">취소</button><button type="button" id="randomSeed">무작위 시드</button><button type="button" id="confirmNew" class="primary">세계 생성</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
 <script>/*CLOCK*/
 /*PROGRESS*/
+/*RELATIONSHIPS*/
 /*ITEMS*/
 /*PLAYERS*/
 /*ALLEGIANCES*/

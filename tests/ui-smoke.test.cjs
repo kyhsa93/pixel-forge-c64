@@ -36,6 +36,10 @@ test('standalone HTML starts, advances, persists and renders all 7 views and sim
  ids.chatChannel.value='world';ids.chatInput.value='안녕하세요';ids.sendChat.click();assert.match(ids.chatMessages.innerHTML,/안녕하세요/);assert.match(ids.chatMessages.innerHTML,/반갑습니다/);
  const synthetic=(dataset)=>Object.assign(new Element('button'),{dataset});
  click(nav[6]);assert.match(ids.incidentCards.innerHTML,/공동 대응|새 사건/);assert.match(ids.incidentPlayer.innerHTML,/테스트모험가/);click(nav[4]);
+ click(synthetic({vp:'vp1'}));assert.match(ids.vpDetail.innerHTML,/성격 · 사회적 관계/);assert.match(ids.vpDetail.innerHTML,/나와의 관계/);
+ click(synthetic({socialTab:'relationships'}));assert.match(ids.relationshipPanel.innerHTML,/나의 인맥/);assert.match(ids.relationshipList.innerHTML,/대화|인맥/);
+ ids.relationshipFilter.value='bookmark';ids.relationshipFilter.onchange();assert.match(ids.relationshipList.innerHTML,/인맥/);
+ ids.relationshipFilter.value='';ids.relationshipFilter.onchange();
  click(synthetic({socialTab:'party'}));assert.match(ids.partyList.innerHTML,/party-card|모집 중인 파티가 없습니다/);
  click(synthetic({socialTab:'guild'}));assert.match(ids.guildList.innerHTML,/서리의 등불/);click(synthetic({socialAct:'guild',arg:'g1'}));assert.match(ids.guildMission.innerHTML,/주간 공동 목표/);assert.match(ids.guildMission.innerHTML,/공헌 인장/);
  click(synthetic({socialTab:'reputation'}));assert.match(ids.reputationPanel.innerHTML,/은빛 맹약/);assert.match(ids.reputationPanel.innerHTML,/세력 평판 및 보상/);

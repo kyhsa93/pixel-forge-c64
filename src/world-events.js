@@ -3,6 +3,7 @@
 "use strict";
 const T=typeof module!=="undefined"&&module.exports?require("./clock"):root.FrostClock;
 const I=typeof module!=="undefined"&&module.exports?require("./items"):root.FrostItems;
+const R=typeof module!=="undefined"&&module.exports?require("./relationships"):root.FrostRelationships;
 const DEFS={
  invasion:{title:"몬스터 침공",icon:"⚔",hours:4,target:100,action:"방어 지원",effect:"치안·식량 감소, 교역단 운송 위험 증가",reward:"가죽",material:"hide",job:["guard","hunter","adventurer"],demand:"food"},
  collapse:{title:"광산 붕괴",icon:"⛏",hours:5,target:90,action:"갱도 복구",effect:"광석 재고 손실, 채광 생산 55% 감소, 광석 가격 상승",reward:"서리철 광석",material:"frostiron",job:["miner","smith","lumber"],demand:"ore"},
@@ -71,6 +72,7 @@ function finish(w,core,e,success){
  }else{if(e.kind==="collapse")take(c,"ore",8);if(e.kind==="invasion"||e.kind==="boss"){shift(c,"security",-6);take(c,"food",8)}if(e.kind==="conflict")shift(c,"army",-5);if(e.kind==="plague")shift(c,"morale",-4)}
  let selfReward="",own=e.contributions.self||0;
  if(success)for(const p of w.social.players){if((e.contributions[p.id]||0)<8)continue;I.add(p,d.material,2);const gold=pay(w,p,c,10);let reward=gold+"금 · "+d.reward+" 2개";if(d.loot&&I.canReceive(w,p)){const it=I.make(w,p,"charm",p.level,3,"월드 이벤트",{label:d.loot,type:"공용",level:Math.max(1,p.level-2)});if(I.receive(w,p,it))reward+=" · "+it.label}p.history.unshift({day:w.day,text:d.title+" 성공 보상: "+reward});p.history=p.history.slice(0,18);if(p.id==="self"){selfReward=reward;s.stats.selfWins++}}
+ R.incident(w,e,success,d.title);
  const allegiance=core.allegiances.resolve(w,e,success),winningGuilds=Object.entries(allegiance.guilds).filter(([,g])=>g.coordinated).map(([id])=>core.guildNames[id]);
  const record={sponsor:e.sponsor,guilds:allegiance.guilds,repEarned:allegiance.repEarned,id:e.id,kind:e.kind,city:e.city,success,startedAt:e.startedAt,endedAt:stamp(w),progress:e.progress,target:e.target,npc:e.npc,bots:e.bots,own,selfReward};s.history.unshift(record);s.history=s.history.slice(0,60);
  core.reprice(w,e.city);core.event(w,"incident",core.P[e.city].name+" · "+d.title+(success?" 해결":" 종료"),(success?"공동 목표 달성.":"시간 만료 · 목표 미달.")+" 주민 "+e.npc+" · 가상 모험가 "+e.bots+" · 내 기여 "+own+(selfReward?" · 보상 "+selfReward:"")+(winningGuilds.length?" · 길드 "+winningGuilds.join(", ")+" 공동 대응":"") ,e.city,c.owner)
@@ -84,7 +86,7 @@ function help(w,core,p,e,xp){
  if(e.progress>=e.target)finish(w,core,e,true);
  return DEFS[e.kind].action+" · 기여 "+n+" · "+gold+"금 · 평판 +"+credit.rep+(credit.guild?" · 길드 +"+credit.guild+" / 인장 +"+credit.seals:"")
 }
-function bot(w,core,p,xp){const e=atCity(w,p.city);const rally=p.guild?core.allegiances.rally(w,p.guild):null;if(!eligible(w,p,e)||rng(w)>(e.id===rally?.id ? .43 : p.style==="친목 중시"?.38:.25))return false;const msg=help(w,core,p,e,xp);p.history.unshift({day:w.day,text:msg});p.history=p.history.slice(0,18);return true}
+function bot(w,core,p,xp){const e=atCity(w,p.city);const rally=p.guild?core.allegiances.rally(w,p.guild):null;if(!eligible(w,p,e)||rng(w)>Math.min(.85,(e.id===rally?.id ? .43 : p.style==="친목 중시"?.38:.25)*R.eventBias(w,p,e)))return false;const msg=help(w,core,p,e,xp);p.history.unshift({day:w.day,text:msg});p.history=p.history.slice(0,18);return true}
 function buy(w,core,p,id){const e=find(w,id),c=e&&w.cities[e.city],price=c?core.allegiances.festivalPrice(w,p,e.city):12;if(!e||e.kind!=="festival"||e.stock<=0||p.city!==e.city||p.travel||p.party||p.pending||p.gold<price||stamp(w)>=e.endsAt)throw Error("현지 축제, 남은 수량, 소지금과 활동 상태를 확인하세요.");p.gold=round(p.gold-price);c.treasury=round(c.treasury+price);I.add(p,"crystal",1);e.stock--;w.worldEvents.stats.purchases++;return "축제 한정 서리 수정 1개 구입 · "+price+"금"}
 function work(w,core,e){
  const c=w.cities[e.city],d=DEFS[e.kind],locals=w.npcs.filter(n=>n.alive&&!n.travel&&n.location===e.city);
