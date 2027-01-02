@@ -140,7 +140,7 @@
     if(w.clock)p.travel.remaining=Math.max(0,Math.ceil((p.travel.endsAt-w.clock.now)/T.MINUTE));else p.travel.remaining--;p.activity=core.P[p.travel.to].name+" 이동 중";
     if(p.travel.remaining<=0){
       const t=p.travel;p.city=t.to;p.travel=null;Q.visit(w,p,p.city);history(w,p,core.P[p.city].name+" 도착");
-      recordArrivalAttack(w,p,core);core.allegiances.markSafe(w,p);
+      recordArrivalEncounter(w,p,core);core.allegiances.markSafe(w,p);
       if(t.path.length){
         const next=t.path[0];
         if(core.relation(w,w.cities[p.city].owner,w.cities[next].owner)>-45)beginTrip(w,p,t.path,core);
@@ -218,16 +218,30 @@
     if(!A.hostile(w,p)||T.busy(p))throw Error("적대 지역에서 다른 활동이 없을 때 직접 퇴각할 수 있습니다.");
     const origin=p.city,to=A.retreatTarget(w,p);
     if(!to)throw Error("안전한 도시가 없습니다. 휴전 교섭을 이용하세요.");
-    d.retreats++;p.city=to;A.markSafe(w,p);p.activity="적대 지역에서 직접 퇴각";
+    const ended=A.finishCombat(w,p,"leave");if(ended)recordCombatResult(w,p,core,ended);d.retreats++;p.city=to;A.markSafe(w,p);p.activity="적대 지역에서 직접 퇴각";
     history(w,p,core.P[origin].name+" → "+core.P[to].name+" 직접 퇴각");
     return core.P[to].name+"으로 퇴각했습니다."
   }
-  function recordArrivalAttack(w,p,core){
-    const hit=core.allegiances.guardAttack(w,p);
-    if(!hit)return;
-    const msg=core.P[hit.city].name+" · "+hit.attacker+"의 공격 · 기력 -"+hit.damage;
+  function recordArrivalEncounter(w,p,core){
+    const A=core.allegiances,old=A.combat(w,p);if(old){const ended=A.finishCombat(w,p,"leave");recordCombatResult(w,p,core,ended)}
+    const b=A.startCombat(w,p);if(!b)return;
+    const msg=core.P[b.city].name+" · "+b.attacker+"이 달려들었다! 전투 시작";
     history(w,p,msg);
-    if(p.id==="self"){chat(w,p,"system",msg);core.event(w,"player","적대 지역 침입",p.nick+" · "+msg,hit.city,w.cities[hit.city].owner)}
+    if(p.id==="self"){chat(w,p,"system",msg);core.event(w,"player","경비병 전투 시작",p.nick+" · "+msg,b.city,b.faction)}
+  }
+  function recordCombatResult(w,p,core,b){
+    if(!b)return;
+    const msg=core.P[b.city].name+" · "+b.attacker+" · "+core.allegiances.COMBAT_RESULTS[b.result]+" ("+b.round+"회 공방)";
+    history(w,p,msg);
+    if(p.id==="self"){chat(w,p,"system",msg);core.event(w,"player","경비병 전투 "+core.allegiances.COMBAT_RESULTS[b.result],p.nick+" · "+msg,b.city,b.faction)}
+  }
+  function combatTick(w,core){
+    if(!w.clock)return 0;const A=core.allegiances;let changed=0;
+    for(const p of players(w)){
+      const turn=A.advanceCombat(w,p);if(!turn)continue;
+      changed+=turn.rounds+(turn.result?1:0);if(turn.result)recordCombatResult(w,p,core,turn.result)
+    }
+    return changed
   }
   function partyTick(w,core){
     const s=w.social;
@@ -378,7 +392,7 @@
     if(p.party||p.travel)throw Error("현재 파티 활동 또는 이동 중입니다.");
     if(act==="join"){const g=w.social.parties.find(x=>x.id===arg);if(!g||!join(w,p,g,core))throw Error("파티에 참가할 수 없습니다. 역할, 레벨, 이동 거리를 확인하세요.");return "파티 참가 완료. 시간이 진행되면 자동 집결합니다."}
     if(act==="party"){if(!createParty(w,p,core,arg||"normal"))throw Error("현재 파티를 모집할 수 없습니다.");return "모집을 시작했습니다. 가상 모험가들이 참여합니다."}
-    if(act==="travel"){if(!core.P[arg]||p.city===arg)throw Error("다른 거점을 선택하세요.");let steps=path(w,p.city,arg,core);if(!steps?.length)throw Error("현재 이동 가능한 교역로가 없습니다.");beginTrip(w,p,steps,core);return core.P[arg].name+"으로 이동을 시작합니다."}
+    if(act==="travel"){if(!core.P[arg]||p.city===arg)throw Error("다른 거점을 선택하세요.");let steps=path(w,p.city,arg,core);if(!steps?.length)throw Error("현재 이동 가능한 교역로가 없습니다.");const ended=core.allegiances.finishCombat(w,p,"leave");if(ended)recordCombatResult(w,p,core,ended);beginTrip(w,p,steps,core);return core.P[arg].name+"으로 이동을 시작합니다."}
     if(!w.clock&&p.lastActionDay===w.day)throw Error("오늘의 개인 활동을 마쳤습니다. 시간을 진행하세요.");
     if(act==="solo"){if(p.energy<20)throw Error("기력이 부족합니다. 여관에서 휴식하세요.");solo(w,p,core);p.lastActionDay=w.day;return "필드 사냥 완료"}
     if(act==="gather"){cityTrade(w,p,core,true);xp(w,p,9);p.lastActionDay=w.day;return "채집 활동 완료"}
@@ -388,6 +402,8 @@
   function action(w,core,act,arg){
     const p=self(w);if(!p)throw Error("먼저 내 모험가를 생성하세요.");
     if(w.clock){
+      if(act==="combatTactic"){core.allegiances.setCombatTactic(w,p,arg);return arg==="attack"?"공격 전술 선택":"방어 전술 선택"}
+      if(act==="combatLeave"){const ended=core.allegiances.finishCombat(w,p,"leave");if(!ended)throw Error("진행 중인 경비병 전투가 없습니다.");recordCombatResult(w,p,core,ended);return "전투에서 이탈했습니다."}
       if(act==="retreat"){const msg=retreat(w,p,core);history(w,p,msg);return msg}
       if(act==="amnesty"){const n=core.allegiances.amnesty(w,p,arg),msg=core.F[arg].name+" 휴전 교섭 · 평판 +"+n;history(w,p,msg);return msg}
       if(act==="cancelActivity"){if(!p.pending)throw Error("진행 중인 활동이 없습니다.");p.pending=null;p.activity="대기 중";return "활동을 취소했습니다."}
@@ -431,6 +447,6 @@
     return true
   }
   function stats(w){const s=w.social,a=players(w),bots=a.filter(p=>p.id!=="self");return {total:bots.length,online:bots.filter(p=>p.online).length,travel:a.filter(p=>p.online&&p.travel).length,parties:s.parties.length,recruit:s.parties.filter(g=>g.phase==="recruit").length,run:s.parties.filter(g=>g.phase==="run").length,listings:s.listings.length,guilds:GUILDS.length,clears:s.stats.clears,auctionSales:s.stats.auctionSales,quests:s.stats.quests}}
-  const api={relationships:R,initializeRealtime,completePending,progress:Q,items:I,CLASSES,CLASS,ROLE,CAP,STYLES,RACES,SLOTS,GUILDS,GUILD,DUNGEONS,QUALITY,init,ensure,check,tick,stats,get,self,online,role,power,xpNeeded,partyOf,counts,needed,eligible,createSelf,action,send};
+  const api={relationships:R,initializeRealtime,completePending,combatTick,progress:Q,items:I,CLASSES,CLASS,ROLE,CAP,STYLES,RACES,SLOTS,GUILDS,GUILD,DUNGEONS,QUALITY,init,ensure,check,tick,stats,get,self,online,role,power,xpNeeded,partyOf,counts,needed,eligible,createSelf,action,send};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostPlayers=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

@@ -378,17 +378,17 @@
   function advanceTo(w,target){
     if(!w.clock)enableRealtime(w,target);
     target=Math.floor(target);if(!Number.isSafeInteger(target)||target>8e15||target<0)throw Error("시간 값 오류");
-    const c=w.clock,start=c.now,before=snapshotCounts(w),core=socialCore();let minutes=0,completed=0,expired=0,skipped=0;
-    if(target<=start)return {elapsed:0,minutes:0,completed:0,expired:0,skipped:0,days:0,clears:0,sales:0,claims:0,events:0};
+    const c=w.clock,start=c.now,before=snapshotCounts(w),core=socialCore();let minutes=0,completed=0,expired=0,skipped=0,combats=0;
+    if(target<=start)return {elapsed:0,minutes:0,completed:0,expired:0,skipped:0,combats:0,days:0,clears:0,sales:0,claims:0,events:0};
     const advanceSegment=end=>{
       while(c.now<end){
         const p=Social.self(w),due=p?.pending?.endsAt||Infinity;
         let nextAuction=Infinity;for(const l of w.social.listings)if(l.expiresAt>c.now)nextAuction=Math.min(nextAuction,l.expiresAt);
-        const next=Math.min(end,c.nextPulse,due>c.now?due:Infinity,nextAuction,W.nextBoundary(w));
+        const next=Math.min(end,c.nextPulse,due>c.now?due:Infinity,nextAuction,W.nextBoundary(w),A.nextCombatBoundary(w));
         calendar(w,next);
         const count=w.social.listings.length;Social.items.expire(w);expired+=Math.max(0,count-w.social.listings.length);
         if(Social.completePending(w,core))completed++;
-        W.step(w,core);
+        W.step(w,core);combats+=Social.combatTick(w,core);
         if(next>=c.nextPulse){
           c.nextPulse=T.nextMinute(next);minutes++;
           Social.tick(w,core);
@@ -402,10 +402,10 @@
       skipped=jump-c.now;c.skipped+=skipped;calendar(w,jump,false);c.nextPulse=T.nextMinute(jump);
       const count=w.social.listings.length;Social.items.expire(w);expired+=Math.max(0,count-w.social.listings.length);
       if(Social.completePending(w,core))completed++;
-      W.step(w,core,true);
+      W.step(w,core,true);combats+=Social.combatTick(w,core);
     }
     advanceSegment(target);const after=snapshotCounts(w);
-    return {elapsed:target-start,minutes,completed,expired,skipped,days:after.day-before.day,clears:after.clears-before.clears,sales:after.sales-before.sales,claims:after.claims-before.claims,events:after.events-before.events}
+    return {elapsed:target-start,minutes,completed,expired,skipped,combats,days:after.day-before.day,clears:after.clears-before.clears,sales:after.sales-before.sales,claims:after.claims-before.claims,events:after.events-before.events}
   }
   function stats(w){
     const alive=w.npcs.filter(n=>n.alive);

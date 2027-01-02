@@ -88,7 +88,7 @@
     const id=selectedCity,c=w.cities[id],p=E.P[id],f=E.F[c.owner],s=E.cityStats(w,id);
     const near=Object.values(w.routes).filter(r=>r.a===id||r.b===id);
     const war=near.some(r=>E.relation(w,c.owner,w.cities[r.a===id?r.b:r.a].owner)<=-45);
-    let notices=[];const me=E.social.self(w);if(A.hostile(w,me,id))notices.push("⚔ 내 모험가에게 적대적인 지역 · 도착 시 경비병 1회 공격 · 세력 전용 상점 제한");else if(me&&A.tier(w,me,c.owner)>=2)notices.push(A.REP_NAMES[A.tier(w,me,c.owner)]+" 지역 · 이동·상점·휴식·사냥·던전·사건 혜택 적용");
+    let notices=[];const me=E.social.self(w);if(A.hostile(w,me,id))notices.push("⚔ 내 모험가에게 적대적인 지역 · 도착 시 경비병 전투 시작 · 세력 전용 상점 제한");else if(me&&A.tier(w,me,c.owner)>=2)notices.push(A.REP_NAMES[A.tier(w,me,c.owner)]+" 지역 · 이동·상점·휴식·사냥·던전·사건 혜택 적용");
     if(c.shortage)notices.push(c.shortage===2?"식량 위기: 주민의 건강과 이주에 영향":"식량 부족: 비축량 4일분 미만");
     if(c.shock)notices.push(c.shock+" 발생 · 제 "+c.shockUntil+"일까지");
     if(war)notices.push("인접 국경이 전쟁 중입니다.");
@@ -171,7 +171,7 @@
     const type=$("eventType").value,q=$("eventSearch").value.trim().toLowerCase();feed($("chronicle"),w.events.filter(e=>(!type||e.type===type)&&(!q||(e.title+" "+e.detail).toLowerCase().includes(q))),300)
   }
   function render(){
-    renderTime();renderMetrics();
+    renderTime();renderMetrics();socialUI?.renderCombat(w);
     if(view==="world")renderWorld();else if(view==="incidents")renderIncidents();else if(view==="economy")renderEconomy();else if(view==="factions")renderFactions();else if(view==="people")renderPeople();else if(view==="players")socialUI?.render();else renderChronicle()
   }
   function zoomMap(v){
@@ -218,7 +218,7 @@
     if(!playing||document.hidden||$("newDialog").open)return;
     try{
       const r=speed===1?syncReal():E.advanceTo(w,w.clock.now+Math.floor(dt*speed));
-      if(r&&(r.minutes||r.completed||r.expired||r.days||r.events)){if(speed===1&&r.elapsed>=5*T.MINUTE)showCatchup(r);render();if(r.completed||r.expired||Date.now()-lastSavedAt>=T.MINUTE)saveWorld();}
+      if(r&&(r.minutes||r.completed||r.expired||r.days||r.events||r.combats)){if(speed===1&&r.elapsed>=5*T.MINUTE)showCatchup(r);render();if(r.completed||r.expired||r.combats||Date.now()-lastSavedAt>=T.MINUTE)saveWorld();}
       else {renderTime();socialUI?.updateTimers();updateIncidentTimers()}
     }catch(e){playing=false;renderTime();toast("시뮬레이션 오류: "+e.message);console.error(e)}
   },500);

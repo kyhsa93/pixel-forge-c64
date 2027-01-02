@@ -91,26 +91,27 @@ test("v0.8 positive scores, old purchases and active incident progress migrate w
 });
 
 
-test("hostile arrival attacks once per entered city, logs real NPC, preserves route and never attacks during a stay",()=>{
+test("hostile arrival starts one fight per entered city, logs actual guard and preserves travel route",()=>{
  const w=world(),p=hero(w),r=A.person(w,p);r.reputation.vale=-60;
  for(const d of Object.values(w.diplomacy)){d.score=20;d.status="peace"}
  S.action(w,"travel","larkvale");assert.equal(p.travel.to,"greenbough");const end=p.travel.endsAt;
- E.advanceTo(w,end);const patrol=A.patrol(w,p);assert.equal(p.city,"greenbough");assert.equal(p.travel.to,"larkvale");assert.equal(patrol.attacks,1);assert.equal(patrol.lastAttack.damage,10);assert.equal(p.energy,90);
+ E.advanceTo(w,end);const patrol=A.patrol(w,p);assert.equal(p.city,"greenbough");assert.equal(p.travel.to,"larkvale");assert.equal(patrol.attacks,1);assert.equal(patrol.combat.playerHp,100);assert.equal(patrol.combat.guardHp,75);assert.equal(p.energy,100);
  const guard=w.npcs.find(n=>n.alive&&!n.travel&&n.location===p.city&&n.faction===w.cities[p.city].owner&&n.job==="guard");
- assert.ok(guard);assert.match(patrol.lastAttack.attacker,new RegExp(guard.name));assert.ok(guard.history.some(h=>h.text.includes(p.nick)));
- E.advanceTo(w,p.travel.endsAt);assert.equal(p.city,"larkvale");assert.equal(p.travel,null);assert.equal(patrol.attacks,2);assert.equal(p.energy,80);
- E.advanceTo(w,w.clock.now+4*T.MINUTE);assert.equal(patrol.attacks,2);assert.equal(p.energy,84);assert.equal(patrol.retreats,0);assert.equal(p.city,"larkvale");
+ assert.ok(guard);assert.match(patrol.combat.attacker,new RegExp(guard.name));assert.ok(guard.history.some(h=>h.text.includes(p.nick)));
+ E.advanceTo(w,p.travel.endsAt);assert.equal(p.city,"larkvale");assert.equal(p.travel,null);assert.equal(patrol.attacks,2);assert.equal(p.energy,100);assert.equal(patrol.combat.city,"larkvale");assert.equal(patrol.lastCombat.city,"greenbough");
+ E.advanceTo(w,w.clock.now+4*T.MINUTE);assert.equal(patrol.attacks,2);assert.equal(p.energy,100);assert.equal(patrol.combat,null);assert.ok(patrol.lastCombat.result);assert.equal(patrol.retreats,0);assert.equal(p.city,"larkvale");
  S.action(w,"solo");E.advanceTo(w,w.clock.now+90*T.SECOND);assert.equal(p.quests,1);assert.equal(patrol.attacks,2);
  S.action(w,"retreat");assert.equal(p.city,"frostgate");assert.equal(patrol.retreats,1);E.validate(w);
  const copy=E.restore(E.serialize(w));assert.deepEqual(A.patrol(copy,S.self(copy)),patrol)
 });
-test("entry damage is fixed regardless of armor or city army, and low energy does not force retreat",()=>{
- for(const [army,defense,energy,expected] of [[0,0,100,10],[75,100,100,10],[75,100,5,5]]){
+test("guard first strike uses combat HP and not stamina; armor and city army do not change damage",()=>{
+ for(const [army,defense,energy] of [[0,0,100],[75,100,100],[75,100,5]]){
   const w=world(),p=hero(w);A.person(w,p).reputation.vale=-100;w.cities.greenbough.army=army;p.gear.armor.stats.defense=defense;
   for(const d of Object.values(w.diplomacy)){d.score=20;d.status="peace"}
   p.energy=energy;S.action(w,"travel","greenbough");E.advanceTo(w,p.travel.endsAt);
-  assert.equal(A.patrol(w,p).lastAttack.damage,expected);assert.equal(p.energy,energy-expected);assert.equal(p.city,"greenbough");assert.equal(A.patrol(w,p).retreats,0);
-  E.advanceTo(w,w.clock.now+2*T.MINUTE);assert.equal(p.energy,Math.min(100,energy-expected+2));assert.equal(p.city,"greenbough");assert.equal(A.patrol(w,p).attacks,1);
+  const b=A.combat(w,p);assert.ok(b);assert.equal(b.playerHp,100);assert.equal(p.energy,energy);assert.equal(p.city,"greenbough");assert.equal(A.patrol(w,p).retreats,0);
+  E.advanceTo(w,b.nextRoundAt);assert.equal(b.round,1);assert.equal(b.playerHp,82);assert.equal(b.log[0].taken,18);assert.ok(b.guardHp<75);assert.equal(p.energy,energy);
+  E.advanceTo(w,w.clock.now+2*T.MINUTE);assert.equal(p.energy,Math.min(100,energy+2));assert.equal(p.city,"greenbough");assert.equal(A.patrol(w,p).attacks,1);assert.equal(A.combat(w,p),null);
  }
 });
 test("territory change does not interrupt an ongoing personal action or event contribution",()=>{
@@ -133,11 +134,11 @@ test("all-hostile stay never triggers attacks or evacuation; free hourly amnesty
  assert.throws(()=>S.action(w,"retreat"),/안전한 도시/);S.action(w,"amnesty","silver");assert.equal(A.rep(w,p,"silver"),-50);assert.throws(()=>S.action(w,"amnesty","silver"),/1시간/);
  E.advanceTo(w,now+64*T.MINUTE);S.action(w,"amnesty","silver");assert.equal(A.rep(w,p,"silver"),-39);assert.equal(A.hostile(w,p),false);assert.throws(()=>S.action(w,"amnesty","silver"));E.validate(w)
 });
-test("virtual adventurers also take one arrival hit without forced retreat",()=>{
+test("virtual adventurers auto-fight one local guard encounter without forced retreat",()=>{
  const w=world(),b=w.social.players.find(p=>p.city==="frostgate"&&p.online);assert.ok(b);A.person(w,b).reputation.vale=-100;b.energy=10;
  b.travel={from:b.city,to:"greenbough",total:4,remaining:1,path:[],endsAt:now+T.MINUTE};
- E.advanceTo(w,now+T.MINUTE);assert.equal(A.patrol(w,b).attacks,1);assert.equal(A.patrol(w,b).lastAttack.damage,10);assert.equal(A.patrol(w,b).retreats,0);assert.equal(b.city,"greenbough");
- E.advanceTo(w,now+2*T.MINUTE);assert.equal(A.patrol(w,b).attacks,1);assert.equal(b.city,"greenbough");assert.equal(A.patrol(w,b).retreats,0);E.validate(w)
+ E.advanceTo(w,now+T.MINUTE);assert.equal(A.patrol(w,b).attacks,1);assert.ok(A.combat(w,b));assert.equal(b.energy,10);assert.equal(A.patrol(w,b).retreats,0);assert.equal(b.city,"greenbough");
+ E.advanceTo(w,now+2*T.MINUTE);assert.equal(A.patrol(w,b).attacks,1);assert.equal(b.city,"greenbough");assert.equal(A.patrol(w,b).retreats,0);assert.ok(A.patrol(w,b).lastCombat.result);E.validate(w)
 });
 test("friendly and allied benefits reduce travel time, paid rest prices, and increase recovery and field XP",()=>{
  const start=world(),p=hero(start);for(const d of Object.values(start.diplomacy)){d.score=20;d.status="peace"}
@@ -155,13 +156,13 @@ test("local event support increases actual reward by reputation without creating
 });
 test("v0.9 signed reputation migration preserves records and initializes patrol safely",()=>{
  const w=world(),p=hero(w);A.person(w,p).reputation.grave=-50;A.person(w,p).reputation.silver=550;const old=JSON.parse(E.serialize(w));old.allegiances.version=2;for(const r of Object.values(old.allegiances.players))delete r.patrol;
- const copy=E.restore(old),q=S.self(copy);assert.equal(copy.allegiances.version,3);assert.equal(A.rep(copy,q,"grave"),-50);assert.equal(A.rep(copy,q,"silver"),550);assert.equal(A.patrol(copy,q).attacks,0);E.validate(copy);
+ const copy=E.restore(old),q=S.self(copy);assert.equal(copy.allegiances.version,4);assert.equal(A.rep(copy,q,"grave"),-50);assert.equal(A.rep(copy,q,"silver"),550);assert.equal(A.patrol(copy,q).attacks,0);E.validate(copy);
  const bad=JSON.parse(E.serialize(copy));bad.allegiances.players.self.patrol.nextAttackAt=now+T.DAY;assert.throws(()=>E.restore(bad),/경비/)
 });
 
 test("v0.10 saved patrol cooldown and attack history do not trigger any automatic stay damage after upgrade",()=>{
  const w=world(),p=hero(w),r=A.person(w,p);r.reputation.silver=-100;p.energy=12;r.patrol.nextAttackAt=now+T.MINUTE;r.patrol.attacks=3;r.patrol.retreats=2;r.patrol.lastAttack={city:p.city,at:now,damage:22,attacker:"지역 경비대"};
- const copy=E.restore(E.serialize(w)),q=S.self(copy);E.advanceTo(copy,now+8*T.MINUTE);assert.equal(q.city,"frostgate");assert.equal(q.energy,20);assert.equal(A.patrol(copy,q).attacks,3);assert.equal(A.patrol(copy,q).retreats,2);assert.equal(A.patrol(copy,q).lastAttack.damage,22);E.validate(copy)
+ const prior=JSON.parse(E.serialize(w));prior.allegiances.version=3;for(const a of Object.values(prior.allegiances.players)){delete a.patrol.combat;delete a.patrol.lastCombat}const copy=E.restore(prior),q=S.self(copy);assert.equal(copy.allegiances.version,4);E.advanceTo(copy,now+8*T.MINUTE);assert.equal(q.city,"frostgate");assert.equal(q.energy,20);assert.equal(A.patrol(copy,q).attacks,3);assert.equal(A.patrol(copy,q).retreats,2);assert.equal(A.patrol(copy,q).lastAttack.damage,22);E.validate(copy)
 });
 
 test("arrival attack leaves an assembling dungeon party intact",()=>{
@@ -170,5 +171,32 @@ test("arrival attack leaves an assembling dungeon party intact",()=>{
  const leader=w.social.players.find(b=>b.city===city&&S.role(b)==="heal"&&b.online);assert.ok(leader);
  const g={id:"party"+(++w.social.partySeq),city,dungeon:S.DUNGEONS[city],difficulty:"normal",leader:leader.id,members:[leader.id],phase:"recruit",created:w.day,deadline:w.day+7,remaining:0,level:leader.level,createdAt:now,deadlineAt:now+5*T.MINUTE};w.social.parties.push(g);leader.party=g.id;
  S.action(w,"join",g.id);assert.equal(p.party,g.id);assert.equal(p.travel.to,city);
- E.advanceTo(w,p.travel.endsAt);assert.equal(p.city,city);assert.equal(A.patrol(w,p).attacks,1);assert.equal(A.patrol(w,p).retreats,0);assert.equal(p.party,g.id);assert.ok(g.members.includes(p.id));E.validate(w)
+ E.advanceTo(w,p.travel.endsAt);assert.equal(p.city,city);assert.equal(A.patrol(w,p).attacks,1);assert.equal(A.patrol(w,p).retreats,0);assert.equal(p.party,g.id);assert.ok(g.members.includes(p.id));assert.ok(A.combat(w,p));E.advanceTo(w,w.clock.now+30*T.SECOND);assert.equal(p.party,g.id);assert.ok(g.members.includes(p.id));E.validate(w)
+});
+
+
+function enterHostile(w,p){A.person(w,p).reputation.vale=-100;for(const d of Object.values(w.diplomacy)){d.score=20;d.status="peace"}S.action(w,"travel","greenbough");E.advanceTo(w,p.travel.endsAt);return A.combat(w,p)}
+test("attack, defense, and leave are actual timed combat actions, not stamina effects",()=>{
+ const w=world(),p=hero(w),gold=p.gold,experience=p.xp,b=enterHostile(w,p);assert.ok(b);
+ S.action(w,"combatTactic","defend");E.advanceTo(w,b.nextRoundAt-1);assert.equal(b.round,0);E.advanceTo(w,b.nextRoundAt);assert.equal(b.log[0].taken,8);assert.equal(b.log[0].hit,Math.ceil(b.strike*.65));
+ S.action(w,"combatTactic","attack");E.advanceTo(w,b.nextRoundAt);assert.equal(b.log[1].taken,18);assert.equal(b.log[1].hit,Math.min(75-b.log[0].hit,b.strike));
+ S.action(w,"combatLeave");assert.equal(A.combat(w,p),null);assert.equal(A.patrol(w,p).lastCombat.result,"leave");assert.equal(p.city,"greenbough");assert.equal(p.energy,100);assert.equal(p.gold,gold);assert.equal(p.xp,experience);assert.throws(()=>S.action(w,"combatLeave"));E.validate(w)
+});
+test("combat can finish in victory or defeat but cannot force retreat, lose energy, or give farmable rewards",()=>{
+ for(const [strong,result] of [[true,"win"],[false,"loss"]]){
+  const w=world(),p=hero(w);for(const i of Object.values(p.gear)){i.stats.attack=strong?500:0;i.stats.magic=strong?500:0}
+  const before={gold:p.gold,xp:p.xp,bag:p.bag.length},b=enterHostile(w,p);
+  E.advanceTo(w,w.clock.now+48*T.SECOND);const end=A.patrol(w,p).lastCombat;assert.equal(A.combat(w,p),null);assert.equal(end.result,result);assert.equal(p.city,"greenbough");assert.equal(A.patrol(w,p).retreats,0);assert.equal(p.energy,100);assert.deepEqual({gold:p.gold,xp:p.xp,bag:p.bag.length},before);
+  if(strong)assert.equal(end.guardHp,0);else assert.equal(end.playerHp,0)
+ }
+});
+test("ongoing combat restores exactly, runs to completion offline, and validates battle history",()=>{
+ const w=world(),p=hero(w),b=enterHostile(w,p);S.action(w,"combatTactic","defend");E.advanceTo(w,b.nextRoundAt);
+ const saved=E.serialize(w),copy=E.restore(saved),q=S.self(copy);assert.deepEqual(A.combat(copy,q),A.combat(w,p));const target=w.clock.now+2*T.MINUTE;
+ E.advanceTo(w,target);E.advanceTo(copy,target);assert.equal(E.serialize(copy),E.serialize(w));assert.ok(A.patrol(copy,q).lastCombat.result);
+ const bad=JSON.parse(saved);bad.allegiances.players.self.patrol.combat.playerHp=99;assert.throws(()=>E.restore(bad),/전투 저장/);
+});
+test("a queued personal action completes while the guard fight runs, with no forced movement",()=>{
+ const w=world(),p=hero(w),b=enterHostile(w,p);S.action(w,"solo");const end=p.pending.endsAt;E.advanceTo(w,w.clock.now+24*T.SECOND);assert.ok(p.pending);assert.equal(p.pending.endsAt,end);
+ E.advanceTo(w,end);assert.equal(p.pending,null);assert.equal(p.quests,1);assert.equal(p.city,b.city);assert.ok(A.patrol(w,p).lastCombat.result);E.validate(w)
 });

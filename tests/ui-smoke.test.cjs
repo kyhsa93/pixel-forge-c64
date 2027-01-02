@@ -14,7 +14,7 @@ class Element{
  click(){this.onclick?.({target:this})}closest(){return this}focus(){}showModal(){this.open=true}close(){this.open=false}
  remove(){}
 }
-test('standalone HTML starts, advances, persists and renders all 7 views and simulated multiplayer controls',()=>{
+test('standalone HTML starts, advances, persists and renders all 7 views and simulated multiplayer controls',async()=>{
  const ids={};for(const m of html.matchAll(/<([a-z][\w-]*)\b[^>]*\bid="([^"]+)"[^>]*>/g)){const e=new Element(m[1]);e.id=m[2];ids[e.id]=e}
  const nav=['world','economy','factions','people','players','chronicle','incidents'].map(v=>Object.assign(new Element('button'),{dataset:{view:v}}));
  const layers=['political','terrain','economy'].map(v=>Object.assign(new Element('button'),{dataset:{layer:v}}));
@@ -59,4 +59,15 @@ test('standalone HTML starts, advances, persists and renders all 7 views and sim
  click(nav[6]);const ws=JSON.parse(storage.get('frostmarch.local.world.v1'));const incident=ws.worldEvents.active.find(e=>e.city==='frostgate');assert.ok(incident);assert.match(ids.incidentCards.innerHTML,/길드별 기여/);
  click(synthetic({socialAct:'eventHelp',arg:incident.id}));assert.match(ids.incidentPlayer.innerHTML,/월드 이벤트 대응/);
  click(synthetic({socialAct:'cancelActivity'}));assert.doesNotMatch(ids.incidentPlayer.innerHTML,/월드 이벤트 대응/);
+ // Import a reproducible save with a hostile destination; the public UI must display and drive the actual encounter.
+ const E=context.Frost,fixture=E.restore(storage.get('frostmarch.local.world.v1')),hero=E.social.self(fixture);
+ E.allegiances.person(fixture,hero).reputation.vale=-100;for(const d of Object.values(fixture.diplomacy)){d.score=20;d.status="peace"}
+ E.social.action(fixture,"travel","greenbough");const arrival=hero.travel.endsAt,data=E.serialize(fixture);
+ await ids.importFile.onchange({target:{files:[{size:data.length,text:async()=>data}]}});
+ click(nav[0]);now=Math.ceil(arrival/60000)*60000;interval();
+ assert.equal(ids.guardCombat.hidden,false);assert.match(ids.guardCombat.innerHTML,/경비병 전투 진행 중/);assert.match(ids.guardCombat.innerHTML,/전투 체력/);assert.match(ids.guardCombat.innerHTML,/전투 이탈/);
+ click(synthetic({socialAct:'combatTactic',arg:'defend'}));assert.match(ids.guardCombat.innerHTML,/방어 중 · 자동 공방/);
+ now+=6000;interval();assert.match(ids.guardCombat.innerHTML,/받은 피해 8/);assert.match(ids.guardCombat.innerHTML,/92\/100/);
+ click(synthetic({socialAct:'combatLeave'}));assert.match(ids.guardCombat.innerHTML,/전투 이탈/);
+ const saved=JSON.parse(storage.get('frostmarch.local.world.v1'));assert.equal(saved.allegiances.players.self.patrol.combat,null);assert.equal(saved.allegiances.players.self.patrol.lastCombat.result,'leave');
 });
