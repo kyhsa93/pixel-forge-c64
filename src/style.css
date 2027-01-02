@@ -87,3 +87,16 @@
 .gear-choice-grid>div{display:flex;flex-direction:column;gap:4px;min-width:0}
 .gear-choice-grid button{white-space:normal;min-height:34px}.gear-selected{outline:1px solid #d0b67a;outline-offset:1px}
 .set-name{color:#a9d7ac}
+
+/* Original raid interface — responsive single-column cards on compact screens. */
+.raid-grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin:10px 0 18px}
+.raid-card{border:1px solid #4b5c66;border-radius:12px;padding:14px;background:#15242b;min-width:0}
+.raid-boss-list{display:grid;gap:6px;margin:12px 0}
+.raid-boss{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff19;align-items:center}
+.raid-boss small,.raid-card .market-box small,.raid-grid .market-box small{display:block;margin-top:4px}
+.raid-boss-actions{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0}
+.raid-boss-actions button{white-space:normal}
+.raid-role-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.raid-mechanic{background:#45382b;border:1px solid #9c8058;border-radius:8px;padding:8px 10px;display:grid;gap:3px;margin:8px 0;color:#f1ddad}
+.raid-mechanic b{color:#ffc47f;font-size:.85rem}
+@media(max-width:480px){.raid-card{padding:10px}.raid-boss{grid-template-columns:1fr}.raid-boss-actions{flex-direction:row;align-items:center;justify-content:space-between}}

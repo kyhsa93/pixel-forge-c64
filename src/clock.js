@@ -15,7 +15,7 @@ const timezone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"기기 현
 const phase=ms=>{const h=hour(ms);return h>=6&&h<9?"아침":h>=9&&h<18?"낮":h>=18&&h<21?"저녁":"밤"};
 const isReal=w=>!!w.clock;
 const active=p=>!!p.pending;
-const busy=p=>!!(p.pending||p.party||p.travel);
+const busy=p=>!!(p.pending||p.party||p.raid||p.travel);
 const used=(w,p)=>w.clock?!!p.pending:p.lastActionDay===w.day;
 const expiry=(w,l)=>w.clock?l.expiresAt<=w.clock.now:l.expires<=w.day;
 const lotRemaining=(w,l)=>w.clock?format(l.expiresAt-w.clock.now):Math.max(0,l.expires-w.day)+"일";

@@ -47,6 +47,7 @@ test('standalone HTML starts, advances, persists and renders all 7 views and sim
  click(synthetic({socialTab:'quests'}));assert.match(ids.questPanel.innerHTML,/지역 의뢰/);click(synthetic({socialAct:'questAccept',arg:'daily:gather'}));assert.match(ids.questPanel.innerHTML,/진행 중/);
  click(synthetic({socialTab:'craft'}));assert.match(ids.professionPanel.innerHTML,/채광/);click(synthetic({socialAct:'learn',arg:'mining'}));assert.match(ids.professionPanel.innerHTML,/숙련도/);click(synthetic({socialAct:'gatherProf',arg:'mining'}));assert.match(ids.heroBody.innerHTML,/전문 채집 진행 중/);now+=30000;interval();assert.match(ids.professionPanel.innerHTML,/광석|원석/);
  click(synthetic({socialTab:'dungeons'}));assert.match(ids.dungeonPanel.innerHTML,/얼어붙은 문지기/);assert.match(ids.dungeonPanel.innerHTML,/영웅 모집/);
+ click(synthetic({socialTab:"raids"}));assert.match(ids.raidPanel.innerHTML,/빙하 심연의 요새/);assert.match(ids.raidPanel.innerHTML,/망각의 왕좌/);assert.match(ids.raidPanel.innerHTML,/주간 초기화/);assert.match(ids.raidPanel.innerHTML,/길드 우선 모집/);
  click(synthetic({socialTab:'collection'}));assert.match(ids.collectionPanel.innerHTML,/겨울왕의 마지막 맹세/);ids.collectionStatus.value='owned';ids.collectionStatus.onchange();assert.match(ids.collectionPanel.innerHTML,/표시할 수집품이 없습니다/);
  click(synthetic({socialTab:'achievements'}));assert.match(ids.achievementPanel.innerHTML,/첫 번째 의뢰/);
  ids.auctionSlot.value='';click(synthetic({socialTab:'auction'}));assert.match(ids.auctionTable.innerHTML,/data-social-act="buy"|해당 품목이 없습니다/);assert.match(ids.auctionSummary.innerHTML,/재료 판매/);

@@ -28,7 +28,7 @@ test("runes require a compatible slot/rank, consume one, replace, retain +5 enha
  S.action(w,"applyRune","weapon|rune_arcane");assert.equal(i.enchant,1);assert.equal(EQ.itemStats(i).attack,i.stats.attack);assert.equal(EQ.itemStats(i).magic,i.stats.magic+20);assert.equal(I.qty(p,"rune_edge")+I.qty(p,"rune_arcane"),0);S.check(w);
 });
 test("all 36 legacy dungeon uniques form 12 three-piece sets, equipped counts only",()=>{
- const [w,p]=setup();assert.equal(Object.keys(EQ.SETS).length,12);for(const [id,d] of Object.entries(Q.DUNGEONS))assert.equal(d.loot.filter(k=>EQ.setId({unique:k})===id).length,3);
+ const [w,p]=setup();assert.equal(Object.keys(EQ.SETS).filter(id=>!id.startsWith("raid:")).length,12);for(const [id,d] of Object.entries(Q.DUNGEONS))assert.equal(d.loot.filter(k=>EQ.setId({unique:k})===id).length,3);
  const ids=Q.DUNGEONS.frostgate.loot,items=ids.map(id=>{const d=Q.LOOT[id],i=I.make(w,p,d.slot,d.level,d.rank,"전리품",{label:d.name,power:d.power,level:d.level});i.unique=id;p.bag.push(i);return i});
  const old=p.gear.charm;assert.deepEqual(EQ.setCounts(p),{});S.action(w,"equip",items[0].uid);assert.equal(EQ.setBonuses(EQ.setCounts(p)).defense,0);
  S.action(w,"equip",items[1].uid);assert.equal(EQ.setBonuses(EQ.setCounts(p)).defense,18);

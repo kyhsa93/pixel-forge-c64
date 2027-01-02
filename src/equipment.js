@@ -3,6 +3,7 @@
 (function(root){
 "use strict";
 const Q=typeof module!=="undefined"&&module.exports?require("./progression"):root.FrostProgress;
+const RD=typeof module!=="undefined"&&module.exports?require("./raid-data"):root.FrostRaidData;
 const LABELS={attack:"물리 공격",magic:"마력",stamina:"체력",defense:"방어도",crit:"치명타",haste:"가속",spirit:"정신력",penetration:"관통"};
 const COLORS={red:"붉은색",blue:"푸른색",yellow:"황금색"};
 const colorKeys=Object.keys(COLORS);
@@ -44,6 +45,7 @@ const SETS={
  lantern:set("영원한 등불",{magic:14,spirit:12},{magic:20,haste:18}),
  mistcross:set("새벽안개의 발자국",{penetration:14,crit:8},{penetration:22,haste:12})
 };
+for(const r of Object.values(RD.RAIDS))SETS["raid:"+r.id]=set(r.set,r.two,r.three);
 const own=(obj,k)=>Object.hasOwn(obj,k);
 const empty=()=>Object.fromEntries(Object.keys(LABELS).map(k=>[k,0]));
 function addStats(out,stats){for(const [k,n] of Object.entries(stats||{}))if(own(LABELS,k))out[k]+=n;return out}
@@ -54,7 +56,7 @@ function socketColors(i){
 }
 const socketBonus=i=>({stamina:i.rank*2});
 function matched(i){const colors=socketColors(i);return colors.length>0&&colors.every((c,j)=>GEMS[i.gems?.[j]]?.color===c)}
-const setId=i=>i?.unique&&own(Q.LOOT,i.unique)?Q.LOOT[i.unique].city:null;
+const setId=i=>i?.raidLoot&&own(RD.LOOT,i.raidLoot)?"raid:"+RD.LOOT[i.raidLoot].raid:i?.unique&&own(Q.LOOT,i.unique)?Q.LOOT[i.unique].city:null;
 function itemStats(i){
  const out=empty();if(!i)return out;addStats(out,i.stats);out.stamina+=i.enchant*2||0;
  for(const id of i.gems||[])if(id&&own(GEMS,id))addStats(out,GEMS[id].stats);
@@ -85,6 +87,7 @@ function canRune(i,id){return !!(i&&i.rank>=2&&own(ENCHANTS,id)&&ENCHANTS[id].sl
 function socket(i,index,id){if(!canSocket(i,index,id))throw Error("보석 또는 소켓 조건 오류");i.gems??=socketColors(i).map(()=>null);i.gems[index]=id}
 function rune(i,id){if(!canRune(i,id))throw Error("마법부여 조건 오류");i.rune=id}
 function valid(i){
+ if(i.raidLoot!==undefined){const d=Object.hasOwn(RD.LOOT,i.raidLoot)&&RD.LOOT[i.raidLoot];if(!d||i.unique!==undefined||i.label!==d.name||i.slot!==d.slot||i.rank!==d.rank||i.power!==d.power||i.level!==30||i.type!=="공용")throw Error("공격대 장비 데이터 오류")}
  if(i.gems!==undefined&&(!Array.isArray(i.gems)||i.gems.length!==socketColors(i).length||i.gems.some(id=>id!==null&&!own(GEMS,id))))throw Error("장비 보석 저장 오류");
  if(i.rune!==undefined&&(!own(ENCHANTS,i.rune)||i.rank<2||!ENCHANTS[i.rune].slots.includes(i.slot)))throw Error("마법부여 저장 오류");
  for(const k of ["haste","spirit","penetration"])if(i.stats[k]!==undefined&&(!Number.isSafeInteger(i.stats[k])||i.stats[k]<0||i.stats[k]>500))throw Error("장비 보조 능력치 오류");
