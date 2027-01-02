@@ -3,6 +3,7 @@
   "use strict";
   const T=typeof module!=="undefined"&&module.exports?require("./clock"):root.FrostClock;
   const Social=typeof module!=="undefined"&&module.exports?require("./players.js"):root.FrostPlayers;
+  const W=typeof module!=="undefined"&&module.exports?require("./world-events"):root.FrostWorldEvents;
   const GOODS = {
     food: { name: "식량", icon: "🌾", base: 2, color: "#d9bb79" },
     wood: { name: "목재", icon: "🪵", base: 3, color: "#96ae81" },
@@ -67,7 +68,7 @@
     w.events.unshift({id:++w.eventSeq,day:w.day,type,title,detail,city,faction});
     if(w.events.length>300)w.events.pop();
   }
-  function socialCore(){return {P,F,CITIES,GOODS,routeId,relation,event}}
+  function socialCore(){return {P,F,CITIES,GOODS,routeId,relation,event,worldEvents:W,reprice:(w,id)=>priceCity(w,w.cities[id],population(w,id))}}
   function logNpc(w,n,text){n.history.unshift({day:w.day,text});if(n.history.length>12)n.history.pop()}
   function relation(w,a,b){if(a===b)return 100;const d=w.diplomacy[routeId(a,b)];return d?.status==="war"?Math.min(-45,d.score):d?.score??0}
   function relationStatus(score){return score<=-45?"war":score>=60?"alliance":score<=-15?"tension":"peace"}
@@ -109,7 +110,7 @@
       // changes price, but limits avoid numeric collapse during long simulations.
       const target=Math.max(12,pop*({food:7,wood:3,ore:2,tools:1.5,medicine:1.1}[k]));
       const stock=c.stock[k],ratio=clamp(target/(stock+target*.22),.38,3.8);
-      const old=c.prices[k]||GOODS[k].base;const next=GOODS[k].base*ratio*(1+(100-c.security)/300);
+      const old=c.prices[k]||GOODS[k].base;const next=GOODS[k].base*ratio*(1+(100-c.security)/300)*W.demand(w,c.id,k);
       c.prices[k]=round(clamp(old*.72+next*.28,GOODS[k].base*.4,GOODS[k].base*4.5))
     }
   }
@@ -152,7 +153,7 @@
     const i=w.caravans.findIndex(x=>x.npc===n.id);if(i<0)return;
     const car=w.caravans[i],a=w.cities[car.from],b=w.cities[car.to],r=w.routes[routeId(a.id,b.id)];
     let loss=0;const hostility=relation(w,a.owner,b.owner);
-    const risk=(100-(a.security+b.security)/2)/400+(hostility<=-45?.25:0)+(w.weather==="눈보라"?.09:0);
+    const risk=(100-(a.security+b.security)/2)/400+(hostility<=-45?.25:0)+(w.weather==="눈보라"?.09:0)+W.tradeRisk(w,a.id,b.id);
     if(chance(w,risk))loss=Math.min(car.qty-1,Math.floor(car.qty*range(w,.12,.48)));
     const received=Math.min(car.qty-loss,Math.max(0,2000-b.stock[car.good]));const revenue=round(car.escrow*received/car.qty);
     b.stock[car.good]=round(b.stock[car.good]+received);b.incoming[car.good]=round(Math.max(0,b.incoming[car.good]-car.qty));b.treasury=round(b.treasury+car.escrow-revenue);a.treasury=round(a.treasury+revenue);
@@ -183,7 +184,7 @@
     const effectiveness=clamp(n.health/100*(.55+n.energy/210),.12,1.2);
     let made=0;
     if(j.good){
-      let expected=j.rate*p[j.good]*n.skill*effectiveness;
+      let expected=j.rate*p[j.good]*n.skill*effectiveness*W.production(w,c.id,j.good);
       if(j.good==="food")expected*=warm*(c.shock==="흉작"?.43:1);
       if(j.good==="wood"||j.good==="ore")expected*=w.weather==="눈보라"?.70:1;
       if(j.good==="medicine")expected*=warm;
@@ -344,7 +345,7 @@
     for(let i=0;i<days;i++)worldStep(w);return w
   }
   function enableRealtime(w,now=Date.now()){
-    if(w.clock)return w;
+    if(w.clock){W.init(w,socialCore());return w;}
     if(!Number.isSafeInteger(Math.floor(now))||now<0||now>8e15)throw Error("시간 값 오류");
     w.clock=T.clockState(now);
     const Q=Social.progress;
@@ -352,7 +353,7 @@
       for(const records of [p.progress.active,p.progress.completed])for(const [id,a] of Object.entries(records)){const q=Q.QUESTS[id];if(q.kind!=="region")a.period=Q.period(w,q)}
     }
     for(const l of w.social.listings)l.expiresAt=w.clock.now+Math.max(1,l.expires-w.day)*T.DAY;
-    Social.initializeRealtime(w,socialCore());return w
+    Social.initializeRealtime(w,socialCore());W.init(w,socialCore());return w
   }
   function calendar(w,target,simulate=true){
     const c=w.clock,day=T.dayKey(target),daily=T.resetKey(target),weekly=T.weekKey(target);
@@ -382,10 +383,11 @@
       while(c.now<end){
         const p=Social.self(w),due=p?.pending?.endsAt||Infinity;
         let nextAuction=Infinity;for(const l of w.social.listings)if(l.expiresAt>c.now)nextAuction=Math.min(nextAuction,l.expiresAt);
-        const next=Math.min(end,c.nextPulse,due>c.now?due:Infinity,nextAuction);
+        const next=Math.min(end,c.nextPulse,due>c.now?due:Infinity,nextAuction,W.nextBoundary(w));
         calendar(w,next);
         const count=w.social.listings.length;Social.items.expire(w);expired+=Math.max(0,count-w.social.listings.length);
         if(Social.completePending(w,core))completed++;
+        W.step(w,core);
         if(next>=c.nextPulse){
           c.nextPulse=T.nextMinute(next);minutes++;
           Social.tick(w,core);
@@ -399,6 +401,7 @@
       skipped=jump-c.now;c.skipped+=skipped;calendar(w,jump,false);c.nextPulse=T.nextMinute(jump);
       const count=w.social.listings.length;Social.items.expire(w);expired+=Math.max(0,count-w.social.listings.length);
       if(Social.completePending(w,core))completed++;
+      W.step(w,core,true);
     }
     advanceSegment(target);const after=snapshotCounts(w);
     return {elapsed:target-start,minutes,completed,expired,skipped,days:after.day-before.day,clears:after.clears-before.clears,sales:after.sales-before.sales,claims:after.claims-before.claims,events:after.events-before.events}
@@ -436,12 +439,12 @@
       for(const g of w.social.parties)if(!epoch(g.createdAt)||!epoch(g.deadlineAt)||g.phase==="run"&&!epoch(g.endsAt))throw Error("파티 시간 데이터 오류");
       for(const l of w.social.listings)if(!epoch(l.expiresAt)||l.expiresAt<=c.now)throw Error("경매 시간 데이터 오류");
     }
-    Social.ensure(w,socialCore());
+    Social.ensure(w,socialCore());W.ensure(w,socialCore());
     return w
   }
   function serialize(w){return JSON.stringify(w)}
   function restore(json){return validate(typeof json==="string"?JSON.parse(json):JSON.parse(JSON.stringify(json)))}
   const social={...Social,createSelf:(w,...args)=>Social.createSelf(w,socialCore(),...args),action:(w,...args)=>Social.action(w,socialCore(),...args),send:(w,...args)=>Social.send(w,socialCore(),...args),eligible:(w,p,g)=>Social.eligible(w,p,g,socialCore())};
-  const API={clock:T,enableRealtime,advanceTo,social,GOODS,KEYS,FACTIONS,CITIES,LINKS,JOBS,JOB,P,F,routeId,relation,relationStatus,season,createWorld,tick,stats,cityStats,factionStats,serialize,restore,validate};
+  const API={worldEvents:{...W,spawn:(w,kind,city)=>W.spawn(w,socialCore(),kind,city)},clock:T,enableRealtime,advanceTo,social,GOODS,KEYS,FACTIONS,CITIES,LINKS,JOBS,JOB,P,F,routeId,relation,relationStatus,season,createWorld,tick,stats,cityStats,factionStats,serialize,restore,validate};
   if(typeof module!=="undefined"&&module.exports)module.exports=API;else root.Frost=API
 })(typeof globalThis!=="undefined"?globalThis:this);

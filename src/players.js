@@ -280,6 +280,11 @@
       if(w.clock){p.nextActionAt=w.clock.now+(8+rand(s,13))*T.MINUTE;acted.add(p.id)}
       p.lastActionDay=w.day;
       if(p.energy<38){p.activity="여관에서 휴식";p.goal="회복";cityTrade(w,p,core,false);p.energy=clamp(p.energy+25,0,100);continue}
+      if(w.clock&&core.worldEvents.bot(w,core,p,n=>xp(w,p,n)))continue;
+      if(w.clock&&chance(s,.07)){
+        const incident=core.worldEvents.active(w).filter(e=>e.city!==p.city&&e.endsAt-w.clock.now>25*T.MINUTE).map(e=>({e,steps:path(w,p.city,e.city,core)})).filter(x=>x.steps?.length&&x.steps.length<=2).sort((a,b)=>a.steps.length-b.steps.length)[0];
+        if(incident){beginTrip(w,p,incident.steps,core);p.goal=core.worldEvents.DEFS[incident.e.kind].title+" 지원";continue}
+      }
       if(chance(s,.10))cityTrade(w,p,core,false);
       let open=s.parties.filter(g=>eligible(w,p,g,core)).sort((a,b)=>Number(b.difficulty==="heroic")-Number(a.difficulty==="heroic"))[0];if(open&&chance(s,p.style==="던전 중시"?.65:.20)){join(w,p,open,core);continue}
       if(s.parties.length<12&&chance(s,p.style==="던전 중시"?.14:.035)){createParty(w,p,core,Q.canHeroic(p,I)&&chance(s,.67)?"heroic":"normal");continue}
@@ -323,6 +328,8 @@
     if(act==="questClaim"){Q.claim(w,p,arg,n=>xp(w,p,n));return "퀘스트 보상 수령 완료"}
     if(act==="exchange"){const it=Q.exchange(w,p,arg,I);return it.label+" 교환 완료"}
     if(act==="title"){Q.setTitle(p,arg||"");return "칭호 변경 완료"}
+    if(act==="eventHelp")return core.worldEvents.help(w,core,p,core.worldEvents.find(w,arg),n=>xp(w,p,n));
+    if(act==="eventBuy")return core.worldEvents.buy(w,core,p,arg);
     const itemResult=I.action(w,p,act,arg);if(itemResult!==null)return itemResult;
     if(act==="leave"){
       const g=partyOf(w,p);if(!g)throw Error("참가한 파티가 없습니다.");
@@ -346,6 +353,7 @@
       if(p.pending)throw Error("진행 중인 활동을 마치거나 취소하세요.");
       if(T.durations[act]){
         if(T.busy(p))throw Error("파티 활동 또는 이동 중입니다.");
+        if(act==="eventHelp"&&!core.worldEvents.eligible(w,p,core.worldEvents.find(w,arg),true))throw Error("현지에 위치하고 기력과 남은 시간을 확인하세요.");
         if(act==="solo"&&p.energy<20||["gatherProf","craft"].includes(act)&&p.energy<10)throw Error("기력이 부족합니다.");
         if(act==="gatherProf"&&(!I.PROF[arg]?.[1]||!p.professions[arg]))throw Error("채집 기술이 필요합니다.");
         if(act==="craft"&&!I.canCraft(p,I.REC[arg]))throw Error("숙련도·재료·가방을 확인하세요.");

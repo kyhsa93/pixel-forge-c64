@@ -1,10 +1,10 @@
 (function(){
   "use strict";
-  const E=window.Frost,T=E.clock,$=id=>document.getElementById(id),NF=new Intl.NumberFormat("ko-KR",{maximumFractionDigits:1}),num=v=>NF.format(Number.isFinite(v)?v:0);
+  const E=window.Frost,T=E.clock,W=E.worldEvents,$=id=>document.getElementById(id),NF=new Intl.NumberFormat("ko-KR",{maximumFractionDigits:1}),num=v=>NF.format(Number.isFinite(v)?v:0);
   const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const STORAGE="frostmarch.local.world.v1";
-  const types={world:["❄","세계"],economy:["◈","경제"],trade:["↔","교역"],faction:["⚑","세력"],npc:["●","NPC"],player:["✦","모험가"]};
+  const types={world:["❄","세계"],economy:["◈","경제"],trade:["↔","교역"],faction:["⚑","세력"],npc:["●","NPC"],player:["✦","모험가"],incident:["◆","월드 이벤트"]};
   const statusName={war:"전쟁",peace:"평화",alliance:"동맹",tension:"긴장"};
   let w,realWorld=null,playing=true,speed=1,view="world",layer="political",selectedCity="frostgate",selectedNpc=null,npcPage=0,zoom=1,last=Date.now(),lastSavedAt=0,toastTimer,storageOK=true,offline=null;
   try{const saved=localStorage.getItem(STORAGE);w=saved?E.restore(saved):E.createWorld();if(w.clock)offline=E.advanceTo(w,Date.now());else E.enableRealtime(w,Date.now())}catch(err){w=E.createWorld();E.enableRealtime(w,Date.now());storageOK=false}
@@ -30,7 +30,7 @@
   }
   function quickAdvance(ms){if(speed===1)setMode(100);playing=false;last=Date.now();E.advanceTo(w,w.clock.now+ms);render();toast("테스트 세계 "+T.format(ms)+" 진행");}
   function chooseView(v){
-    if(!["world","economy","factions","people","players","chronicle"].includes(v))return;
+    if(!["world","incidents","economy","factions","people","players","chronicle"].includes(v))return;
     view=v;for(const el of document.querySelectorAll(".view")){const active=el.id==="view-"+v;el.hidden=!active;el.classList.toggle("active",active)}
     document.querySelectorAll("[data-view]").forEach(b=>{b.classList.toggle("active",b.dataset.view===v);b.setAttribute("aria-current",b.dataset.view===v?"page":"false")});render();window.scrollTo({top:0,behavior:"instant"})
   }
@@ -71,18 +71,18 @@
   }
   function legend(){
     const l=layer==="political"?E.FACTIONS.map(f=>[f.color,f.name]):layer==="economy"?[["#6ec291","안정"],["#deac5b","부족"],["#d86853","위기"]]:[["#bed2cf","지형"],["#dce0d3","교역로"]];
-    l.push(["#ffdb8b","교역단"],["#efefef","이동 NPC"],["#bfa8f2","가상 모험가"],["#a6dfaf","내 모험가"],["#e68c75","분쟁 교역로"]);
+    l.push(["#efa477","월드 이벤트"],["#ffdb8b","교역단"],["#efefef","이동 NPC"],["#bfa8f2","가상 모험가"],["#a6dfaf","내 모험가"],["#e68c75","분쟁 교역로"]);
     $("mapLegend").innerHTML=l.map(([c,name])=>'<span class="legend-item"><i class="dot" style="--dot:'+c+'"></i>'+esc(name)+'</span>').join("")
   }
   function renderWorld(){
     $("worldMap").dataset.light=T.phase(w.clock.now);if(!atlas)atlas=new window.Atlas($("worldMap"));atlas.draw(w,layer,selectedCity,$("showTravel").checked,$("showPlayers").checked);
     for(const btn of document.querySelectorAll("[data-marker]")){
       const id=btn.dataset.marker,c=w.cities[id],f=E.F[c.owner];btn.style.setProperty("--faction",f.color);btn.firstChild.textContent=f.symbol;
-      btn.classList.toggle("selected",id===selectedCity);btn.classList.toggle("warning",c.shortage===2);btn.setAttribute("aria-pressed",String(id===selectedCity));btn.title=E.P[id].name+" · "+f.name+" · 거주 "+E.cityStats(w,id).population+"명";
+      btn.classList.toggle("selected",id===selectedCity);btn.classList.toggle("warning",c.shortage===2);btn.classList.toggle("incident-marker",!!W.atCity(w,id));btn.setAttribute("aria-pressed",String(id===selectedCity));btn.title=E.P[id].name+" · "+f.name+" · 거주 "+E.cityStats(w,id).population+"명"+(W.atCity(w,id)?" · "+W.DEFS[W.atCity(w,id).kind].title:"");
     }
     renderCity();feed($("worldFeed"),w.events,7);
     $("factionPreview").innerHTML=E.FACTIONS.map(f=>{const s=E.factionStats(w,f.id);return '<div class="faction-slot" style="--faction:'+f.color+'"><div class="sigil">'+f.symbol+'</div><div><b>'+f.name+'</b><small>'+num(s.cities)+'개 거점 · '+num(s.army)+' 전력</small></div><span class="count-box">'+num(s.population)+'명</span></div>'}).join("");
-    legend();socialUI?.renderWorld(selectedCity)
+    legend();renderIncidentPreview();socialUI?.renderWorld(selectedCity)
   }
   function renderCity(){
     const id=selectedCity,c=w.cities[id],p=E.P[id],f=E.F[c.owner],s=E.cityStats(w,id);
@@ -92,6 +92,7 @@
     if(c.shortage)notices.push(c.shortage===2?"식량 위기: 주민의 건강과 이주에 영향":"식량 부족: 비축량 4일분 미만");
     if(c.shock)notices.push(c.shock+" 발생 · 제 "+c.shockUntil+"일까지");
     if(war)notices.push("인접 국경이 전쟁 중입니다.");
+    const incident=W.atCity(w,id);
     const rows=E.KEYS.map(k=>{
       const delta=c.produced[k]-c.consumed[k],cl=delta>.01?"positive":delta<-.01?"negative":"";
       return '<div class="resource-row"><span class="resource-name">'+E.GOODS[k].icon+' '+E.GOODS[k].name+'</span><span>'+num(c.stock[k])+'</span><span>'+num(c.prices[k])+'</span><span class="'+cl+'">'+(delta>0?"+":"")+num(delta)+'</span></div>'
@@ -100,7 +101,7 @@
     $("cityDetail").innerHTML='<div class="city-head" style="--faction:'+f.color+'"><div class="city-emblem">'+f.symbol+'</div><div><span class="faction-label">'+f.name+'</span><h2>'+p.name+'</h2><p>'+p.type+' · '+p.terrain+'</p></div></div>'+
       '<div class="city-stats">'+mini("거주 인구",num(s.population)+" / "+p.capacity)+mini("국고",num(c.treasury)+" 금")+mini("식량 비축",num(s.foodDays)+"일",s.foodDays<1.5?"negative":"")+mini("방위 전력",num(c.army))+'</div>'+
       meter("치안",c.security)+meter("사기",c.morale,"#ceba85")+meter("평균 건강",s.avgHealth,"#92b7cc")+
-      notices.map(x=>'<div class="city-notice">'+esc(x)+'</div>').join("")+
+      notices.map(x=>'<div class="city-notice">'+esc(x)+'</div>').join("")+(incident?'<div class="incident-city-note"><strong>'+W.DEFS[incident.kind].icon+' '+esc(W.DEFS[incident.kind].title)+'</strong><p>'+esc(W.DEFS[incident.kind].effect)+'</p><button data-open="incidents" class="text-button">대응 및 진행도 →</button></div>':"")+
       '<div class="resource-table"><div class="inline-head"><h3>도시 시장</h3><button class="text-button" data-open="economy">시장 전체 →</button></div><div class="resource-row header"><span>품목</span><span>재고</span><span>가격(금)</span><span>오늘 순생산</span></div>'+rows+'</div>'+
       '<div class="city-people"><div class="inline-head"><h3>주민 · '+num(s.present)+'명 체류</h3><button class="text-button" data-city-npcs="'+id+'">모두 보기 →</button></div>'+
       (residents.length?residents.map(n=>'<div class="npc-mini">'+npcButton(n)+'<small>'+E.JOB[n.job].name+' · '+esc(n.activity)+'</small></div>').join(""):'<div class="empty">현재 주민이 없습니다.</div>')+'</div><div id="cityPlayers" class="vp-city-block"></div><div class="resource-table"><h3>연결 교역로 · '+near.length+'개</h3>'+near.map(r=>{const other=r.a===id?r.b:r.a,fc=w.cities[other],closed=E.relation(w,c.owner,fc.owner)<=-45,active=w.caravans.filter(t=>E.routeId(t.from,t.to)===E.routeId(id,other)).length;return '<div class="npc-mini">'+cityButton(other)+'<small class="'+(closed?'negative':'')+'">'+(closed?'분쟁 · 교역 제한':r.days+'일 · 교역단 '+active)+'</small></div>'}).join('')+'</div>';
@@ -143,12 +144,32 @@
     $("npcDetail").innerHTML='<div class="npc-detail-title" style="--faction:'+f.color+'"><div class="portrait-glyph">'+f.symbol+'</div><div><span class="faction-label">'+f.name+'</span><h2>'+esc(n.name)+'</h2><p>'+esc(n.race)+' · '+num(n.age)+'세 · '+E.JOB[n.job].name+' · '+esc(n.alive?n.activity:"사망")+'</p></div></div><div class="city-stats">'+mini("소지금",num(n.cash)+" 금")+mini("숙련도",num(n.skill*100)+"%")+mini("노동 일수",num(n.daysWorked)+"일")+mini("누적 수입",num(n.earned)+" 금")+'</div>'+meter("건강",n.health)+meter("허기",n.hunger,"#e1a183")+meter("기력",n.energy,"#98bed7")+
       '<div class="resource-table"><h3>거주 및 이동</h3><p>거주지 '+cityButton(n.home)+' · 현재 '+(travel?cityButton(travel.from)+" → "+cityButton(travel.to)+" · "+num(travel.remaining)+"일 남음":cityButton(n.location))+'</p>'+(travel?meter("이동",travel.total-travel.remaining,"#d4b47f",travel.total):"")+'</div><h3>행동 이력</h3><ul class="npc-history">'+n.history.map(h=>'<li><time>제 '+num(h.day)+'일</time><span>'+esc(h.text)+'</span></li>').join("")+'</ul>';
   }
+  function incidentTimer(at){return '<span data-incident-time="'+at+'">'+T.format(at-w.clock.now)+'</span>'}
+  function updateIncidentTimers(){document.querySelectorAll("[data-incident-time]").forEach(el=>el.textContent=T.format(+el.dataset.incidentTime-w.clock.now))}
+  function incidentBar(e){return '<div class="incident-track" role="progressbar" aria-label="공동 대응 진행도" aria-valuenow="'+e.progress+'" aria-valuemin="0" aria-valuemax="'+e.target+'"><i style="width:'+Math.round(e.progress/e.target*100)+'%"></i></div>'}
+  function renderIncidentPreview(){
+    const a=W.active(w);$("incidentCount").textContent=a.length+"개";
+    $("incidentPreview").innerHTML=a.length?a.map(e=>{const d=W.DEFS[e.kind];return '<div class="incident-mini"><span class="incident-symbol">'+d.icon+'</span><div><strong>'+esc(d.title)+'</strong><p>'+cityButton(e.city)+' · '+incidentTimer(e.endsAt)+' 남음</p>'+incidentBar(e)+'</div><button class="text-button" data-open="incidents">상세</button></div>'}).join(""):'<div class="empty">현재 진행 중인 사건이 없습니다. 다음 발생 시각까지 '+incidentTimer(w.worldEvents.nextSpawn)+'</div>';
+  }
+  function renderIncidents(){
+    const s=w.worldEvents,a=W.active(w),me=E.social.self(w);
+    $("incidentNext").innerHTML="다음 사건 탐색 · "+incidentTimer(s.nextSpawn);
+    $("incidentMetrics").innerHTML=[[a.length,"진행 중"],[s.stats.success,"해결"],[s.stats.failed,"목표 미달"],[s.stats.selfWins,"내 성공 기여"]].map(([n,label])=>'<div class="metric"><span>'+label+'</span><strong>'+num(n)+'</strong></div>').join("");
+    $("incidentPlayer").innerHTML=!me?'<div><strong>내 모험가 생성 후 참여할 수 있습니다.</strong><p class="muted">사건이 발생한 도시에서 직접 대응하세요.</p></div><button data-open="players" class="primary">모험가 광장</button>':'<div><strong>'+esc(me.nick)+'</strong><p class="muted">'+esc(me.travel?E.P[me.travel.from].name+" → "+E.P[me.travel.to].name:E.P[me.city].name)+' · 기력 '+num(me.energy)+' · '+num(me.gold)+'금</p></div>'+(me.pending?'<div class="incident-pending"><span>'+esc(T.labels[me.pending.act])+' · '+incidentTimer(me.pending.endsAt)+' 남음</span><button data-social-act="cancelActivity">취소</button></div>':me.party?'<span class="muted">파티 활동 중</span>':me.travel?'<span class="muted">이동 중 · '+incidentTimer(me.travel.endsAt)+'</span>':'<button data-open="players">캐릭터 관리</button>');
+    $("incidentCards").innerHTML=a.length?a.map(e=>{
+      const d=W.DEFS[e.kind],own=e.contributions.self||0,eligible=W.eligible(w,me,e,true),busy=me&&T.busy(me),far=me&&me.city!==e.city;
+      const action=!me?'<button data-open="players">캐릭터 생성</button>':far?'<button data-social-act="travel" data-arg="'+e.city+'" '+(busy?"disabled":"")+'>현지로 이동</button>':'<button class="primary" data-social-act="eventHelp" data-arg="'+e.id+'" '+(!eligible?"disabled":"")+'>'+esc(d.action)+' · 90초</button>';
+      const shop=e.kind==="festival"?'<div class="incident-shop"><span>축제 한정 서리 수정 1개 / 12금 · 잔여 '+e.stock+'개</span><button data-social-act="eventBuy" data-arg="'+e.id+'" '+(!me||far||busy||me.gold<12||!e.stock?"disabled":"")+'>구입</button></div>':"";
+      return '<article class="panel incident-card"><div class="incident-card-top"><span class="incident-symbol">'+d.icon+'</span><div><small>'+cityButton(e.city)+' · '+esc(E.F[w.cities[e.city].owner].name)+'</small><h2>'+esc(d.title)+'</h2></div><span class="incident-deadline">'+incidentTimer(e.endsAt)+' 남음</span></div><p class="incident-effect">'+esc(d.effect)+'</p><div class="incident-progress-line"><b>공동 대응</b><b>'+e.progress+' / '+e.target+'</b></div>'+incidentBar(e)+'<div class="incident-sources"><span>주민 <b>'+e.npc+'</b></span><span>가상 모험가 <b>'+e.bots+'</b></span><span>내 기여 <b>'+own+'</b></span></div><div class="incident-reward"><strong>성공 시 기여 8 이상</strong><span>최대 10금 · '+esc(d.reward)+' 2개'+(d.loot?' · '+esc(d.loot):"")+'</span><small>내 대응당 기여 최대 8 · 기력 12 · 최대 3금. 재원이 부족하면 금화 보상 감소.</small></div>'+shop+'<div class="incident-actions">'+action+(me&&!far&&!eligible?'<small class="muted">기력·활동 상태·남은 시간 확인</small>':'')+'</div></article>'
+    }).join(""):'<div class="panel padded empty">새 사건이 발생할 때까지 기다리거나 테스트 모드에서 시간을 진행하세요.</div>';
+    $("incidentHistory").innerHTML=s.history.length?s.history.map(e=>{const d=W.DEFS[e.kind];return '<article class="incident-history-row"><span class="incident-symbol">'+d.icon+'</span><div><strong>'+esc(d.title)+' · '+cityButton(e.city)+'</strong><p>'+T.localDate(e.endedAt)+' '+T.localTime(e.endedAt).slice(0,5)+' · '+e.progress+'/'+e.target+' · 내 기여 '+e.own+(e.selfReward?' · '+esc(e.selfReward):'')+'</p></div><span class="'+(e.success?'positive':'negative')+'">'+(e.success?"해결":"목표 미달")+'</span></article>'}).join(""):'<div class="empty">종료된 사건이 아직 없습니다.</div>';
+  }
   function renderChronicle(){
     const type=$("eventType").value,q=$("eventSearch").value.trim().toLowerCase();feed($("chronicle"),w.events.filter(e=>(!type||e.type===type)&&(!q||(e.title+" "+e.detail).toLowerCase().includes(q))),300)
   }
   function render(){
     renderTime();renderMetrics();
-    if(view==="world")renderWorld();else if(view==="economy")renderEconomy();else if(view==="factions")renderFactions();else if(view==="people")renderPeople();else if(view==="players")socialUI?.render();else renderChronicle()
+    if(view==="world")renderWorld();else if(view==="incidents")renderIncidents();else if(view==="economy")renderEconomy();else if(view==="factions")renderFactions();else if(view==="people")renderPeople();else if(view==="players")socialUI?.render();else renderChronicle()
   }
   function zoomMap(v){
     const inner=$("mapInner"),sc=$("mapScroll"),old=inner.getBoundingClientRect().width,centerX=(sc.scrollLeft+sc.clientWidth/2)/old,centerY=(sc.scrollTop+sc.clientHeight/2)/(old*.65);
@@ -194,8 +215,8 @@
     if(!playing||document.hidden||$("newDialog").open)return;
     try{
       const r=speed===1?syncReal():E.advanceTo(w,w.clock.now+Math.floor(dt*speed));
-      if(r&&(r.minutes||r.completed||r.expired||r.days)){if(speed===1&&r.elapsed>=5*T.MINUTE)showCatchup(r);render();if(r.completed||r.expired||Date.now()-lastSavedAt>=T.MINUTE)saveWorld();}
-      else {renderTime();socialUI?.updateTimers()}
+      if(r&&(r.minutes||r.completed||r.expired||r.days||r.events)){if(speed===1&&r.elapsed>=5*T.MINUTE)showCatchup(r);render();if(r.completed||r.expired||Date.now()-lastSavedAt>=T.MINUTE)saveWorld();}
+      else {renderTime();socialUI?.updateTimers();updateIncidentTimers()}
     }catch(e){playing=false;renderTime();toast("시뮬레이션 오류: "+e.message);console.error(e)}
   },500);
   socialUI=window.FrostSocialUI.createUI({getWorld:()=>w,changed:()=>{saveWorld();render()},sync:()=>{if(speed===1&&playing)syncReal()},toast,navigate:chooseView,getCity:()=>selectedCity});
