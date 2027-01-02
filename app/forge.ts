@@ -125,7 +125,7 @@ export interface Bridge extends Window {
   };
 }
 export type Tab =
-  "world" | "reference" | "editor" | "standard" | "review" | "archive";
+  "heroic" | "world" | "reference" | "editor" | "standard" | "review" | "archive";
 export const useStudio = create<{
   tab: Tab;
   race: string;
@@ -133,7 +133,7 @@ export const useStudio = create<{
   mode: string;
   grid: boolean;
 }>(() => ({
-  tab: "world",
+  tab: "heroic",
   race: "human",
   dir: "se",
   mode: "armed",
