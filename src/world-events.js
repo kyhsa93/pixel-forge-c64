@@ -59,7 +59,7 @@ function init(w,core){if(!w.clock||w.worldEvents)return;w.worldEvents={version:3
 function demand(w,city,k){const e=atCity(w,city);return e&&DEFS[e.kind].demand===k?(e.kind==="collapse"?1.35:1.22):1}
 function production(w,city,k){const e=atCity(w,city);return e?.kind==="collapse"&&k==="ore"?.45:1}
 function tradeRisk(w,from,to){return [from,to].some(id=>["invasion","boss","conflict"].includes(atCity(w,id)?.kind))?.12:0}
-function eligible(w,p,e,starting=false){return !!(w.clock&&p&&e&&p.city===e.city&&!A.hostile(w,p,e.city)&&p.online&&!p.travel&&!p.party&&p.energy>=12&&(!starting||!p.pending&&stamp(w)+T.durations.eventHelp<=e.endsAt)&&stamp(w)<=e.endsAt)}
+function eligible(w,p,e,starting=false){return !!(w.clock&&p&&e&&p.city===e.city&&p.online&&!p.travel&&!p.party&&p.energy>=12&&(!starting||!p.pending&&stamp(w)+T.durations.eventHelp<=e.endsAt)&&stamp(w)<=e.endsAt)}
 function pay(w,p,c,amount){const n=round(Math.min(c.treasury,amount));c.treasury=round(c.treasury-n);p.gold=round(p.gold+n);return n}
 function addProgress(e,n){const value=Math.min(e.target-e.progress,n);e.progress+=value;return value}
 function finish(w,core,e,success){

@@ -88,7 +88,7 @@
     const id=selectedCity,c=w.cities[id],p=E.P[id],f=E.F[c.owner],s=E.cityStats(w,id);
     const near=Object.values(w.routes).filter(r=>r.a===id||r.b===id);
     const war=near.some(r=>E.relation(w,c.owner,w.cities[r.a===id?r.b:r.a].owner)<=-45);
-    let notices=[];const me=E.social.self(w);if(A.hostile(w,me,id))notices.push("⚔ 내 모험가에게 적대적인 지역 · 도착 시 경비병 공격 및 현지 활동 제한");else if(me&&A.tier(w,me,c.owner)>=2)notices.push(A.REP_NAMES[A.tier(w,me,c.owner)]+" 지역 · 이동·상점·휴식·사냥·던전·사건 혜택 적용");
+    let notices=[];const me=E.social.self(w);if(A.hostile(w,me,id))notices.push("⚔ 내 모험가에게 적대적인 지역 · 도착 시 경비병 1회 공격 · 세력 전용 상점 제한");else if(me&&A.tier(w,me,c.owner)>=2)notices.push(A.REP_NAMES[A.tier(w,me,c.owner)]+" 지역 · 이동·상점·휴식·사냥·던전·사건 혜택 적용");
     if(c.shortage)notices.push(c.shortage===2?"식량 위기: 주민의 건강과 이주에 영향":"식량 부족: 비축량 4일분 미만");
     if(c.shock)notices.push(c.shock+" 발생 · 제 "+c.shockUntil+"일까지");
     if(war)notices.push("인접 국경이 전쟁 중입니다.");

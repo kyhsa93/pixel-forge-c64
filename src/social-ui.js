@@ -102,17 +102,17 @@
       const danger=!p.travel&&A.hostile(w,p),f=w.cities[p.city].owner,hit=d.lastAttack;
       if(!danger&&!hit)return "";
       return '<div class="territory-notice '+(danger?'hostile':'')+'">'+
-        (danger?'<strong>⚔ 적대 지역 · '+esc(E.F[f].name)+'</strong><p>현지 활동 제한 · 경비병이 1분마다 공격합니다. 기력 15 이하가 되면 자동 퇴각합니다.</p>': '<strong>최근 지역 경비 기록</strong>')+
+        (danger?'<strong>⚔ 적대 지역 · '+esc(E.F[f].name)+'</strong><p>진입 시 경비병에게 기력 '+A.ENTRY_DAMAGE+' 피해를 1회 받습니다. 체류 중 추가 공격이나 자동 퇴각은 없습니다.</p>': '<strong>최근 지역 경비 기록</strong>')+
         (hit?'<p>'+esc(E.P[hit.city].name)+' · '+esc(hit.attacker)+' · 기력 -'+num(hit.damage)+' · '+esc(T.localTime(hit.at))+'</p><p>누적 공격 '+d.attacks+'회 / 퇴각 '+d.retreats+'회</p>':"")+
-        (danger&&controls?'<div class="territory-actions">'+actButton("retreat","","긴급 퇴각",!A.retreatTarget(w,p)&&d.nextAttackAt>w.clock.now+T.MINUTE)+actButton("amnesty",f,A.amnestyReady(w,p,f)?"휴전 교섭 (+최대 100)":"휴전 대기",!A.amnestyReady(w,p,f))+'</div>':"")+'</div>'
+        (danger&&controls?'<div class="territory-actions">'+actButton("retreat","","직접 퇴각",T.busy(p)||!A.retreatTarget(w,p))+actButton("amnesty",f,A.amnestyReady(w,p,f)?"휴전 교섭 (+최대 100)":"휴전 대기",!A.amnestyReady(w,p,f))+'</div>':"")+'</div>'
     }
     function renderReputation(w){
       const me=S.self(w);if(!me){$("reputationPanel").innerHTML=noHero;return}
       const r=A.person(w,me);
       $("reputationPanel").innerHTML='<div class="panel-heading"><div><h2>세력 평판 및 보상</h2><p>공동 사건 기여당 +2 · 성공 시 기여 8 이상 추가 +12</p></div></div><div class="rep-legend">'+A.REP_NAMES.map((name,t)=>'<div>'+reputationBadge(t)+'<small>'+A.REP_LEVELS[t]+' ~ '+(t===3?A.REP_MAX:A.REP_LEVELS[t+1]-1)+'</small></div>').join("")+'</div><div class="territory-benefits"><div><h3>우호 혜택</h3>'+perkList(2)+'</div><div><h3>동맹 혜택</h3>'+perkList(3)+'</div></div><p class="muted">현재 지배 세력 기준 · 이동 혜택은 도착지 기준 · 던전은 파티 평균 보너스 · 지원금은 도시 국고 범위</p><div class="rep-grid">'+E.FACTIONS.map(f=>{
         const t=A.tier(w,me,f.id),value=A.rep(w,me,f.id),next=A.REP_LEVELS[t+1],local=w.cities[me.city].owner===f.id&&!me.travel,discount=A.discount(w,me,f.id),offers=A.REP_REWARDS.map(o=>'<article class="allegiance-offer"><div><strong class="gear-quality-'+o.rank+'">'+esc(f.name)+' '+esc(o.name)+'</strong><small>'+esc(A.REP_NAMES[o.tier])+' · '+o.points+'점 이상 · '+I.QUALITY[o.rank]+' · '+I.SLOTS[o.slot]+'</small></div>'+actButton("repReward",f.id+":"+o.id,r.rewards[f.id].includes(o.id)?"구매 완료":o.cost+"금",!A.repCanBuy(w,me,f.id,o.id))+'</article>').join("");
-        return '<article class="rep-card" style="--faction:'+f.color+'"><div class="rep-title"><span>'+f.symbol+'</span><div><h3>'+esc(f.name)+'</h3><small>'+(t===0?"적대적 상태 · 경비병 공격":local?"현지 상점 이용 가능":"해당 세력 거점에서 구매")+'</small></div>'+reputationBadge(t)+'</div><div class="weekly-row"><span>현재 평판</span><b>'+(value>0?"+":"")+value+'</b></div>'+repScale(value,t)+'<p class="rep-perk">'+(next!==undefined?'다음 등급 '+esc(A.REP_NAMES[t+1])+'까지 '+(next-value)+'점':'최고 등급 동맹')+' · '+(t===0?"축제 상품 거래 불가":discount?"축제 상품 "+discount+"금 할인":"축제 상품 일반 가격")+ '</p>'+(t===0?'<div class="territory-notice hostile"><p>지역 진입 시 공격 · 현지 활동 및 상점 제한</p>'+actButton("amnesty",f.id,A.amnestyReady(w,me,f.id)?"휴전 교섭 (+최대 100)":r.patrol.amnesty[f.id]>w.clock.now?"휴전 교섭 대기":"활동 종료 후 교섭",!A.amnestyReady(w,me,f.id))+(r.patrol.amnesty[f.id]>w.clock.now?'<small>남은 시간 '+timer(w,r.patrol.amnesty[f.id])+'</small>':"")+'</div>':t>=2?perkList(t):"")+'<div class="allegiance-offers">'+offers+'</div></article>'
-      }).join("")+'</div><p class="muted">국경 전쟁 위기 대응 시 후원 세력은 기여당 +2, 사건 발생 당시 전쟁 상대 세력은 기여당 -1. 적대적 상태에서는 현지 사건 참여가 제한됩니다. 어느 도시에서나 세력별 1시간마다 무료 휴전 교섭으로 최대 100점씩 중립(-39)까지 회복할 수 있습니다. 기존 구매 장비는 유지됩니다.</p>'
+        return '<article class="rep-card" style="--faction:'+f.color+'"><div class="rep-title"><span>'+f.symbol+'</span><div><h3>'+esc(f.name)+'</h3><small>'+(t===0?"적대적 상태 · 경비병 공격":local?"현지 상점 이용 가능":"해당 세력 거점에서 구매")+'</small></div>'+reputationBadge(t)+'</div><div class="weekly-row"><span>현재 평판</span><b>'+(value>0?"+":"")+value+'</b></div>'+repScale(value,t)+'<p class="rep-perk">'+(next!==undefined?'다음 등급 '+esc(A.REP_NAMES[t+1])+'까지 '+(next-value)+'점':'최고 등급 동맹')+' · '+(t===0?"축제 상품 거래 불가":discount?"축제 상품 "+discount+"금 할인":"축제 상품 일반 가격")+ '</p>'+(t===0?'<div class="territory-notice hostile"><p>지역 진입 시 1회 공격 · 세력 전용 상점 제한</p>'+actButton("amnesty",f.id,A.amnestyReady(w,me,f.id)?"휴전 교섭 (+최대 100)":r.patrol.amnesty[f.id]>w.clock.now?"휴전 교섭 대기":"활동 종료 후 교섭",!A.amnestyReady(w,me,f.id))+(r.patrol.amnesty[f.id]>w.clock.now?'<small>남은 시간 '+timer(w,r.patrol.amnesty[f.id])+'</small>':"")+'</div>':t>=2?perkList(t):"")+'<div class="allegiance-offers">'+offers+'</div></article>'
+      }).join("")+'</div><p class="muted">국경 전쟁 위기 대응 시 후원 세력은 기여당 +2, 사건 발생 당시 전쟁 상대 세력은 기여당 -1. 적대적이어도 현지 사건·개인 활동·던전은 진행할 수 있습니다. 어느 도시에서나 세력별 1시간마다 무료 휴전 교섭으로 최대 100점씩 중립(-39)까지 회복할 수 있습니다. 기존 구매 장비는 유지됩니다.</p>'
     }
     const actButton=(act,arg,label,disabled=false)=>'<button data-social-act="'+act+'" data-arg="'+esc(arg)+'" '+(disabled?"disabled":"")+'>'+esc(label)+'</button>';
     const itemMeta=i=>esc(I.SLOTS[i.slot])+" · "+esc(i.type)+" · Lv. "+i.level+" 필요 · 아이템 Lv. "+i.ilvl;
@@ -183,7 +183,7 @@
     function renderHero(w){
       const p=S.self(w);$("heroCreate").hidden=!!p;$("heroBody").hidden=!p;$("heroTravel").hidden=!p;
       if(!p)return;
-      const party=S.partyOf(w,p),busy=T.busy(p),used=T.used(w,p),danger=A.hostile(w,p)&&!p.travel;
+      const party=S.partyOf(w,p),busy=T.busy(p),used=T.used(w,p);
       let actions=[
         ["solo","필드 사냥 · 90초",busy||used||p.energy<20],["gather","채집·판매 · 45초",busy||used],["rest","여관 휴식 · 60초",busy||used],["party","파티 만들기",busy]
       ];
@@ -191,7 +191,7 @@
       meter("경험치",p.level===30?100:p.xp,p.level===30?100:S.xpNeeded(p),"#dcbd81")+meter("기력",p.energy,100,"#94b9d6")+
       '<div class="player-meta">'+cityBtn(p.city)+(p.travel?' → '+cityBtn(p.travel.to)+' ('+duration(w,p.travel)+' 남음)':"")+' · '+esc(p.activity)+'</div>'+
       (party?'<div class="party-state">'+esc(party.dungeon)+' · '+phases[party.phase]+' '+party.members.length+'/5 · '+duration(w,party)+' 남음 <button class="text-button" data-social-act="leave">떠나기</button></div>':"")+
-      patrolNotice(w,p,true)+'<div class="hero-actions">'+actions.map(([a,b,d])=>'<button data-social-act="'+a+'" '+(d||danger?"disabled":"")+'>'+b+'</button>').join("")+'</div>'+
+      patrolNotice(w,p,true)+'<div class="hero-actions">'+actions.map(([a,b,d])=>'<button data-social-act="'+a+'" '+(d?"disabled":"")+'>'+b+'</button>').join("")+'</div>'+
       (p.pending?'<div class="activity-timer"><div><strong>'+esc(T.labels[p.pending.act])+' 진행 중</strong><span>'+timer(w,p.pending.endsAt)+' 남음</span></div>'+actButton("cancelActivity","","취소")+'</div>':"")+
       '<div class="hero-actions"><button data-social-tab="relationships">인맥</button><button data-social-tab="guild">길드 공헌</button><button data-social-tab="reputation">세력 평판</button><button data-social-tab="gear">장비 · 가방 '+p.bag.length+'/40</button><button data-social-tab="craft">전문 기술 '+Object.keys(p.professions).length+'/2</button><button data-social-tab="auction">경매장</button><button data-social-tab="quests">퀘스트 '+Object.keys(p.progress.active).length+'</button><button data-social-tab="collection">수집 '+Object.keys(p.progress.collection).length+'/36</button><button data-social-tab="achievements">업적 '+Q.points(p)+'점</button></div>';
       $("goHero").disabled=busy;$("heroDestination").disabled=busy;

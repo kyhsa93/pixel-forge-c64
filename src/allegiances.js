@@ -111,11 +111,13 @@ const hostile=(w,p,city=p?.city)=>!!(w.clock&&p&&w.cities[city]&&tier(w,p,w.citi
 const patrol=(w,p)=>person(w,p)?.patrol;
 const discount=(w,p,f)=>perks(w,p,f).festival;
 function markSafe(w,p){const d=patrol(w,p);if(d&&!p.travel&&!hostile(w,p))d.lastSafe=p.city}
-function guardAttack(w,p,force=false){
- const d=patrol(w,p);if(!d||!hostile(w,p)||p.travel||!p.online||(!force&&d.nextAttackAt>w.clock.now))return null;
+const ENTRY_DAMAGE=10;
+// Only invoked on a completed overland arrival, never during stationary ticks.
+function guardAttack(w,p){
+ const d=patrol(w,p);if(!d||!hostile(w,p)||p.travel||!p.online)return null;
  const c=w.cities[p.city],guard=w.npcs.find(n=>n.alive&&!n.travel&&n.location===p.city&&n.faction===c.owner&&n.job==="guard");
- const damage=Math.min(p.energy,Math.max(8,Math.min(25,16+Math.floor(c.army/8)-Math.floor(I.totalStats(p).defense/50))));
- p.energy=round(p.energy-damage);d.attacks++;d.nextAttackAt=w.clock.now+T.MINUTE;
+ const damage=Math.min(p.energy,ENTRY_DAMAGE);
+ p.energy=round(p.energy-damage);d.attacks++;
  const attack={city:p.city,at:w.clock.now,damage,attacker:guard?guard.name+" 경비병":"지역 경비대"};
  d.lastAttack=attack;
  if(guard){guard.history.unshift({day:w.day,text:p.nick+"의 적대 지역 침입을 저지함"});guard.history=guard.history.slice(0,12)}
@@ -153,6 +155,6 @@ function ensure(w){
  }
  s.version=3;
 }
-const api={FACTIONS,GUILDS,GUILD_LEVELS,REP_LEVELS,REP_NAMES,REP_MIN,REP_MAX,WEEK,GUILD_REWARDS,REP_REWARDS,init,ensure,register,rollover,person,member,guild,rep,tier,level,guildTotal,teamwork,record,resolve,rally,weeklyReady,claimWeek,guildCanBuy,guildBuy,repCanBuy,repBuy,discount,festivalAllowed,festivalPrice,PERKS,perks,localPerks,hostile,patrol,markSafe,guardAttack,retreatTarget,amnestyReady,amnesty};
+const api={FACTIONS,GUILDS,GUILD_LEVELS,REP_LEVELS,REP_NAMES,REP_MIN,REP_MAX,WEEK,GUILD_REWARDS,REP_REWARDS,init,ensure,register,rollover,person,member,guild,rep,tier,level,guildTotal,teamwork,record,resolve,rally,weeklyReady,claimWeek,guildCanBuy,guildBuy,repCanBuy,repBuy,discount,festivalAllowed,festivalPrice,PERKS,perks,localPerks,hostile,patrol,markSafe,guardAttack,ENTRY_DAMAGE,retreatTarget,amnestyReady,amnesty};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostAllegiances=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
