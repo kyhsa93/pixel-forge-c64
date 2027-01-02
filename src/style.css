@@ -123,3 +123,5 @@
 .pvp-result{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #ffffff20}.pvp-result small{display:block;margin-top:4px}
 .pvp-ladders{display:grid;gap:12px;margin:15px 0}.pvp-ladder{min-width:0}
 @media(max-width:540px){.pvp-teams{grid-template-columns:1fr}.pvp-match{padding:8px}.pvp-point{padding:5px;font-size:.8rem}}
+
+.battle-statuses{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.battle-status{font-size:11px;padding:2px 6px;border-radius:4px;border:1px solid #657b86;color:#c9d8e3}.battle-status.dot{border-color:#a35c62;color:#f6a7a0}.battle-status.hot{border-color:#4d866b;color:#a7e0bf}.battle-status.ward{border-color:#5a83a9;color:#afd5fa}

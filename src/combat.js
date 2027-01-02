@@ -8,6 +8,48 @@ const group=b=>b.kind==="dungeon"||b.kind==="raid";
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const ROLES=["tank","heal","damage"], TACTICS=["attack","defend"];
 const SPELL=new Set(["cleric","druid","mage","shadow"]);
+// Status rules are encounter-versioned: saves from v0.16 finish with the old rules.
+const STATUS_NAMES={dot:"지속 피해",hot:"지속 치유",ward:"보호"};
+const unitId=(b,a)=>a===b.enemy?"enemy":a.id;
+const statusTarget=(b,id)=>id==="enemy"?b.enemy:b.actors.find(a=>a.id===id);
+const statusKey=e=>JSON.stringify([e.type,e.source,e.target,e.skill]);
+const statusList=(b,a)=>b.status?.effects.filter(e=>e.target===unitId(b,a)&&e.until>=b.round&&a.hp>0)||[];
+function statusApply(b,source,target,skill,type,power,events){
+ if(!b.status||!target.hp||!power||!STATUS_NAMES[type])return;
+ const duration=type==="ward"?1:2;
+ const e={type,source:unitId(b,source),target:unitId(b,target),skill:skill.id,power:Math.max(1,Math.round(power)),applied:b.round,until:b.round+duration};
+ const key=statusKey(e),index=b.status.effects.findIndex(x=>statusKey(x)===key);
+ if(index===-1)b.status.effects.push(e);else b.status.effects[index]=e;
+ events.push({...e,refresh:index!==-1});
+}
+function statusTick(b,damageTick,healTick){
+ if(!b.status)return;
+ for(const e of [...b.status.effects]){
+  if(e.applied>=b.round||e.until<b.round||e.type==="ward")continue;
+  const source=statusTarget(b,e.source),target=statusTarget(b,e.target);
+  if(!source||!target?.hp)continue;
+  if(e.type==="dot")damageTick(source,target,e.power,e);
+  else healTick(source,target,e.power,e);
+ }
+}
+function statusFinish(b){if(b.status)b.status.effects=b.status.effects.filter(e=>e.until>b.round&&statusTarget(b,e.target)?.hp)}
+function statusClear(b,a){if(b.status)b.status.effects=b.status.effects.filter(e=>e.target!==unitId(b,a))}
+// A ward carries one-quarter of its original strength into the following round. Different wards never stack.
+function statusWard(b,a){return Math.max(0,...statusList(b,a).filter(e=>e.type==="ward"&&e.applied<b.round).map(e=>e.power/100))}
+function validStatus(b){
+ if(b.status===undefined){if(b.log.some(l=>l.effects!==undefined||l.entries.some(e=>e.effect!==undefined)))throw Error("전투 상태 효과 저장 오류");return}
+ const n=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
+ if(!b.status||b.status.version!==1||!Array.isArray(b.status.effects)||b.status.effects.length>512)throw Error("전투 상태 효과 저장 오류");
+ function validEffect(e,round){
+  const source=e&&statusTarget(b,e.source),target=e&&statusTarget(b,e.target),sk=source&&C.ability(source.classId,source.talents||{},e.skill);
+  if(!e||!source||!target||source===b.enemy||!sk||sk.level>source.level||!Object.hasOwn(STATUS_NAMES,e.type)||!n(e.power,e.type==="ward"?50:100000)||!e.power||!n(e.applied,round)||!e.applied||e.until!==e.applied+(e.type==="ward"?1:2)||e.type==="dot"&&!sk.dot||e.type==="hot"&&!sk.hot||e.type==="ward"&&(!sk.ward||e.source!==e.target||e.power!==Math.round(sk.ward*25)))return false;
+  return e.type==="dot"?(b.enemy?target===b.enemy:source.team!==target.team):(b.enemy?target!==b.enemy:source.team===target.team);
+ }
+ const keys=new Set();for(const e of b.status.effects){if(!validEffect(e,b.round)||e.until<=b.round||!statusTarget(b,e.target).hp||keys.has(statusKey(e)))throw Error("전투 상태 효과 저장 오류");keys.add(statusKey(e))}
+ for(const l of b.log){if(!Array.isArray(l.effects)||l.effects.length>b.actors.length*12||l.effects.some(e=>!validEffect(e,l.round)||e.applied!==l.round||typeof e.refresh!=="boolean"||!l.casts.some(c=>c.actor===e.source&&c.skill===e.skill)))throw Error("전투 상태 효과 기록 오류");
+  for(const e of l.entries)if(e.effect!==undefined&&(!["dot","hot"].includes(e.effect)||e.type!==(e.effect==="dot"?"damage":"heal")||e.crit||!b.log.slice(Math.max(0,l.round-3),l.round-1).some(old=>old.effects.some(x=>x.source===e.actor&&x.target===e.target&&x.type===e.effect&&x.until>=l.round))))throw Error("지속 효과 기록 오류");
+ }
+}
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0||1};
 function random(b){let x=b.rng;x^=x<<13;x^=x>>>17;x^=x<<5;b.rng=x>>>0||1;return b.rng/4294967296}
 function damage(hp,amount){const dealt=Math.min(hp,Math.max(0,Math.round(amount)));return {hp:hp-dealt,dealt}}
@@ -43,7 +85,7 @@ function create({kind,actors,level,name,heroic=false,seed,startedAt=0,endsAt=0,c
  const dungeon=kind==="dungeon",limit=boss?boss.rounds:dungeon?(heroic?16:12):15;
  const hp=boss?boss.hp:Math.round(dungeon?(heroic?920+level*140:600+level*100):55+level*12);
  return {version:actors.every(a=>C.get(a.classId))?2:1,kind,heroic,level,startedAt,endsAt,limit,...(boss?{bossId}:{}),round:0,rng:hash(seed),
-  cooperation:clamp(cooperation,-.08,.17),actors,enemy:{name:boss?boss.name:name,hp,maxHp:hp,attack:boss?boss.attack:Math.round(dungeon?(34+level*4.7)*(heroic?1.4:1):9+level*1.15),defense:boss?boss.defense:Math.round(dungeon?(level*1.8)*(heroic?1.35:1):level*1.2),crit:(dungeon||boss)?.09:.04},result:null,log:[]};
+  cooperation:clamp(cooperation,-.08,.17),...(actors.every(a=>C.get(a.classId))?{status:{version:1,effects:[]}}:{}),actors,enemy:{name:boss?boss.name:name,hp,maxHp:hp,attack:boss?boss.attack:Math.round(dungeon?(34+level*4.7)*(heroic?1.4:1):9+level*1.15),defense:boss?boss.defense:Math.round(dungeon?(level*1.8)*(heroic?1.35:1):level*1.2),crit:(dungeon||boss)?.09:.04},result:null,log:[]};
 }
 const nextAt=b=>b.result?Infinity:b.startedAt+Math.ceil((b.endsAt-b.startedAt)*(b.round+1)/b.limit);
 function stepLegacy(b){
@@ -102,6 +144,7 @@ function chooseSkill(b,a,target,live){
  if(a.role==="heal"&&lowest<.80){
   const wave=available.find(s=>s.type==="wave"&&live.filter(t=>t.hp<t.maxHp*.80).length>=2);
   if(wave)return wave;
+  const periodic=b.status&&lowest>=.50&&available.find(s=>s.hot&&!statusList(b,target).some(e=>e.type==="hot"&&e.source===a.id));if(periodic)return periodic;
   const direct=available.filter(s=>s.type==="heal").sort((x,y)=>y.power-x.power)[0];
   if(direct)return direct;
   const singleWave=available.find(s=>s.type==="wave"&&lowest<.50);if(singleWave)return singleWave;
@@ -111,24 +154,27 @@ function chooseSkill(b,a,target,live){
   const ward=available.filter(s=>s.type==="damage"&&(s.ward||s.mend)).sort((x,y)=>(y.ward||y.mend)-(x.ward||x.mend))[0];if(ward)return ward;
  }
  if(a.hp<a.maxHp*.62){const drain=available.find(s=>s.mend);if(drain)return drain}
+ const periodic=b.status&&b.limit-b.round>=2&&b.enemy.hp/b.enemy.maxHp>.45&&available.find(s=>s.dot&&!statusList(b,b.enemy).some(e=>e.type==="dot"&&e.source===a.id));if(periodic)return periodic;
  return available.filter(s=>s.type==="damage").sort((x,y)=>y.power-x.power)[0]||null;
 }
 function stepSkills(b){
  if(b.result)return false;
- const entries=[],casts=[],ward={},enemy=b.enemy,live=()=>b.actors.filter(a=>a.hp>0),boss=b.kind==="raid"?RD.BOSSES[b.bossId]:null;
+ const entries=[],casts=[],effects=[],ward={},enemy=b.enemy,live=()=>b.actors.filter(a=>a.hp>0),boss=b.kind==="raid"?RD.BOSSES[b.bossId]:null;
  const attack=(a,t,amount,skill=null)=>{
   const r=strike(b,a,t,amount);
   if(t===enemy){
    a.damage+=r.amount;a.threat+=Math.round(r.amount*(a.role==="tank"?3:1)*(skill?.threat||1));
    if(r.amount)addResource(a,C.get(a.classId).onHit);
    entries.push({actor:a.id,target:"enemy",type:"damage",amount:r.amount,crit:r.crit,...(skill?{skill:skill.id}:{})});
+   if(skill?.dot&&r.amount)statusApply(b,a,t,skill,"dot",r.amount*skill.dot,effects);
   }else{
    t.taken+=r.amount;if(r.amount)addResource(t,C.get(t.classId).onHurt);if(!t.hp)t.queued=null;
    entries.push({actor:"enemy",target:t.id,type:"damage",amount:r.amount,crit:r.crit});
   }
  };
- const heal=(a,t,amount,skill=null)=>{const n=restore(t.hp,t.maxHp,amount);if(n){t.hp+=n;a.healing+=n;a.threat+=Math.ceil(n*.4);entries.push({actor:a.id,target:t.id,type:"heal",amount:n,crit:false,...(skill?{skill:skill.id}:{})})}};
+ const heal=(a,t,amount,skill=null)=>{const n=restore(t.hp,t.maxHp,amount);if(n){t.hp+=n;a.healing+=n;a.threat+=Math.ceil(n*.4);entries.push({actor:a.id,target:t.id,type:"heal",amount:n,crit:false,...(skill?{skill:skill.id}:{})})}if(skill?.hot)statusApply(b,a,t,skill,"hot",a.heal*skill.hot,effects)};
  b.round++;
+ statusTick(b,(a,t,power)=>{const r=damage(t.hp,power);t.hp=r.hp;a.damage+=r.dealt;a.threat+=r.dealt*(a.role==="tank"?3:1);if(r.dealt)entries.push({actor:a.id,target:"enemy",type:"damage",amount:r.dealt,crit:false,effect:"dot"})},(a,t,power)=>{const n=restore(t.hp,t.maxHp,power);if(n){t.hp+=n;a.healing+=n;a.threat+=Math.ceil(n*.4);entries.push({actor:a.id,target:t.id,type:"heal",amount:n,crit:false,effect:"hot"})}});
  if(boss)for(const a of live())if(a.id!=="self")a.tactic=RD.patternAt(boss,b.round)&&(boss.pattern==="cleave"?a.role==="tank":boss.pattern==="nova"?a.role!=="heal":a.role==="tank")?"defend":"attack";
  for(const a of live())addResource(a,a.regen);
  for(const a of live().sort((x,y)=>ROLES.indexOf(x.role)-ROLES.indexOf(y.role))){
@@ -137,7 +183,7 @@ function stepSkills(b){
   const skill=chooseSkill(b,a,target,allies);
   if(skill){
    a.resource-=skill.cost;a.cooldowns[skill.id]=b.round+skill.cd;casts.push({actor:a.id,skill:skill.id,cost:skill.cost,resource:a.resource});
-   if(skill.ward)ward[a.id]=skill.ward;
+   if(skill.ward){ward[a.id]=skill.ward*(b.status ? .75 : 1);statusApply(b,a,a,skill,"ward",skill.ward*25,effects)}
    if(skill.type==="heal"){heal(a,target,a.heal*skill.power*(1+b.cooperation),skill);if(group(b))continue}
    if(skill.type==="wave"){for(const ally of allies)heal(a,ally,a.heal*skill.power*(1+b.cooperation),skill);if(group(b))continue}
   }else if(a.role==="heal"&&target.hp<target.maxHp*.80){
@@ -150,7 +196,7 @@ function stepSkills(b){
  }
  if(enemy.hp&&live().length){
   const target=live().sort((a,c)=>c.threat-a.threat||Number(c.role==="tank")-Number(a.role==="tank")||a.id.localeCompare(c.id))[0];
-  const incoming=(a,mul=1)=>attack(enemy,a,enemy.attack*mul*(a.role==="tank"?.76:1)*(a.tactic==="defend"?.58:1)*(1-(ward[a.id]||0)));
+  const incoming=(a,mul=1)=>attack(enemy,a,enemy.attack*mul*(a.role==="tank"?.76:1)*(a.tactic==="defend"?.58:1)*(1-Math.max(ward[a.id]||0,statusWard(b,a))));
   if(boss){
    const rage=boss.pattern==="rage"&&b.round>=7?1+(b.round-6)*.12:1;
    if(boss.pattern==="cleave"&&b.round%3===0){
@@ -160,14 +206,15 @@ function stepSkills(b){
    }else{incoming(target,rage);if(b.round%3===0&&(boss.pattern==="nova"||boss.pattern==="rage"))for(const a of live().filter(a=>a!==target))incoming(a,boss.pattern==="nova"?.68:.38*rage)}
   }else{incoming(target);if(b.kind==="dungeon"&&b.round%3===0)for(const a of live().filter(a=>a!==target))incoming(a,b.heroic?.48:.30)}
  }
- b.log.push({round:b.round,entries,casts,...(boss&&entries.some(e=>e.actor==="enemy")&&RD.patternAt(boss,b.round)?{mechanic:boss.pattern}:{})});
+ statusFinish(b);
+ b.log.push({round:b.round,entries,casts,...(b.status?{effects}:{}),...(boss&&entries.some(e=>e.actor==="enemy")&&RD.patternAt(boss,b.round)?{mechanic:boss.pattern}:{})});
  if(!enemy.hp)b.result="win";
  else if(live().length===0)b.result="loss";
  else if(b.round===b.limit)b.result="timeout";
  if(b.result)for(const a of b.actors)a.queued=null;
  return true;
 }
-function step(b){return b.version===2?stepSkills(b):stepLegacy(b)}
+function step(b){if(b.version===2)return stepSkills(b);delete b.status;return stepLegacy(b)}
 function advance(b,at=Infinity){let count=0;while(!b.result&&nextAt(b)<=at){step(b);count++}return count}
 function tactic(b,id,value){const a=b?.actors.find(a=>a.id===id);if(!a||!a.hp||b.result||!TACTICS.includes(value))throw Error("진행 중인 전투와 전술을 확인하세요.");a.tactic=value}
 function valid(b,kind,ids){
@@ -185,14 +232,14 @@ function valid(b,kind,ids){
  }
  const dead=b.actors.every(a=>!a.hp);
  if(b.result==="win"?b.enemy.hp!==0:b.result==="loss"?!dead||!b.enemy.hp:b.result==="timeout"?b.round!==b.limit||dead||!b.enemy.hp:dead||!b.enemy.hp||b.round>=b.limit)throw Error("공통 전투 결과 오류");
- for(const [i,l] of b.log.entries())if(!l||l.round!==i+1||!Array.isArray(l.entries)||boss&&l.mechanic!==(l.entries.some(e=>e?.actor==="enemy")&&RD.patternAt(boss,i+1)?boss.pattern:undefined)||l.entries.length>(boss?80:b.version===2?24:12)||l.entries.some(e=>!e||!["enemy",...ids].includes(e.actor)||!["enemy",...ids].includes(e.target)||!["damage","heal"].includes(e.type)||!n(e.amount,100000)||typeof e.crit!=="boolean"))throw Error("공통 전투 기록 오류");
+ for(const [i,l] of b.log.entries())if(!l||l.round!==i+1||!Array.isArray(l.entries)||boss&&l.mechanic!==(l.entries.some(e=>e?.actor==="enemy")&&RD.patternAt(boss,i+1)?boss.pattern:undefined)||l.entries.length>(b.status?160:boss?80:b.version===2?24:12)||l.entries.some(e=>!e||!["enemy",...ids].includes(e.actor)||!["enemy",...ids].includes(e.target)||!["damage","heal"].includes(e.type)||!n(e.amount,100000)||typeof e.crit!=="boolean"))throw Error("공통 전투 기록 오류");
  if(b.version===2)for(const l of b.log){
   if(!Array.isArray(l.casts)||l.casts.length>b.actors.length||new Set(l.casts.map(c=>c?.actor)).size!==l.casts.length)throw Error("스킬 사용 기록 오류");
   for(const c of l.casts){const a=b.actors.find(a=>a.id===c?.actor),s=a&&ability(a,c.skill);if(!s||s.level>a.level||c.cost!==s.cost||!n(c.resource,a.maxResource))throw Error("스킬 사용 기록 오류")}
   for(const e of l.entries)if(e.skill&&!l.casts.some(c=>c.actor===e.actor&&c.skill===e.skill))throw Error("스킬 피해 기록 오류");
  }
- return b;
+ validStatus(b);return b;
 }
-const api={strike,random,fighter,create,advance,step,nextAt,tactic,queue,skillReady,ability,valid,guardRound};
+const api={STATUS_NAMES,statusApply,statusTick,statusFinish,statusClear,statusWard,statusList,validStatus,strike,random,fighter,create,advance,step,nextAt,tactic,queue,skillReady,ability,valid,guardRound};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostCombat=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
