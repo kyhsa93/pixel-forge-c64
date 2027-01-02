@@ -445,7 +445,7 @@
   }
   function serialize(w){return JSON.stringify(w)}
   function restore(json){return validate(typeof json==="string"?JSON.parse(json):JSON.parse(JSON.stringify(json)))}
-  const social={...Social,raidCanCreate:(w,p,id,mode)=>Social.raidCanCreate(w,p,id,mode,socialCore()),raidEligible:(w,p,g)=>Social.raidEligible(w,p,g,socialCore()),createSelf:(w,...args)=>Social.createSelf(w,socialCore(),...args),action:(w,...args)=>Social.action(w,socialCore(),...args),send:(w,...args)=>Social.send(w,socialCore(),...args),eligible:(w,p,g)=>Social.eligible(w,p,g,socialCore())};
+  const social={...Social,pvpCanDuel:(w,p,q)=>Social.pvpCanDuel(w,p,q,socialCore()),pvpCanQueue:(w,p,mode)=>Social.pvpCanQueue(w,p,mode,socialCore()),raidCanCreate:(w,p,id,mode)=>Social.raidCanCreate(w,p,id,mode,socialCore()),raidEligible:(w,p,g)=>Social.raidEligible(w,p,g,socialCore()),createSelf:(w,...args)=>Social.createSelf(w,socialCore(),...args),action:(w,...args)=>Social.action(w,socialCore(),...args),send:(w,...args)=>Social.send(w,socialCore(),...args),eligible:(w,p,g)=>Social.eligible(w,p,g,socialCore())};
   const API={allegiances:A,worldEvents:{...W,spawn:(w,kind,city)=>W.spawn(w,socialCore(),kind,city)},clock:T,enableRealtime,advanceTo,social,GOODS,KEYS,FACTIONS,CITIES,LINKS,JOBS,JOB,P,F,routeId,relation,relationStatus,season,createWorld,tick,stats,cityStats,factionStats,serialize,restore,validate};
   if(typeof module!=="undefined"&&module.exports)module.exports=API;else root.Frost=API
 })(typeof globalThis!=="undefined"?globalThis:this);

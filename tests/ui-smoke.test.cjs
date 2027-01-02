@@ -47,6 +47,7 @@ test('standalone HTML starts, advances, persists and renders all 7 views and sim
  click(synthetic({socialTab:'quests'}));assert.match(ids.questPanel.innerHTML,/지역 의뢰/);click(synthetic({socialAct:'questAccept',arg:'daily:gather'}));assert.match(ids.questPanel.innerHTML,/진행 중/);
  click(synthetic({socialTab:'craft'}));assert.match(ids.professionPanel.innerHTML,/채광/);click(synthetic({socialAct:'learn',arg:'mining'}));assert.match(ids.professionPanel.innerHTML,/숙련도/);click(synthetic({socialAct:'gatherProf',arg:'mining'}));assert.match(ids.heroBody.innerHTML,/전문 채집 진행 중/);now+=30000;interval();assert.match(ids.professionPanel.innerHTML,/광석|원석/);
  click(synthetic({socialTab:'dungeons'}));assert.match(ids.dungeonPanel.innerHTML,/얼어붙은 문지기/);assert.match(ids.dungeonPanel.innerHTML,/영웅 모집/);
+ click(synthetic({socialTab:"pvp"}));assert.match(ids.pvpPanel.innerHTML,/투기장/);assert.match(ids.pvpPanel.innerHTML,/전장/);assert.match(ids.pvpPanel.innerHTML,/시즌 순위/);
  click(synthetic({socialTab:"raids"}));assert.match(ids.raidPanel.innerHTML,/빙하 심연의 요새/);assert.match(ids.raidPanel.innerHTML,/망각의 왕좌/);assert.match(ids.raidPanel.innerHTML,/주간 초기화/);assert.match(ids.raidPanel.innerHTML,/길드 우선 모집/);
  click(synthetic({socialTab:'collection'}));assert.match(ids.collectionPanel.innerHTML,/겨울왕의 마지막 맹세/);ids.collectionStatus.value='owned';ids.collectionStatus.onchange();assert.match(ids.collectionPanel.innerHTML,/표시할 수집품이 없습니다/);
  click(synthetic({socialTab:'achievements'}));assert.match(ids.achievementPanel.innerHTML,/첫 번째 의뢰/);
@@ -76,5 +77,14 @@ test('standalone HTML starts, advances, persists and renders all 7 views and sim
  click(synthetic({socialAct:"solo"}));assert.match(ids.heroBody.innerHTML,/필드 전투/);assert.match(ids.heroBody.innerHTML,/수호 의지/);click(synthetic({socialAct:"battleSkill",arg:"shieldbreak"}));assert.match(ids.heroBody.innerHTML,/다음 공방 예약: 방패 격파/);assert.match(ids.heroBody.innerHTML,/적 체력/);
  click(synthetic({socialAct:"battleTactic",arg:"defend"}));now+=6000;interval();assert.match(ids.heroBody.innerHTML,/공방 1\/15/);assert.match(ids.heroBody.innerHTML,/방패 격파 사용/);assert.match(ids.heroBody.innerHTML,/피해/);
  click(synthetic({socialAct:"cancelActivity"}));assert.doesNotMatch(ids.heroBody.innerHTML,/공방 1\/15/);
+ // Reproducible eligible high-level roster for an actual UI match and objective action.
+ const pw=E.restore(storage.get("frostmarch.local.world.v1")),pp=E.social.self(pw);pw.social.parties=[];pw.social.raids.groups=[];pw.social.pvp.matches=[];pw.social.pvp.queue=null;
+ for(const bot of pw.social.players){delete bot.raid;delete bot.pvp;bot.party=null;bot.travel=null;bot.level=30;bot.online=true;bot.nextActionAt=now+86400000;}
+ pw.social.pvp.nextRecruitAt=now+86400000;pw.social.raids.nextRecruitAt=now+86400000;
+ const pdata=E.serialize(pw);await ids.importFile.onchange({target:{files:[{size:pdata.length,text:async()=>pdata}]}});
+ click(nav[4]);click(synthetic({socialTab:"pvp"}));click(synthetic({socialAct:"pvpQueue",arg:"battleground"}));assert.match(ids.pvpPanel.innerHTML,/매칭 대기 중/);
+ now+=60000;interval();assert.match(ids.pvpPanel.innerHTML,/붉은 팀/);assert.match(ids.pvpPanel.innerHTML,/푸른 팀/);assert.match(ids.pvpPanel.innerHTML,/중앙 성물대/);
+ click(synthetic({socialAct:"pvpObjective",arg:"center"}));assert.match(ids.pvpPanel.innerHTML,/이동 예약/);now+=10000;interval();assert.match(ids.pvpPanel.innerHTML,/내 전술/);
+ click(synthetic({socialAct:"pvpLeave"}));assert.match(ids.pvpPanel.innerHTML,/패배/);assert.equal(JSON.parse(storage.get("frostmarch.local.world.v1")).social.pvp.records.self.battleground.losses,1);
 
 });

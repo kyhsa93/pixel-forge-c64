@@ -18,6 +18,7 @@
   const RACES=["인간","드워프","엘프","오크","언데드"];
   const I=typeof module!=="undefined"&&module.exports?require("./items"):root.FrostItems;
   const C=typeof module!=="undefined"&&module.exports?require("./classes"):root.FrostClasses;
+  const PVP=typeof module!=="undefined"&&module.exports?require("./pvp"):root.FrostPvp;
   const Raid=typeof module!=="undefined"&&module.exports?require("./raids"):root.FrostRaids;
   const B=typeof module!=="undefined"&&module.exports?require("./combat"):root.FrostCombat;
   const T=typeof module!=="undefined"&&module.exports?require("./clock"):root.FrostClock;
@@ -81,7 +82,7 @@
   }
   function init(w,core){
     w.social={version:3,rng:hash(w.seed+"|adventurers|"+w.day),players:[],parties:[],listings:[],chat:[],partySeq:0,itemSeq:0,chatSeq:0,stats:{clears:0,failed:0,recruited:0,auctionSales:0,auctionGold:0,cityTrades:0,cityGold:0,quests:0,logins:0,logouts:0},guildStats:Object.fromEntries(GUILDS.map(g=>[g.id,{clears:0}]))};
-    I.init(w);Q.init(w);Raid.ensure(w);let i=0;for(const c of core.CITIES)for(const cls of CLASSES)w.social.players.push(profile(w,c,i++,cls.id,core));
+    I.init(w);Q.init(w);Raid.ensure(w);PVP.ensure(w);let i=0;for(const c of core.CITIES)for(const cls of CLASSES)w.social.players.push(profile(w,c,i++,cls.id,core));
     R.init(w);
     const a=players(w).filter(p=>p.online);
     // Open real recruitment records at the start, rather than fabricated chat.
@@ -114,14 +115,14 @@
       if(g.battle){if(g.phase!=="run"||g.battle.heroic!==(g.difficulty==="heroic")||w.clock&&g.battle.endsAt!==g.endsAt)throw Error("던전 전투 시간 오류");B.valid(g.battle,"dungeon",g.members)}
     }
     for(const p of s.players)if(p.party&&!partyIds.has(p.party)||p.friends.some(id=>!ids.has(id)||id===p.id))throw Error("소셜 연결 데이터 오류");
-    I.check(w);Q.check(w);R.check(w);Raid.check(w,raidOps);
+    I.check(w);Q.check(w);R.check(w);Raid.check(w,raidOps);PVP.check(w,raidOps);
     for(const k of ["partySeq","itemSeq","chatSeq"])if(!Number.isSafeInteger(s[k])||s[k]<0)throw Error("시퀀스 오류");
     for(const k of ["clears","failed","recruited","auctionSales","auctionGold","cityTrades","cityGold","quests","logins","logouts"])if(!finite(s.stats?.[k]))throw Error("모험 통계 오류");
     for(const g of GUILDS)if(!finite(s.guildStats?.[g.id]?.clears))throw Error("길드 통계 오류");
     for(const m of s.chat)if(!m||typeof m.text!=="string"||m.text.length>180||typeof m.name!=="string"||!["world","city","guild","party","system","whisper"].includes(m.channel)||m.channel==="whisper"&&(!ids.has(m.player)||!ids.has(m.target)||m.player===m.target||m.player!=="self"&&m.target!=="self"))throw Error("채팅 로그 오류");
     return s;
   }
-  function ensure(w,core){if(!w.social)return init(w,core);if(w.social.version===1)I.migrate(w);if(w.social.version===2)Q.migrate(w);R.ensure(w);Raid.ensure(w);return check(w)}
+  function ensure(w,core){if(!w.social)return init(w,core);if(w.social.version===1)I.migrate(w);if(w.social.version===2)Q.migrate(w);R.ensure(w);Raid.ensure(w);PVP.ensure(w);return check(w)}
   function path(w,from,to,core,avoid=null){
     if(from===to)return [];
     const seen=new Set([from]),q=[[from,[]]];
@@ -216,6 +217,8 @@
   const raidCanCreate=(w,p,id,mode,core)=>Raid.canCreate(w,p,id,mode,core,raidOps);
   const raidEligible=(w,p,g,core)=>Raid.eligible(w,p,g,core,raidOps);
   const raidCounts=(w,g)=>Raid.counts(w,g,raidOps);
+  const pvpCanDuel=(w,p,q,core)=>PVP.canDuel(w,p,q,core);
+  const pvpCanQueue=(w,p,mode,core)=>PVP.canQueue(w,p,mode,core);
   function rememberBattle(p,b){if(p.id==="self")p.lastBattle=b}
   function battleFor(w,p){return p?(p.pending?.battle||partyOf(w,p)?.battle||Raid.groupOf(w,p)?.battle||null):null}
   function restoreBattles(w,core){
@@ -227,7 +230,7 @@
   function nextBattleBoundary(w){
     if(!w.clock)return Infinity;
     const p=self(w),b=battleFor(w,p);
-    return Math.min(b&&!b.result?Math.max(w.clock.now+1,B.nextAt(b)):Infinity,Math.max(w.clock.now+1,Raid.nextAt(w)));
+    return Math.min(b&&!b.result?Math.max(w.clock.now+1,B.nextAt(b)):Infinity,Math.max(w.clock.now+1,Raid.nextAt(w)),Math.max(w.clock.now+1,PVP.nextAt(w)));
   }
   function solo(w,p,core,battle=null){
     const s=w.social,c=w.cities[p.city];p.activity="필드 사냥";p.goal="레벨 성장";p.energy=clamp(p.energy-17,0,100);
@@ -291,7 +294,7 @@
     for(const g of w.social.parties)if(g.phase==="run"){
       g.battle??=dungeonBattle(w,g,core);changed+=B.advance(g.battle,w.clock.now);
     }
-    return changed+Raid.advance(w,core,raidOps)
+    return changed+Raid.advance(w,core,raidOps)+PVP.advance(w,raidOps)
   }
   function partyTick(w,core){
     const s=w.social;
@@ -326,8 +329,8 @@
       const start=kind===0?18+shift:kind===1?15+shift:kind===2?22+shift:(Math.floor(i/4)*5+i%3)%24;
       const duration=kind===0?5:kind===1?6:kind===2?6:5;
       const day=T.dayKey(w.clock.now),scheduled=(day+p.schedule.offset)%7<p.schedule.days+1;
-      want=p.party||p.raid||p.travel||(scheduled&&((h-start+24)%24<duration));
-    }else want=p.party||p.raid||p.travel||((cadence&&chance(s,.91))||(!cadence&&chance(s,.24)));
+      want=p.party||p.raid||p.pvp||p.travel||(scheduled&&((h-start+24)%24<duration));
+    }else want=p.party||p.raid||p.pvp||p.travel||((cadence&&chance(s,.91))||(!cadence&&chance(s,.24)));
     p.online=!!want;
     if(p.online&&!was){s.stats.logins++;p.activity="접속 · 모험 준비";p.energy=clamp(p.energy+35,0,100);history(w,p,"세계에 접속");if(w.clock)p.nextActionAt=w.clock.now+rand(s,3)*T.MINUTE}
     else if(!p.online&&was){s.stats.logouts++;p.activity="오프라인";p.lastSeen=w.day;history(w,p,"접속 종료")}
@@ -335,6 +338,7 @@
   }
   const due=(w,p)=>!w.clock||(p.nextActionAt||0)<=w.clock.now;
   function initializeRealtime(w,core){
+    PVP.ensure(w);PVP.rollover(w,raidOps);
     for(const p of players(w)){p.nextActionAt=w.clock.now+rand(w.social,8)*T.MINUTE;p.pending=null;
       if(p.travel){const total=clamp(p.travel.total,1,5),remaining=Math.max(1,Math.ceil(total*p.travel.remaining/p.travel.total));p.travel.total=total;p.travel.remaining=remaining;p.travel.endsAt=w.clock.now+remaining*T.MINUTE}
       if(p.buffs.elixirUntil>=w.day)p.buffs.elixirUntilAt=w.clock.now+30*T.MINUTE;
@@ -353,8 +357,9 @@
     const s=w.social;if(!s)return;I.expire(w);
     const bots=players(w).filter(p=>p.id!=="self");
     for(const p of players(w)){if(!w.clock)Q.reset(w,p);schedule(w,p);if(p.online){if(p.travel){travelTick(w,p,core)}else{core.allegiances.markSafe(w,p);if(!T.busy(p))p.energy=clamp(p.energy+(w.clock?1:13),0,100)}}else p.energy=clamp(p.energy+(w.clock?2:18),0,100)}
-    for(const p of bots)if(p.online&&!p.raid&&due(w,p)){Q.bot(w,p,n=>xp(w,p,n));if(!p.party&&!p.travel&&p.level===30&&chance(s,.07))Q.botExchange(w,p,I)}
+    for(const p of bots)if(p.online&&!p.raid&&!p.pvp&&due(w,p)){Q.bot(w,p,n=>xp(w,p,n));if(!p.party&&!p.travel&&p.level===30&&chance(s,.07))Q.botExchange(w,p,I)}
     // Let registered groups reserve positions before individual decisions.
+    PVP.tick(w,core,raidOps);
     Raid.tick(w,core,raidOps);
     partyTick(w,core);
     const acted=new Set();const sorted=[...bots].sort((a,b)=>a.id.localeCompare(b.id));const offset=(w.clock?Math.floor(w.clock.now/T.MINUTE):w.day)%sorted.length;
@@ -452,6 +457,13 @@
   }
   function action(w,core,act,arg){
     const p=self(w);if(!p)throw Error("먼저 내 모험가를 생성하세요.");
+    if(act==="pvpDuel")return PVP.duel(w,p,get(w,arg),core,raidOps);
+    if(act==="pvpQueue")return PVP.joinQueue(w,p,arg,core,raidOps);
+    if(act==="pvpLeave")return PVP.leave(w,p,raidOps);
+    if(act==="pvpSkill"){PVP.queueSkill(PVP.battleFor(w,p),p.id,arg);return arg?"다음 공방 스킬 예약":"스킬 자동 선택"}
+    if(act==="pvpTactic"){PVP.tactic(PVP.battleFor(w,p),p.id,arg);return "전술 변경 완료"}
+    if(act==="pvpObjective"){PVP.objective(PVP.battleFor(w,p),p.id,arg);return "다음 공방 거점 이동 예약"}
+    if(p.pvp&&!["friend","greet","combatTactic","combatLeave"].includes(act))throw Error("PvP 활동 중입니다. 매칭 신청을 취소하거나 경기를 완료하세요.");
     if(act==="raidCreate"){const [id,mode]=String(arg).split("|");Raid.create(w,p,id,mode||"open",core,raidOps);return "공격대 모집을 시작했습니다."}
     if(act==="raidJoin"){Raid.join(w,p,w.social.raids.groups.find(g=>g.id===arg),core,raidOps);return "공격대 참가 완료"}
     if(act==="raidLeave")return Raid.leave(w,p,core,raidOps);
@@ -512,6 +524,6 @@
     return true
   }
   function stats(w){const s=w.social,a=players(w),bots=a.filter(p=>p.id!=="self");return {total:bots.length,online:bots.filter(p=>p.online).length,travel:a.filter(p=>p.online&&p.travel).length,parties:s.parties.length,recruit:s.parties.filter(g=>g.phase==="recruit").length,run:s.parties.filter(g=>g.phase==="run").length,listings:s.listings.length,guilds:GUILDS.length,clears:s.stats.clears,auctionSales:s.stats.auctionSales,quests:s.stats.quests}}
-  const api={raid:Raid,raidCanCreate,raidEligible,raidCounts,combat:B,classes:C,battleFor,restoreBattles,nextBattleBoundary,relationships:R,initializeRealtime,completePending,combatTick,progress:Q,items:I,CLASSES,CLASS,ROLE,CAP,STYLES,RACES,SLOTS,GUILDS,GUILD,DUNGEONS,QUALITY,init,ensure,check,tick,stats,get,self,online,role,power,xpNeeded,partyOf,counts,needed,eligible,createSelf,action,send};
+  const api={pvp:PVP,pvpCanDuel,pvpCanQueue,raid:Raid,raidCanCreate,raidEligible,raidCounts,combat:B,classes:C,battleFor,restoreBattles,nextBattleBoundary,relationships:R,initializeRealtime,completePending,combatTick,progress:Q,items:I,CLASSES,CLASS,ROLE,CAP,STYLES,RACES,SLOTS,GUILDS,GUILD,DUNGEONS,QUALITY,init,ensure,check,tick,stats,get,self,online,role,power,xpNeeded,partyOf,counts,needed,eligible,createSelf,action,send};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostPlayers=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

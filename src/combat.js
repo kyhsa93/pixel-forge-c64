@@ -193,6 +193,6 @@ function valid(b,kind,ids){
  }
  return b;
 }
-const api={fighter,create,advance,step,nextAt,tactic,queue,skillReady,ability,valid,guardRound};
+const api={strike,random,fighter,create,advance,step,nextAt,tactic,queue,skillReady,ability,valid,guardRound};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.FrostCombat=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

@@ -100,3 +100,26 @@
 .raid-mechanic{background:#45382b;border:1px solid #9c8058;border-radius:8px;padding:8px 10px;display:grid;gap:3px;margin:8px 0;color:#f1ddad}
 .raid-mechanic b{color:#ffc47f;font-size:.85rem}
 @media(max-width:480px){.raid-card{padding:10px}.raid-boss{grid-template-columns:1fr}.raid-boss-actions{flex-direction:row;align-items:center;justify-content:space-between}}
+
+/* PvP: responsive battle teams and objective cards, existing palette. */
+.pvp-mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:10px 0 18px}
+.pvp-rating{font-size:1.5rem;font-weight:700;color:#dfc17f;font-variant-numeric:tabular-nums}
+.pvp-rating small{font-size:.78rem;font-weight:500}
+.pvp-match{border:1px solid #536b78;border-radius:12px;padding:12px;margin:12px 0;background:#14232b}
+.pvp-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.pvp-team{min-width:0;border:1px solid #4b5c66;border-radius:9px;padding:8px}
+.pvp-team.red{border-color:#aa655e}.pvp-team.blue{border-color:#648eae}
+.pvp-team-title,.pvp-actor-title{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px}
+.pvp-team-title{margin-bottom:8px}.pvp-team.red .pvp-team-title{color:#f1a299}.pvp-team.blue .pvp-team-title{color:#a1ccec}
+.pvp-actor{border-top:1px solid #ffffff19;padding:7px 0}.pvp-actor.pvp-self{background:#ffffff0c;border-radius:6px;padding:7px}
+.pvp-actor-title button{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.pvp-score{display:flex;align-items:center;justify-content:space-around;gap:12px;padding:12px;background:#101b21;border-radius:10px;margin:10px 0}
+.pvp-score>div{display:grid;text-align:center;gap:3px}.pvp-score>div strong{font-size:1.7rem;font-variant-numeric:tabular-nums}.pvp-score>div:first-child strong{color:#f1a299}.pvp-score>div:last-child strong{color:#a1ccec}
+.pvp-objectives{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.pvp-point{display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid #53606b;border-radius:8px;text-align:center;min-width:0}
+.pvp-point.red{border-color:#aa655e;background:#6f383044}.pvp-point.blue{border-color:#648eae;background:#345c8644}
+.pvp-point button{white-space:normal;min-height:32px}
+.pvp-controls{border:1px solid #53606b;border-radius:9px;padding:10px;margin:10px 0}
+.pvp-result{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #ffffff20}.pvp-result small{display:block;margin-top:4px}
+.pvp-ladders{display:grid;gap:12px;margin:15px 0}.pvp-ladder{min-width:0}
+@media(max-width:540px){.pvp-teams{grid-template-columns:1fr}.pvp-match{padding:8px}.pvp-point{padding:5px;font-size:.8rem}}
